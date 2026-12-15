@@ -22,11 +22,11 @@
   <a href="README_ZH.md"><img src="https://img.shields.io/badge/-%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-df8014?style=flat-square&amp;logo=googletranslate&amp;logoColor=white" alt="简体中文"></a>
 </p>
 
-<img src="docs/figure/flowllm-design-animated.svg" width="100%" alt="Agent 按照生成的 SKILL.md，通过四种入口之一调用 demo，传入 Flow，得到 Hello, Flow!">
-
 ## 🧠 FlowLLM 是什么？
 
 用 Python 写一个工具，先在终端验证，再把它交给 Agent。FlowLLM 用同一份输入定义校验请求、向 MCP 客户端描述工具，并**自动生成 `SKILL.md`**。参数变化后，重新生成就能更新使用说明。
+
+<img src="docs/figure/flowllm-design-animated.svg" width="100%" alt="Agent 按照生成的 SKILL.md，通过四种入口之一调用 demo，传入 Flow，得到 Hello, Flow!">
 
 | 能力 | 适合用来做什么 |
 | --- | --- |

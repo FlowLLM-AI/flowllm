@@ -22,11 +22,11 @@
   <a href="https://github.com/FlowLLM-AI/flowllm/blob/main/README_ZH.md"><img src="https://img.shields.io/badge/-%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-df8014?style=flat-square&amp;logo=googletranslate&amp;logoColor=white" alt="简体中文"></a>
 </p>
 
-<img src="https://raw.githubusercontent.com/flowllm-ai/flowllm/main/docs/figure/flowllm-design-animated.svg" width="100%" alt="An agent follows the generated SKILL.md to call demo with the name Flow through one of four interfaces. Each returns Hello, Flow!">
-
 ## 🧠 What is FlowLLM?
 
 Write a Python tool, try it in your terminal, and give an agent the same tool. FlowLLM uses the same input schema to validate requests, describe the tool to MCP clients, and **generate a `SKILL.md` file**. Regenerate the guide when your parameters change.
+
+<img src="https://raw.githubusercontent.com/flowllm-ai/flowllm/main/docs/figure/flowllm-design-animated.svg" width="100%" alt="An agent follows the generated SKILL.md to call demo with the name Flow through one of four interfaces. Each returns Hello, Flow!">
 
 | Feature | What you can do |
 | --- | --- |
