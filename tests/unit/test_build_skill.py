@@ -22,6 +22,45 @@ def test_english_presets_and_chinese_job_descriptions():
     assert set(resource("flowllm.builtin:skill/zh.yaml")["jobs"]) == set(cfg.jobs)
 
 
+async def test_skill_connection_uses_current_publication_and_listener(monkeypatch):
+    monkeypatch.setenv("FLOWLLM_URL", "http://private.example")
+    monkeypatch.setenv("FLOWLLM_TOKEN", "private-token")
+    service = {"host": "::1", "port": 9001, "mcp": {"path": "/tools", "prefix": "test_"}}
+    async with Example(service=service) as app:
+        doc = (await app.call("build_skill")).answer
+        assert "Streamable HTTP at `http://[::1]:9001/tools`" in doc
+        assert "MCP `test_version`" in doc
+        assert "`My_App JOB key=value`" in doc
+        assert "private" not in doc
+
+    async with Example(service={"mcp": {"jobs": []}}) as app:
+        doc = (await app.call("build_skill", language="zh")).answer
+        assert "## 接入方式" in doc
+        assert "**CLI**" in doc
+        assert "MCP" not in doc
+
+    async with Example(service={"jobs": []}) as app:
+        doc = (await app.call("build_skill")).answer
+        assert "**CLI**" not in doc
+        assert "http://" not in doc
+        assert "My_App start" not in doc
+
+
+async def test_skill_version_is_opt_in_and_exact_templates_win():
+    templates = {"$version": {"en": "Current release $version"}}
+    async with Example(skill={"templates": templates}) as app:
+        response = await app.call("build_skill")
+        assert response.metadata["version"] == app.spec.version
+        assert f"# {app.spec.app_name}\n" in response.answer
+        assert f"Current release {app.spec.version}" in response.answer
+    templates[Example.spec.version] = {"en": "Specific release"}
+    async with Example(skill={"templates": templates}) as app:
+        text = (await app.call("build_skill")).answer
+        assert "Specific release" in text
+        assert "Current release" not in text
+        assert app.spec.version not in text
+
+
 async def test_skill_language_version_and_enabled_jobs(tmp_path, monkeypatch):
     monkeypatch.setenv("FLOWLLM_TOKEN", "private-token")
     steps = [{"backend": "version_step"}]
@@ -92,6 +131,7 @@ async def test_build_skill_remote_requires_publication(monkeypatch):
         response = await c.post("/build_skill")
         doc = response.json()["answer"]
         assert "POST /help" in doc
+        assert "http://127.0.0.1" not in doc
         assert "MCP `help`" not in doc
         assert "manage_jobs" not in doc
         assert "health_check" not in doc
@@ -113,6 +153,7 @@ def test_local_skill_output_and_protection(tmp_path, monkeypatch):
     assert "无参数" in first
     asyncio.run(cli(Example, [*args, "language=en"]))
     assert "No arguments" in path.read_text()
+    assert list(Path("skills").glob("*/SKILL.md")) == [path]
     path.write_text("handwritten")
     with pytest.raises(FlowError, match="Preserving"):
         asyncio.run(cli(Example, args))

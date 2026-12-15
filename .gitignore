@@ -44,11 +44,16 @@ temp*/
 
 # FlowLLM runtime data
 .flowllm/
+.flowapp/
+.flowapp-test/
+.sample/
 vault/
 *.db
 *.sqlite
 *.sqlite3
 
 # Documentation build outputs
+/skills/
+/skills-zh/
 docs/_build/
 site/

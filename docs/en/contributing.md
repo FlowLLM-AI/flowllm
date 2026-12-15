@@ -1,93 +1,74 @@
-# Open Source and Contributing
+# Contributing
 
-FlowLLM repository: **https://github.com/flowllm-ai/flowllm**
+[中文](../zh/contributing.md)
 
-For your first local run, see [Quick Start](./quick_start.md). Before changing the runtime, Jobs, Steps, components, services, or configuration, read [Framework](./framework.md).
+Reproduce the scenario before changing it. When you change tool arguments, check the request model, `help`, MCP discovery, generated skills, and documented examples together.
 
-## Local Development
+## Set up your environment
 
-FlowLLM requires Python 3.11+.
+Use Python 3.11+ on Linux or macOS. From the repository root, run the following commands.
 
-```bash
-python -m venv .venv
-source .venv/bin/activate
-pip install -e ".[dev]"
-pre-commit install
+```sh
+pip install -e '.[dev]' -e ./docs/flowapp
+pip check
+flowapp start job=demo name=Flow
 ```
 
-Install the complete optional dependency set when needed:
+## Source tree
 
-```bash
-pip install -e ".[full]"
-```
+| Directory | Responsibilities |
+| --- | --- |
+| [core](../../flowllm/core/) | Application assembly, dependencies, execution context, scheduling, events, and permission scopes |
+| [jobs](../../flowllm/jobs/) / [steps](../../flowllm/steps/) | Execution modes, basic queries, and management operations |
+| [components](../../flowllm/components/) | Remote clients, the daemon client, and machine metrics |
+| [services](../../flowllm/services/) | CLI, HTTP, MCP, and service authentication |
+| [config](../../flowllm/config/) / [schema](../../flowllm/schema/) | Argument parsing, configuration loading, and request models |
+| [builtin](../../flowllm/builtin/) / [plugin](../../flowllm/plugin/) | Built-in registrations, presets, skill translations, and plugin discovery |
+| [daemon](../../flowllm/daemon/) / [task](../../flowllm/task/) | Workspaces, workers, task queues, storage, and subprocesses |
+| [Example](../flowapp/) / [Tests](../../tests/) | Installable FlowApp package, unit tests, and cross-process checks |
 
-Main directories:
+## Add a built-in tool
 
-| Path                          | Description                         |
-|-------------------------------|-------------------------------------|
-| `flowllm/`                    | Python package source               |
-| `flowllm/config/default.yaml` | Default configuration               |
-| `flowllm/components/`         | Services, clients, Jobs, components |
-| `flowllm/steps/`              | Step implementations                |
-| `flowllm/schema/`             | Request, response, and config models |
-| `tests/`                      | Unit and integration tests          |
-| `docs/zh/`                    | Chinese documentation               |
+1. Consider [registering a step](getting-started/02-first-tool.md) in your application first. Reserve built-ins for functionality shared across applications.
+2. Define a step in `steps/system/` or `steps/management/`. Describe parameters with an input model. Group related management operations in one job with an `action` field.
+3. Implement [BaseComponent](../../flowllm/core/component.py) for shared resources. Use `bind()` between components and `Ref` in steps.
+4. Update the relevant packages’ `__all__` and the [registry](../../flowllm/builtin/__init__.py). Configure the job in a [preset](../../flowllm/builtin/config/). Review default visibility, role restrictions, and output.
+5. Test success, denied access, and invalid inputs. Compare actual results with the [built-in jobs reference](reference/03-builtin-jobs.md).
 
-## Development Conventions
+## Checks and tests
 
-Follow the main runtime path:
-
-```text
-CLI / Client -> Service -> Application -> Job -> Step -> Component
-```
-
-- Prefer exposing external capabilities as Jobs, then serve them through HTTP or MCP Service.
-- Put reusable infrastructure in `flowllm/components/` and inherit from `BaseComponent`.
-- Put atomic business operations in `flowllm/steps/` and inherit from `BaseStep`.
-- Register new implementations with `@R.register("<backend_name>")`, and make sure the module is imported by `__init__.py`.
-- Put default behavior in `flowllm/config/default.yaml`, keeping `flowllm start` runnable.
-- Update documentation when changing user-visible behavior.
-
-## Testing
-
-Recommended before submitting:
-
-```bash
+```sh
+python -m pytest tests/unit/test_build_skill.py tests/integration/test_flowapp.py -q
 pre-commit run --all-files
-pytest
+python -m pyright
+python -m pytest tests -q --cov
 ```
 
-For focused validation:
+Hooks may change imports, formatting, and whitespace. Review the diff before staging. `pre-commit run --all-files` checks files tracked by Git. For a new file, run `pre-commit run --files path/to/file`.
 
-```bash
-pytest tests/unit
-pytest tests/integration
+Use isolated workspaces and test credentials. When changing service or task lifecycles, run the [restart test](../../tests/integration/test_restart.py). Verify that the worker changes while the task keeps its PID and continues reporting progress.
+
+## Documentation and examples
+
+Start tutorials with a runnable command or snippet and explain the expected result. Keep parameter definitions in the [reference](reference/01-api.md) and link to them. When changing navigation, check the README, [documentation index](index.md), and relative links on each page.
+
+Run `flowapp build skill` to check `skills/flowapp/SKILL.md`. Run `flowapp build skill language=zh` to check the same file in Chinese. Edit the [shared layout](../../flowllm/builtin/skill/SKILL.md.tmpl) or [application instructions](../flowapp/flowapp/default.yaml) at the source. Keep generated skills out of the framework repository.
+
+### Clone badge
+
+The [clone badge](../figure/clones.svg) shows the total clone count for the 14 days before the last refresh. It stays at that value until the next refresh. Run `python .github/scripts/update_clone_badge.py` with an authenticated GitHub CLI to refresh it. Adding the `FLOWLLM_TRAFFIC_TOKEN` Actions secret with read-only repository administration access enables [daily updates](../../.github/workflows/clone-badge.yml). The workflow commits the SVG to `main` only when it changes.
+
+## Build and release
+
+```sh
+python -m build
+python -m twine check --strict dist/*
 ```
 
-Testing guidance:
+Set the three-part framework version (`major.minor.patch`) only in [flowllm/_version.py](../../flowllm/_version.py). Packaging and the runtime share this value. To display it, use `flowllm.__version__` or run `flowllm start job=version`.
 
-- Add regression tests when fixing bugs.
-- Cover core paths and failure paths when adding Steps, Jobs, or components.
-- Cover user entrypoints when changing config parsing, the registry, lifecycle behavior, service exposure, or streaming output.
-- For tests that depend on LLMs, embeddings, or external services, document the required environment in the PR.
+The [test workflow](../../.github/workflows/unittest.yml) covers Python 3.11, 3.12, and 3.13. Run the full suite with `--cov` to check the 70% threshold in [pyproject.toml](../../pyproject.toml). Before releasing, install the built wheel in a clean environment, then test the CLI, presets, skill resources, and all four interfaces outside the checkout.
 
-## Commits and PRs
+Check the tag against `flowllm.__version__` before publishing. Review the [release workflow](../../.github/workflows/python-publish.yml) at the target commit first. Publishing a GitHub Release can upload the package to PyPI, including for a prerelease.
 
-Conventional Commits are recommended:
-
-```text
-<type>(<scope>): <subject>
-```
-
-Common types: `feat`, `fix`, `docs`, `test`, `refactor`, `chore`, `perf`, `style`.
-
-Examples:
-
-```text
-feat(step): add reverse text demo
-fix(config): preserve leading zero strings
-docs(zh): update quick start
-test(service): cover stream response
-```
-
-PR titles should follow the same format. For larger changes, first describe the background, target behavior, impact scope, and test plan in an Issue.
+[Documentation](index.md) · [Project home](../../README.md)

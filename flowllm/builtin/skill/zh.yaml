@@ -1,8 +1,11 @@
 description: "当用户要求运行或查看 $app 的以下任务时使用此技能：$names。"
+connect: "## 接入方式"
+service: '使用已运行的服务。本地部署时，由操作者用与生成指南相同的配置执行 `$app start`。'
+mcp: '- **MCP** — 通过 Streamable HTTP 连接 `$url$path`，调用下方列出的工具。参数传 JSON 对象，无参数时传 `{}`。'
+cli: '- **CLI** — 执行 `$app JOB key=value`，将 `FLOWLLM_URL` 设为 `$url` 或实际部署地址。没有参数时省略 `key=value`。'
+sdk: '- **Python SDK** — 在应用上下文中使用 `await app.call("JOB", **args)`，流式任务用 `app.stream("JOB", **args)` 异步迭代。'
 guide: |
   每个 Job 只选一个列出的入口，遵守宿主授权范围。
-  CLI 参数写作 `key=value`，HTTP 和 MCP 传入 JSON 对象。
-  Python 使用 `await app.call("JOB", **args)`，流式任务用 `app.stream("JOB", **args)` 异步迭代。
   先确认 `success` 再读取 `answer`，失败时查看 `metadata.error`。
   改变状态前确认用户意图，结果中不要包含凭证。
   参数后的 `?` 表示可选。
@@ -14,7 +17,7 @@ unavailable: 没有可用动作。
 jobs:
   version: 查看应用版本。
   help: 查看 Job 输入参数，传入 name 可查询单个 Job。
-  health_check: 检查服务状态，接收请求前确认 answer.ready。
+  health_check: 查看运行中服务的 answer.ready。验证重启时对比前后的 answer.worker_id。
   build_skill: 按当前配置生成智能体使用指南。
   manage_jobs: 查看 Job 和运行记录，管理执行状态。
   machine_status: 查看主机资源占用。

@@ -1,211 +1,208 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="532" viewBox="0 0 1280 532"
-     role="img" aria-labelledby="title desc">
-  <title id="title">One FlowLLM job, four ways for an agent to call it</title>
-  <desc id="desc">An agent reads the generated SKILL.md. CLI, MCP, Python SDK and HTTP all invoke the demo job with the name Flow. Each returns success and a greeting.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="428" viewBox="0 0 1000 428"
+     role="img" aria-labelledby="title desc" text-anchor="middle">
+  <title id="title">Four ways to call one Python tool</title>
+  <desc id="desc">An AI agent reads SKILL.md, then chooses CLI, MCP, HTTP or the Python SDK. The demo job receives the name Flow and returns Hello, Flow! through the chosen interface.</desc>
   <defs>
-    <linearGradient id="brand" x1="0" y1="1" x2="1" y2="0">
-      <stop stop-color="#6954ec"/>
-      <stop offset=".5" stop-color="#2483f7"/>
-      <stop offset="1" stop-color="#12c7bc"/>
-    </linearGradient>
     <style>
       :root {
-        --ink: #192d45; --code: #304863; --edge: #cbd7e4; --wire: #94a9c1;
-        --blue: #166ad9; --cyan: #007e88; --violet: #6249ce; --green: #087962;
-        --wash: #f3f8ff; --ok: #ecfaf6; --face: #223955; --eyes: #56e3d1;
+        --bg:#f8faff; --card:#fff; --edge:#d6e0ee; --track:#98abc4;
+        --ink:#142844; --muted:#4b607b; --blue:#165dd8; --teal:#00796e; --purple:#6841c7; --amber:#9f520d;
+        --sky:#e5efff; --mint:#ddf8f1; --lilac:#efeaff; --sand:#fff0da;
       }
-      @media (prefers-color-scheme: dark) {
+      @media (prefers-color-scheme:dark) {
         :root {
-          --ink: #ebf2fa; --code: #c5d6e9; --edge: #37485e; --wire: #617891;
-          --blue: #74b6ff; --cyan: #47d9ce; --violet: #b9a3ff; --green: #5ce4c9;
-          --wash: #142338; --ok: #0e2c2b; --face: #233957; --eyes: #65f3de;
+          --bg:#0f1728; --card:#18243a; --edge:#30415d; --track:#6d829f;
+          --ink:#edf5ff; --muted:#b7c9e0; --blue:#8bbcff; --teal:#5ce0c9; --purple:#bda8ff; --amber:#ffbf75;
+          --sky:#1d365d; --mint:#103f40; --lilac:#302953; --sand:#442f22;
         }
       }
-      text { font: 650 27px -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; fill: var(--ink) }
-      .mono { font: 500 20px "SFMono-Regular", Consolas, "Liberation Mono", monospace; fill: var(--code) }
-      .label { font-size: 21px; text-anchor: middle }
-      .instruction { font-size: 22px; font-weight: 500; fill: var(--code) }
-      .line, .icon, .frame { fill: none; stroke-linecap: round; stroke-linejoin: round }
-      .line { stroke: var(--wire); stroke-width: 2.3 }
-      .icon { stroke: currentColor; stroke-width: 3.4 }
-      .frame { stroke: var(--edge); stroke-width: 1.8 }
-      .cli { color: var(--blue); --lane: 0s }
-      .mcp { color: var(--cyan); --lane: -12s }
-      .sdk { color: var(--violet); --lane: -8s }
-      .http { color: var(--green); --lane: -4s }
-      .accent { fill: currentColor; font-weight: 650 }
-      .trace { stroke: currentColor; stroke-width: 4; stroke-dasharray: 14 110; opacity: 0 }
-      .pulse { stroke: currentColor; stroke-width: 2.6; opacity: 0 }
-
-      /* Highlight each interface for four seconds. Keep all calls visible at rest. */
-      @media (prefers-reduced-motion: no-preference) {
-        .send { animation: travel 16s ease-in-out var(--lane) infinite }
-        .invoke { animation: invoke 16s ease-in-out var(--lane) infinite }
-        .pulse { animation: highlight 16s linear var(--lane) infinite }
-        .command { animation: reveal 16s steps(20, end) var(--lane) infinite; transform-box: fill-box }
-          .return { stroke-dasharray: 5 110; animation: respond 4s ease-in-out infinite }
-        .confirm { animation: confirm 4s ease-out infinite }
-        .page { animation: read 4s ease-in-out infinite }
-        .eyes { transform-box: fill-box; transform-origin: center; animation: blink 4s ease-in-out infinite }
-        .top { animation: lift 4s ease-in-out infinite }
-        .mid { animation: lift 4s ease-in-out .08s infinite }
-        .tick { animation: tick 4s ease-out infinite }
+      text { font:500 19px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif; fill:var(--ink) }
+      .heading { font-size:26px; font-weight:700; letter-spacing:-.5px }
+      .bold { font-size:21px; font-weight:650 }
+      .note { font-size:17px; fill:var(--muted) }
+      .mono { font:500 18px ui-monospace,"SFMono-Regular",Menlo,Consolas,"Liberation Mono",monospace }
+      .small { font-size:16px }
+      .strong { font-weight:700 }
+      .blue { fill:var(--blue); color:var(--blue) }
+      .purple { fill:var(--purple); color:var(--purple) }
+      .teal { fill:var(--teal); color:var(--teal) }
+      .sky { fill:var(--sky) }
+      .mint { fill:var(--mint) }
+      .lilac { fill:var(--lilac) }
+      .paper { fill:var(--card); stroke:var(--edge); stroke-width:1.5 }
+      .ico,.wire,.rule { fill:none; stroke-linecap:round; stroke-linejoin:round }
+      .ico { stroke:currentColor; stroke-width:1.9 }
+      .rule { stroke:var(--edge); stroke-width:1.5 }
+      .wire { stroke:var(--track); stroke-width:2.3 }
+      .dash { stroke-dasharray:5 7 }
+      .lane { color:var(--blue) }
+      .lane.mcp { color:var(--teal) }
+      .lane.http { color:var(--purple) }
+      .lane.python { color:var(--blue) }
+      .lane text { font-size:18px }
+      .lane .bold { font-size:19px }
+      .greeting { font-size:21px }
+      @media screen and (max-width:600px) {
+        .lane .mono,.lane .rule,.answer-label,.skill .ico { display:none }
+        .lane .bold { font-size:34px; transform:translate(141px,4px) }
+        .lane .badge { transform:translate(111px,0) }
+        .skill { transform:translate(-25px,-15px) scale(1.24) }
+        .skill text { font-size:22px; transform:translate(-24px,1px) }
+        .heading { font-size:33px }
+        .note,.mono { font-size:26px; transform:translateY(4px) }
+        .greeting { font-size:32px; transform:translate(-53px,4px) }
       }
-      @keyframes travel {
-        0%, 2.5% { opacity: 0; stroke-dashoffset: 15 }
-        3%, 6% { opacity: 1 }
-        7%, 100% { opacity: 0; stroke-dashoffset: -100 }
+      .accent { fill:none; stroke:currentColor; stroke-width:2.3; opacity:0 }
+      .packet { opacity:0; stroke:currentColor; stroke-width:4; stroke-dasharray:12 100 }
+      .reply { stroke:var(--teal) }
+      @media (prefers-reduced-motion:no-preference) {
+        .accent { animation:highlight 12s var(--offset) linear infinite }
+        .packet { animation:travel 12s var(--offset) ease-in-out infinite }
+        .outgoing { animation-delay:calc(var(--offset) + 1s) }
+        .reply { animation:return 3s 1.75s ease-in-out infinite }
+        .glint { animation:blink 6s ease-in-out infinite; transform-origin:103px 159px }
       }
-      @keyframes invoke {
-        0%, 11% { opacity: 0; stroke-dashoffset: 15 }
-        11.5%, 14.5% { opacity: 1 }
-        15.5%, 100% { opacity: 0; stroke-dashoffset: -100 }
+      @keyframes return {
+        0% { stroke-dashoffset:12; opacity:0 }
+        3%,26% { opacity:1 }
+        32%,100% { stroke-dashoffset:-100; opacity:0 }
       }
       @keyframes highlight {
-        0%, 5%, 18%, 100% { opacity: 0 }
-        6.5%, 14.5% { opacity: 1 }
+        0%,3%,24%,100% { opacity:0 }
+        7%,20% { opacity:1 }
       }
-      @keyframes reveal {
-        0%, 5%, 25%, 100% { clip-path: inset(-8px -8px -8px -8px) }
-        5.5%, 6% { clip-path: inset(-8px 100% -8px -8px) }
-        11%, 24.5% { clip-path: inset(-8px -8px -8px -8px) }
-      }
-      @keyframes read {
-        0%, 14%, 100% { stroke-dashoffset: 12 }
-        16%, 96% { stroke-dashoffset: -12 }
-      }
-      @keyframes lift {
-        0%, 56%, 78%, 100% { transform: translateY(0) }
-        65% { transform: translateY(-7px) }
-      }
-      @keyframes respond {
-        0%, 65% { opacity: 0; stroke-dashoffset: 14 }
-        68%, 93% { opacity: 1 }
-        97%, 100% { opacity: 0; stroke-dashoffset: -100 }
-      }
-      @keyframes confirm {
-        0%, 76%, 99%, 100% { opacity: 0 }
-        81%, 94% { opacity: 1 }
-      }
-      @keyframes tick {
-        0%, 75%, 100% { stroke-dashoffset: 0 }
-        76%, 77% { stroke-dashoffset: 23 }
-        84%, 98% { stroke-dashoffset: 0 }
+      @keyframes travel {
+        0% { stroke-dashoffset:12; opacity:0 }
+        1%,5% { opacity:1 }
+        7%,100% { stroke-dashoffset:-100; opacity:0 }
       }
       @keyframes blink {
-        0%, 18%, 22%, 95%, 99%, 100% { transform: scaleY(1) }
-        20%, 97% { transform: scaleY(.12) }
+        0%,44%,48%,100% { transform:scaleY(1) }
+        46% { transform:scaleY(.08) }
       }
     </style>
-    <path id="cli-in" pathLength="100" d="M220 247H264C323 247 265 65 336 65"/>
-    <path id="cli-out" pathLength="100" d="M968 65C1044 65 982 225 1058 225"/>
-    <path id="mcp-in" pathLength="100" d="M220 247H264C323 247 265 172 336 172"/>
-    <path id="mcp-out" pathLength="100" d="M968 172C1044 172 982 225 1058 225"/>
-    <path id="sdk-in" pathLength="100" d="M220 247H264C323 247 265 279 336 279"/>
-    <path id="sdk-out" pathLength="100" d="M968 279C1044 279 982 225 1058 225"/>
-    <path id="http-in" pathLength="100" d="M220 247H264C323 247 265 386 336 386"/>
-    <path id="http-out" pathLength="100" d="M968 386C1044 386 982 225 1058 225"/>
-    <path id="back" pathLength="100" d="M1160 341V460Q1160 488 1132 488H170Q142 488 142 460V363"/>
-    <path id="arrow" d="M-10-9 0 0-10 9"/>
-    <path id="layer" d="M-59-5-7-31Q0-34 7-31L59-5Q68 0 59 5L7 31Q0 34-7 31L-59 5Q-68 0-59-5Z"/>
+    <marker id="arrow" markerWidth="10" markerHeight="12" refX="8" refY="6" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M1 1 8 6 1 11" fill="none" stroke="var(--track)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+    </marker>
+    <pattern id="points" width="19" height="19" patternUnits="userSpaceOnUse">
+      <circle cx="9.5" cy="9.5" r="1.1" fill="var(--track)" opacity=".27"/>
+    </pattern>
+    <linearGradient id="surface" x1="0" x2="1" y1=".15" y2=".95">
+      <stop stop-color="#12c8bd"/><stop offset=".58" stop-color="#2f87ff"/><stop offset="1" stop-color="#7044df"/>
+    </linearGradient>
+    <linearGradient id="shell" x1="0" x2=".8" y1="0" y2="1">
+      <stop stop-color="#fff"/><stop offset="1" stop-color="#c2dbff"/>
+    </linearGradient>
   </defs>
-
-  <!-- Paths stay visible in static previews and when motion is reduced. -->
-  <g class="line">
-    <use href="#cli-in"/><use href="#arrow" x="336" y="65"/><use href="#cli-out"/>
-    <use href="#mcp-in"/><use href="#arrow" x="336" y="172"/><use href="#mcp-out"/>
-    <use href="#sdk-in"/><use href="#arrow" x="336" y="279"/><use href="#sdk-out"/>
-    <use href="#http-in"/><use href="#arrow" x="336" y="386"/><use href="#http-out"/>
-    <use href="#arrow" x="1058" y="225"/>
-    <use href="#back"/><use href="#arrow" transform="translate(142 363) rotate(-90)"/>
-    <g class="cli"><use href="#cli-in" class="send trace"/><use href="#cli-out" class="invoke trace"/></g>
-    <g class="mcp"><use href="#mcp-in" class="send trace"/><use href="#mcp-out" class="invoke trace"/></g>
-    <g class="sdk"><use href="#sdk-in" class="send trace"/><use href="#sdk-out" class="invoke trace"/></g>
-    <g class="http"><use href="#http-in" class="send trace"/><use href="#http-out" class="invoke trace"/></g>
-    <use href="#back" class="trace return" color="var(--green)"/>
-  </g>
-
-  <!-- The skill provides instructions. The agent selects one available interface. -->
-  <g id="skill" transform="translate(0 17)">
-    <path class="frame" d="M28 20H238L272 54V107Q272 121 258 121H28Q14 121 14 107V34Q14 20 28 20Z"/>
-    <path d="M238 20V44Q238 54 248 54H272Z" fill="var(--wash)" stroke="var(--edge)" stroke-width="1.8"/>
-    <g color="var(--blue)" class="icon" transform="translate(52 57)">
-      <rect x="-18" y="-13" width="36" height="26" rx="5" stroke-width="2.6"/>
-      <path d="M-12 6V-5L-6 2 0-5V6M9-5V5M5 2 9 6 13 2" stroke-width="2.5"/>
-    </g>
-    <text x="85" y="66" class="mono accent" color="var(--ink)">SKILL.md</text>
-    <text x="142" text-anchor="middle" y="98" class="instruction">Greet by name</text>
-    <path class="line page" d="M142 128V164" stroke-dasharray="5 7"/>
-    <path class="line" d="m135 158 7 7 7-7"/>
-  </g>
-  <g id="agent" transform="translate(142 247)">
-    <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="url(#brand)" stroke-width="5">
-      <path d="M-53-13V-17Q-53-38-32-38H32Q53-38 53-17V17Q53 38 32 38H-32Q-53 38-53 17Z" fill="var(--wash)"/>
-      <path d="M-63-7V7M63-7V7" stroke="var(--blue)" stroke-width="7"/>
-    </g>
-    <path d="M0-39V-48" stroke="var(--blue)" stroke-width="4"/>
-    <circle cy="-49" r="5.5" fill="var(--blue)"/>
-    <rect x="-41" y="-24" width="82" height="48" rx="17" fill="var(--face)"/>
-    <path class="eyes" d="M-16-6V6M16-6V6" fill="none" stroke="var(--eyes)" stroke-width="8" stroke-linecap="round"/>
-    <path d="M57-58Q58-46 70-45Q58-44 57-32Q56-44 44-45Q56-46 57-58Z" fill="var(--cyan)"/>
-    <text text-anchor="middle" y="81">LLM agent</text>
-  </g>
-
-  <g class="cli" transform="translate(348 18)">
-    <rect class="frame" width="620" height="94" rx="18"/>
-    <rect class="frame pulse" width="620" height="94" rx="18"/>
-    <path class="frame" d="M146 17V77"/>
-    <g class="icon" transform="translate(73 32)"><path d="m-14-9 10 9-10 9M2 9H15"/></g>
-    <text x="73" y="74" class="label">CLI</text>
-    <text x="166" y="54" class="mono command"><tspan class="accent">flowapp demo</tspan> name=Flow</text>
-  </g>
-
-  <g class="mcp" transform="translate(348 125)">
-    <rect class="frame" width="620" height="94" rx="18"/>
-    <rect class="frame pulse" width="620" height="94" rx="18"/>
-    <path class="frame" d="M146 17V77"/>
-    <g class="icon" transform="translate(73 32)"><path transform="translate(-18 -17) scale(.86)" d="M0 18 14 4a8 8 0 0 1 11 11L12 28M6 24 20 10M21 19 30 10a7 7 0 0 1 9 10L25 34l5 5"/></g>
-    <text x="73" y="74" class="label">MCP</text>
-    <text x="166" y="54" class="mono command"><tspan class="accent">demo</tspan> {"name":"Flow"}</text>
-  </g>
-
-  <g class="sdk" transform="translate(348 232)">
-    <rect class="frame" width="620" height="94" rx="18"/>
-    <rect class="frame pulse" width="620" height="94" rx="18"/>
-    <path class="frame" d="M146 17V77"/>
-    <g class="icon" transform="translate(73 32)"><path d="m-10-8-9 8 9 8M10-8l9 8-9 8M4-13-4 13"/></g>
-    <text x="73" y="74" class="label">Python SDK</text>
-    <text x="166" y="54" class="mono command">await app.<tspan class="accent">call</tspan>("demo", name="Flow")</text>
-  </g>
-
-  <g class="http" transform="translate(348 339)">
-    <rect class="frame" width="620" height="94" rx="18"/>
-    <rect class="frame pulse" width="620" height="94" rx="18"/>
-    <path class="frame" d="M146 17V77"/>
-    <g class="icon" transform="translate(73 32)"><circle r="15"/><ellipse rx="7" ry="15"/><path d="M-15 0H15"/></g>
-    <text x="73" y="74" class="label">HTTP</text>
-    <text x="166" y="40" class="mono command"><tspan class="accent">curl</tspan> --json '{"name":"Flow"}' \<tspan x="185" dy="29">http://127.0.0.1:8080/<tspan class="accent">demo</tspan></tspan></text>
-  </g>
-
-  <g id="job" transform="translate(1160 149)" text-anchor="middle">
-    <g stroke-linejoin="round" stroke-width="3.5" fill="var(--wash)">
-      <use href="#layer" y="57" stroke="var(--violet)"/>
-      <g class="mid"><use href="#layer" y="29" stroke="var(--blue)"/></g>
-      <g class="top">
-        <use href="#layer" stroke="url(#brand)"/>
-        <use href="#layer" fill="url(#brand)" opacity=".14"/>
-        <path d="M-13 0-1 7 16-5" fill="none" stroke="var(--blue)" stroke-linecap="round" stroke-width="5"/>
+  <rect x="1" y="1" width="998" height="426" rx="24" fill="var(--bg)" stroke="var(--edge)" stroke-width="1.5"/>
+  <rect x="14" y="14" width="972" height="396" rx="18" fill="url(#points)"/>
+  <g class="lane cli" style="--offset:0s">
+    <path class="wire" d="M168 163C200 163 182 59 226 59"/>
+    <path class="wire" d="M774 59C819 59 798 163 834 163"/>
+    <path class="wire packet" d="M168 163C200 163 182 59 226 59" pathLength="100"/>
+    <path class="wire packet outgoing" d="M774 59C819 59 798 163 834 163" pathLength="100"/>
+    <rect x="226" y="28" width="548" height="62" rx="15" class="paper"/>
+    <rect x="226" y="28" width="548" height="62" rx="15" class="accent"/>
+    <g class="badge">
+      <rect x="240" y="39" width="40" height="40" rx="11" class="sky"/>
+      <g class="ico blue" transform="translate(247.5 46.5) scale(1.042)">
+        <path d="M4 5l7 7-7 7M13 19h8"/>
       </g>
     </g>
-    <text y="133">FlowLLM Job</text>
-    <text y="170" class="mono accent" color="var(--violet)">demo</text>
+    <text x="293" y="66" class="bold" text-anchor="start">CLI</text>
+    <path class="rule" d="M421 44L421 74"/>
+    <text x="440" y="65" class="mono blue" text-anchor="start">flowapp demo name=Flow</text>
   </g>
-
-  <g id="answer" transform="translate(658 488)" color="var(--green)">
-    <rect x="-337" y="-29" width="674" height="58" rx="29" fill="var(--ok)" stroke="var(--green)" stroke-opacity=".34" stroke-width="1.5"/>
-    <rect class="confirm" x="-337" y="-29" width="674" height="58" rx="29" fill="none" stroke="var(--green)" stroke-width="2" opacity="0"/>
-    <circle cx="-302" r="14" fill="var(--green)"/>
-    <path class="tick" d="m-309 0 5 5 9-10" stroke="var(--ok)" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="23"/>
-    <text class="mono" x="-270" y="8" style="font-size:22px">{"success": <tspan class="accent">true</tspan>, "answer": <tspan class="accent">"Hello, Flow!"</tspan>}</text>
+  <g class="lane mcp" style="--offset:-9s">
+    <path class="wire" d="M168 163C200 163 182 139 226 139"/>
+    <path class="wire" d="M774 139C819 139 798 163 834 163"/>
+    <path class="wire packet" d="M168 163C200 163 182 139 226 139" pathLength="100"/>
+    <path class="wire packet outgoing" d="M774 139C819 139 798 163 834 163" pathLength="100"/>
+    <rect x="226" y="108" width="548" height="62" rx="15" class="paper"/>
+    <rect x="226" y="108" width="548" height="62" rx="15" class="accent"/>
+    <g class="badge">
+      <rect x="240" y="119" width="40" height="40" rx="11" class="mint"/>
+      <g class="ico teal" transform="translate(247.5 126.5) scale(1.042)">
+        <path d="M2 12l9-9a4 4 0 0 1 5.7 5.7l-7 7M6 14l8-8a4.5 4.5 0 0 1 6.4 6.4L14 19l3 3M6 19l5-5"/>
+      </g>
+    </g>
+    <text x="293" y="146" class="bold" text-anchor="start">MCP</text>
+    <path class="rule" d="M421 124L421 154"/>
+    <text x="440" y="145" class="mono teal" text-anchor="start">demo  {"name":"Flow"}</text>
   </g>
+  <g class="lane http" style="--offset:-6s">
+    <path class="wire" d="M168 163C200 163 182 219 226 219"/>
+    <path class="wire" d="M774 219C819 219 798 163 834 163"/>
+    <path class="wire packet" d="M168 163C200 163 182 219 226 219" pathLength="100"/>
+    <path class="wire packet outgoing" d="M774 219C819 219 798 163 834 163" pathLength="100"/>
+    <rect x="226" y="188" width="548" height="62" rx="15" class="paper"/>
+    <rect x="226" y="188" width="548" height="62" rx="15" class="accent"/>
+    <g class="badge">
+      <rect x="240" y="199" width="40" height="40" rx="11" class="lilac"/>
+      <g class="ico purple" transform="translate(247.5 206.5) scale(1.042)">
+        <path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM2 12h20M12 2c-6 5-6 15 0 20 6-5 6-15 0-20Z"/>
+      </g>
+    </g>
+    <text x="293" y="226" class="bold" text-anchor="start">HTTP</text>
+    <path class="rule" d="M421 204L421 234"/>
+    <text x="440" y="225" class="mono purple" text-anchor="start">POST /demo  {"name":"Flow"}</text>
+  </g>
+  <g class="lane python" style="--offset:-3s">
+    <path class="wire" d="M168 163C200 163 182 299 226 299"/>
+    <path class="wire" d="M774 299C819 299 798 163 834 163"/>
+    <path class="wire packet" d="M168 163C200 163 182 299 226 299" pathLength="100"/>
+    <path class="wire packet outgoing" d="M774 299C819 299 798 163 834 163" pathLength="100"/>
+    <rect x="226" y="268" width="548" height="62" rx="15" class="paper"/>
+    <rect x="226" y="268" width="548" height="62" rx="15" class="accent"/>
+    <g class="badge">
+      <rect x="240" y="279" width="40" height="40" rx="11" class="sky"/>
+      <g class="ico blue" transform="translate(247.5 286.5) scale(1.042)">
+        <path d="M6 10H4a3 3 0 0 0-3 3v2a3 3 0 0 0 3 3h2v-3a3 3 0 0 1 3-3h6a3 3 0 0 0 3-3V5q0-3-6-3T6 5v3h6M18 14h2a3 3 0 0 0 3-3V9a3 3 0 0 0-3-3h-2M6 18v1q0 3 6 3t6-3v-3h-6M10 5h.1M14 19h.1"/>
+      </g>
+    </g>
+    <text x="293" y="306" class="bold" text-anchor="start">Python SDK</text>
+    <path class="rule" d="M421 284L421 314"/>
+    <text x="440" y="305" class="mono blue" text-anchor="start">app.call("demo", name="Flow")</text>
+  </g>
+  <!-- The skill is the agent’s guide. All four interfaces remain legible without motion. -->
+  <g class="skill">
+    <rect x="36" y="44" width="134" height="41" rx="11" class="paper"/>
+    <g class="ico teal" transform="translate(46 54) scale(0.833)">
+      <path d="M14 2H5a1 1 0 0 0-1 1v18a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V8ZM14 2v6h6M8 12h8M8 16h6"/>
+    </g>
+    <text x="74" y="70" class="mono small strong" text-anchor="start">SKILL.md</text>
+  </g>
+  <path class="wire dash" d="M103 86V104" marker-end="url(#arrow)"/>
+  <path d="M103 131v-14" stroke="#418de8" stroke-width="4"/>
+  <circle cx="103" cy="115" r="6" fill="#0dc1b2"/>
+  <rect x="40" y="147" width="126" height="31" rx="11" fill="url(#surface)"/>
+  <rect x="49" y="125" width="108" height="75" rx="28" fill="url(#shell)" stroke="#7aa6e2" stroke-width="1.8"/>
+  <rect x="58" y="136" width="90" height="51" rx="20" fill="#142c52"/>
+  <path d="M66 157q1-14 16-14" stroke="#385782" fill="none" stroke-linecap="round" stroke-width="3"/>
+  <path class="glint" d="M85 154v10m36-10v10" stroke="#4af4de" stroke-width="8" stroke-linecap="round"/>
+  <path d="M96 171q7 6 14 0" stroke="#88eee7" stroke-width="3.4" fill="none" stroke-linecap="round"/>
+  <path d="M166 100q1 11 12 12-11 2-12 12-2-10-12-12 10-1 12-12Z" fill="#19b9b7"/>
+  <path d="M45 114q1 7 8 8-7 1-8 8-1-7-8-8 7-1 8-8Z" fill="#7451dc"/>
+  <text x="103" y="243" class="heading">AI agent</text>
+  <text x="103" y="271" class="note">One request</text>
+  <!-- The same Python implementation handles every call. -->
+  <path d="M837 185q-7-4 0-8l54-26q6-3 12 0l54 26q7 4 0 8l-54 26q-6 3-12 0Z" fill="#6842d3"/>
+  <path d="M837 164q-7-4 0-8l54-26q6-3 12 0l54 26q7 4 0 8l-54 26q-6 3-12 0Z" fill="#3981fd" stroke="var(--bg)" stroke-width="4"/>
+  <path d="M837 142q-7-4 0-8l54-26q6-3 12 0l54 26q7 4 0 8l-54 26q-6 3-12 0Z" fill="url(#surface)" stroke="var(--bg)" stroke-width="4"/>
+  <path d="M883 149l6-18q2-6 9-6h18q-2 8-11 8h-8l-1.5 4H908q-3 7-10 7h-5q-3 7-11 7Z" fill="#fff"/>
+  <text x="897" y="243" class="heading">FlowLLM</text>
+  <text x="897" y="271" class="mono strong blue">demo job</text>
+  <circle cx="169" cy="163" r="5" class="blue"/>
+  <circle cx="831" cy="163" r="5" class="blue"/>
+  <!-- The return path carries one answer back to the caller. -->
+  <path class="wire" d="M897 291V352Q897 376 873 376H127Q103 376 103 352V292" marker-end="url(#arrow)"/>
+  <path class="wire packet reply" d="M897 291V352Q897 376 873 376H127Q103 376 103 352V292" pathLength="100"/>
+  <rect x="312" y="349" width="376" height="54" rx="27" class="mint" stroke="var(--teal)" stroke-opacity=".32" stroke-width="1.5"/>
+  <circle cx="345" cy="376" r="14" class="teal"/>
+  <path d="M338 376l5 5 9-10" stroke="var(--bg)" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <g class="answer-label">
+    <text x="376" y="383" class="mono teal strong" text-anchor="start">answer</text>
+    <path class="wire" d="M469 363L469 388" opacity=".6"/>
+  </g>
+  <text x="573" y="383" class="mono strong greeting">"Hello, Flow!"</text>
 </svg>

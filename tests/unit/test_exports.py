@@ -3,6 +3,8 @@ import sys
 from importlib import import_module
 from pkgutil import walk_packages
 
+from packaging.version import Version
+
 import flowllm
 from flowllm.builtin.config import DEFAULT
 from flowllm.components import BaseComponent, DaemonClient
@@ -10,6 +12,15 @@ from flowllm.config import ApplicationConfig, AppSpec, resource
 from flowllm.core import Application, Registry
 from flowllm.jobs import BaseJob
 from flowllm.steps import management, system
+
+
+async def test_framework_version_has_three_parts_and_one_source():
+    version = flowllm.__version__
+    assert len(Version(version).release) == 3
+    async with Application() as app:
+        response = await app.call("version")
+        assert response.answer == app.spec.version == version
+        assert response.metadata["framework_version"] == version
 
 
 def test_public_exports_resolve():

@@ -1,0 +1,111 @@
+# 配置参考
+
+[English](../../en/reference/02-configuration.md)
+
+通常只需写与默认值不同的字段。把下面的内容保存为 `app.yaml`，运行 `flowapp start config=app.yaml`。客户端用 `flowapp demo config=app.yaml name=Flow` 连接 8090 端口。
+
+```yaml
+workspace_dir: .flowapp-test
+service:
+  port: 8090
+  mcp:
+    prefix: flowapp_
+    jobs: [demo]
+skill:
+  language: zh
+jobs:
+  demo:
+    enable_serve: true
+```
+
+MCP 工具名变为 `flowapp_demo`。HTTP 路径仍是 `/demo`。用 `flowapp build skill config=app.yaml` 生成对应说明。结束时运行 `flowapp daemon stop config=app.yaml`。
+
+## 配置从哪里来
+
+| 预设 | 加载条件 | 增加的 Job |
+| --- | --- | --- |
+| [default.yaml](../../../flowllm/builtin/config/default.yaml) | 所有应用 | `version`、`help`、`health_check`、`build_skill` |
+| [operations.yaml](../../../flowllm/builtin/config/operations.yaml) | 选用 `presets: [operations]` | `manage_jobs`、`machine_status`、`manage_components`、`manage_plugins` |
+| [managed.yaml](../../../flowllm/builtin/config/managed.yaml) | 受管模式自动加载 | `manage_task`、`manage_service` |
+
+仅计算内置 Job，进程内默认 4 个，选用运维预设后 8 个。受管模式分别为 6 个和 10 个。默认远程开放的只有 `version`、`help` 和 `health_check`。
+
+[加载器](../../../flowllm/config/loader.py)按以下顺序合并，后面的值优先。字典递归合并，列表整体替换。
+
+1. 框架默认配置。
+2. `presets` 列表中的运维预设和应用自定义预设，按列表顺序加载。
+3. 受管模式的 `managed.yaml`。
+4. `AppSpec.defaults` 指定的应用默认配置。
+5. 已启用插件的 `application_defaults`，禁止重复注册同名 Job 或同类同名组件。
+6. 应用初始化参数，或 CLI 的 `config=文件` 与命令行覆盖项。后者优先于文件。
+
+加载器从应用默认值与显式覆盖项选择 `presets`，再从合并后的配置中选择 `plugins`，显式覆盖项优先。配置模型拒绝未知字段。不要设置 `service.backend`，MCP 挂在同一个 HTTP 服务上。
+
+## 应用与 Skill
+
+| 字段 | 默认值 | 含义 |
+| --- | --- | --- |
+| `workspace_dir` | `null` | 默认为启动目录下的 `.<应用名>`。相对工作区路径从启动目录解析 |
+| `presets`、`plugins` | `[]` | 预设名列表、启用的插件名列表 |
+| `timezone` | `UTC` | Cron 使用的时区，如 `Asia/Shanghai` |
+| `job_history_limit` | `100` | 每个 Job 保留的已结束记录数，0 表示不保留 |
+| `skill.language` | `en` | 可选 `en` 或 `zh` |
+| `skill.templates` | `{}` | 按应用版本和语言组织的引言。包内翻译由 Python 侧 `AppSpec.skill_locales` 指定，见[生成 Skill](../getting-started/03-skill.md) |
+| `components` | `{}` | 按组件类型、实例名配置 `backend` 和构造参数 |
+| `jobs` | 由预设合并 | 按原始 Job 名配置下表字段 |
+
+## Job 配置
+
+以下默认值针对新建的 Job。每个 Step 都写作 `{backend: 实现名, 参数名: 值}`，依赖用实例名引用。
+
+| `jobs.<name>` 下的字段 | 默认值 | 含义 |
+| --- | --- | --- |
+| `backend` | `base` | 内置支持 `base`、`stream`、`cron`、`background` |
+| `description`、`description_zh` | 空字符串 | 工具描述、中文 Skill 描述 |
+| `enabled` | `true` | 是否允许执行。关闭后仍需提供合法定义 |
+| `enable_serve` | `false` | 是否允许通过服务发布 |
+| `requires_auth` | `false` | 排除未配置令牌时的匿名调用 |
+| `parameters` | `null` | Job 输入的 JSON Schema。与单 Step 的 `input_model` 二选一 |
+| `steps` | `[]` | 非 Cron 必须指定非空执行步骤 |
+| `init_steps`、`cron_steps` | `[]` | Cron 初始化可选，定时执行步骤必填 |
+| `cron` | `null` | Cron 表达式，例如 `"0 9 * * *"` |
+| `interval` | `1` | 后台循环成功后等待的秒数，须大于 0 |
+| `lock_group` | `null` | 调度互斥组，未指定时使用 Job 名 |
+| `cancellable` | `false` | 允许取消执行。流式和后台执行默认可取消 |
+
+Job 名以英文字母开头，后续可用英文字母、数字和下划线。避免 `start`、`daemon`、`plugins`、`docs`、`redoc` 和 MCP 路径冲突。
+
+## 服务、角色与环境变量
+
+| 字段 | 默认值 | 含义 |
+| --- | --- | --- |
+| `service.host` / `service.port` | `127.0.0.1` / `8080` | 监听地址和端口 |
+| `service.jobs` | `null` | HTTP 和 MCP 共同的 Job 名单 |
+| `service.token_env` | `FLOWLLM_TOKEN` | 管理员令牌所在环境变量名，CLI 也从这里取值 |
+| `service.mcp.enabled` / `service.mcp.path` | `true` / `/mcp` | 是否挂载 MCP 及挂载路径 |
+| `service.mcp.prefix` | 空字符串 | 直接拼接在 Job 名前。仅限字母、数字、下划线、点和连字符，最终名称最多 128 字符 |
+| `service.mcp.jobs` | `null` | 对 MCP 再做一层筛选 |
+| `access.tokens` | `{}` | 令牌环境变量名到角色名的映射 |
+| `access.roles` | `{}` | 每个角色的 `jobs` 指定可见 Job，可再限制 `actions`、`targets`、`sections` |
+
+两个名单的 `null` 表示不额外限制，`[]` 表示全部隐藏。名单、角色和权限都写**原始 Job 名**。必须同时通过 `enabled`、`enable_serve`、名单和角色检查。MCP 只发布 `base`，且排除 `manage_service`。
+
+`FLOWLLM_URL` 仅控制远程 CLI 的服务根地址，优先于配置文件中的地址。请在启动环境中导出变量。FlowLLM 不会自动读取 `.env`，变量名见 [example.env](../../../example.env)。只要配置了任意令牌，调用 HTTP 工具和连接 MCP 都要提供有效的 Bearer 令牌，包括查询 `help` 和 `health_check`。角色示例见[部署与鉴权](../operations/01-deployment.md)。
+
+`targets` 对 `manage_jobs` 填 Job 名，对 `manage_task` 填任务类型，对 `manage_plugins` 填插件名，对 `manage_components` 填 `类型.实例名`（如 `machine.default`）。`machine_status` 用 `sections` 限制可查分区。省略过滤项表示不加这项限制。
+
+## 守护进程与日志
+
+| 字段 | 默认值 | 含义 |
+| --- | --- | --- |
+| `daemon.max_running` / `daemon.max_queued` | 8 / 100 | 同时运行及额外排队的 Task 数 |
+| `daemon.history_limit` | 1000 | 清理时保留的已结束、可清理任务记录数量上限 |
+| `daemon.retention_days` / `daemon.failure_days` | 7 / 30 | 普通终态与失败记录的保留天数 |
+| `daemon.dedup_days` | 30 | 请求键保留周期，已删除任务的过期键可清理 |
+| `daemon.cleanup_interval` | 21600 | 自动清理间隔，单位为秒 |
+| `daemon.drain_timeout` / `daemon.startup_timeout` | 15 / 45 | 等待 Worker 停止与启动的秒数 |
+| `logging.level` | `INFO` | `DEBUG`、`INFO`、`WARNING`、`ERROR` |
+| `logging.max_file_mb` / `logging.backup_count` | 50 / 5 | 单文件大小限制与应用日志轮转份数 |
+| `logging.total_limit_mb` / `logging.task_retention_days` | 1024 / 7 | 日志总量清理阈值与任务日志保留天数 |
+
+[配置模型与校验](../../../flowllm/schema/config.py) · [内置工具与参数](03-builtin-jobs.md) · [文档首页](../index.md)

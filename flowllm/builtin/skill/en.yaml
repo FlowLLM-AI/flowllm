@@ -1,8 +1,11 @@
 description: "Use $app when a user asks to run or inspect any of these jobs — $names."
+connect: "## How to connect"
+service: 'Use the running service. For local setup, run `$app start` with the same configuration used to build this guide.'
+mcp: '- **MCP** — Connect over Streamable HTTP at `$url$path`. Call a listed tool with a JSON object. Use `{}` for no arguments.'
+cli: '- **CLI** — Run `$app JOB key=value`. Set `FLOWLLM_URL` to `$url` or the deployed service URL. Omit the arguments when none are required.'
+sdk: '- **Python SDK** — In an application context, use `await app.call("JOB", **args)` or iterate `app.stream("JOB", **args)` for streams.'
 guide: |
   Choose one listed interface per job. Use only the access granted by the host.
-  CLI takes `key=value` arguments. HTTP and MCP take a JSON object.
-  For Python, use `await app.call("JOB", **args)` or iterate `app.stream("JOB", **args)` for streams.
   Check `success` before reading `answer`. On failure inspect `metadata.error`.
   Confirm the user's intent before changing state. Never include credentials in results.
   A `?` marks an optional argument.

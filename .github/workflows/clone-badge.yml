@@ -1,0 +1,38 @@
+name: Refresh clone badge
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 2 * * *"
+
+permissions:
+  contents: read
+
+concurrency: clone-badge
+
+jobs:
+  refresh:
+    if: github.repository == 'FlowLLM-AI/flowllm' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+      - name: Read the 14-day clone total
+        env:
+          GH_TOKEN: ${{ secrets.FLOWLLM_TRAFFIC_TOKEN }}
+        run: |
+          if [[ -z "$GH_TOKEN" ]]; then
+            echo "::notice::No traffic token configured. Keeping the existing badge."
+            exit 0
+          fi
+          python .github/scripts/update_clone_badge.py
+      - name: Publish only a changed badge
+        run: |
+          badge=docs/figure/clones.svg
+          git diff --quiet -- "$badge" && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "docs: refresh the 14-day clone count" -- "$badge"
+          git push origin HEAD:main

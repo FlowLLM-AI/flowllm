@@ -69,17 +69,20 @@ flowllm = "flowllm.__main__:main"
 
 [project.urls]
 Homepage = "https://github.com/flowllm-ai/flowllm"
-Documentation = "https://github.com/flowllm-ai/flowllm/blob/main/docs/zh/index.md"
+Documentation = "https://github.com/flowllm-ai/flowllm/blob/main/docs/en/index.md"
 Repository = "https://github.com/flowllm-ai/flowllm"
 Issues = "https://github.com/flowllm-ai/flowllm/issues"
 Releases = "https://github.com/flowllm-ai/flowllm/releases"
+
+[tool.setuptools]
+include-package-data = false
 
 [tool.setuptools.packages.find]
 include = ["flowllm", "flowllm.*"]
 namespaces = false
 
 [tool.setuptools.package-data]
-flowllm = ["py.typed", "builtin/config/*.yaml", "builtin/skill/*.yaml"]
+flowllm = ["py.typed", "builtin/config/*.yaml", "builtin/skill/*.yaml", "builtin/skill/*.tmpl"]
 
 [tool.setuptools.dynamic]
 version = {attr = "flowllm._version.__version__"}

@@ -1,0 +1,159 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="444" viewBox="0 0 1000 444"
+     role="img" aria-labelledby="title desc" text-anchor="middle">
+  <title id="title">When jobs run and when you get results</title>
+  <desc id="desc">A base job runs on request and returns one answer. A stream emits chunks until done. A background job waits an interval after each successful run. A cron job can initialize once before running on a clock schedule.</desc>
+  <defs>
+    <style>
+      :root {
+        --bg:#f8faff; --card:#fff; --edge:#d6e0ee; --track:#98abc4;
+        --ink:#142844; --muted:#4b607b; --blue:#165dd8; --teal:#00796e; --purple:#6841c7; --amber:#9f520d;
+        --sky:#e5efff; --mint:#ddf8f1; --lilac:#efeaff; --sand:#fff0da;
+      }
+      @media (prefers-color-scheme:dark) {
+        :root {
+          --bg:#0f1728; --card:#18243a; --edge:#30415d; --track:#6d829f;
+          --ink:#edf5ff; --muted:#b7c9e0; --blue:#8bbcff; --teal:#5ce0c9; --purple:#bda8ff; --amber:#ffbf75;
+          --sky:#1d365d; --mint:#103f40; --lilac:#302953; --sand:#442f22;
+        }
+      }
+      text { font:500 19px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif; fill:var(--ink) }
+      .heading { font-size:26px; font-weight:700; letter-spacing:-.5px }
+      .note { font-size:17px; fill:var(--muted) }
+      .tag { font-weight:700; font-size:15px; letter-spacing:1.5px }
+      .mono { font:500 18px ui-monospace,"SFMono-Regular",Menlo,Consolas,"Liberation Mono",monospace }
+      .strong { font-weight:700 }
+      .ink { fill:var(--ink) }
+      .muted { fill:var(--muted) }
+      .blue { fill:var(--blue); color:var(--blue) }
+      .purple { fill:var(--purple); color:var(--purple) }
+      .teal { fill:var(--teal); color:var(--teal) }
+      .amber { fill:var(--amber); color:var(--amber) }
+      .sky { fill:var(--sky) }
+      .mint { fill:var(--mint) }
+      .lilac { fill:var(--lilac) }
+      .sand { fill:var(--sand) }
+      .paper { fill:var(--card); stroke:var(--edge); stroke-width:1.5 }
+      .ico,.wire,.rule { fill:none; stroke-linecap:round; stroke-linejoin:round }
+      .ico { stroke:currentColor; stroke-width:1.9 }
+      .rule { stroke:var(--edge); stroke-width:1.5 }
+      .wire { stroke:var(--track); stroke-width:2.3 }
+      @media screen and (max-width:600px) {
+        .detail { display:none }
+        .compact { display:inline }
+        .big { font-size:34px; font-weight:650 }
+        .compact .wire { stroke-width:4 }
+      }
+    </style>
+    <linearGradient id="flow" x1="0" y1="0" x2="1" y2="0">
+      <stop stop-color="#0cc6b2"/><stop offset=".48" stop-color="#2484fa"/><stop offset="1" stop-color="#794dea"/>
+    </linearGradient>
+    <marker id="arrow" markerWidth="10" markerHeight="12" refX="8" refY="6" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M1 1 8 6 1 11" fill="none" stroke="var(--track)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="1" y="1" width="998" height="442" rx="24" fill="var(--bg)" stroke="var(--edge)" stroke-width="1.5"/>
+  <g class="detail">
+    <path d="M34 28h7l-6 20h-7ZM45 28h7l-6 20h-7ZM56 28h7l-6 20h-7Z" fill="url(#flow)"/>
+    <text x="78" y="47" class="heading" text-anchor="start">What triggers a job?</text>
+    <text x="782" y="46" class="tag muted" text-anchor="start">TIME</text>
+    <path class="wire" d="M841 40H964" marker-end="url(#arrow)"/>
+    <rect x="24" y="71" width="952" height="162" rx="16" class="paper"/>
+    <rect x="24" y="249" width="952" height="169" rx="16" class="paper"/>
+    <path class="rule" d="M26 152L974 152"/>
+    <path class="rule" d="M26 333L974 333"/>
+    <rect x="46" y="92" width="40" height="40" rx="11" class="sky"/>
+    <g class="ico blue" transform="translate(54.5 100.5) scale(0.958)">
+      <path d="M5 3v18l15-9Z"/>
+    </g>
+    <text x="102" y="112" class="mono strong" text-anchor="start">base</text>
+    <text x="102" y="133" class="note" text-anchor="start">Request</text>
+    <path class="rule" d="M244 89L244 135"/>
+    <path class="wire" d="M280 112H949" marker-end="url(#arrow)"/>
+    <rect x="46" y="172" width="40" height="40" rx="11" class="mint"/>
+    <g class="ico teal" transform="translate(54.5 180.5) scale(0.958)">
+      <path d="M2 12h3l3-8 5 16 4-12 2 4h3"/>
+    </g>
+    <text x="102" y="192" class="mono strong" text-anchor="start">stream</text>
+    <text x="102" y="213" class="note" text-anchor="start">Request</text>
+    <path class="rule" d="M244 169L244 215"/>
+    <path class="wire" d="M280 192H949" marker-end="url(#arrow)"/>
+    <rect x="46" y="269" width="40" height="40" rx="11" class="lilac"/>
+    <g class="ico purple" transform="translate(54.5 277.5) scale(0.958)">
+      <path d="M3 10a9 9 0 0 1 15-5l3 3m0-6v6h-6m6 6a9 9 0 0 1-15 5l-3-3m0 6v-6h6"/>
+    </g>
+    <text x="102" y="289" class="mono strong" text-anchor="start">background</text>
+    <text x="102" y="310" class="note" text-anchor="start">Scheduler</text>
+    <path class="rule" d="M244 266L244 312"/>
+    <path class="wire" d="M280 289H949" marker-end="url(#arrow)"/>
+    <rect x="46" y="353" width="40" height="40" rx="11" class="sand"/>
+    <g class="ico amber" transform="translate(54.5 361.5) scale(0.958)">
+      <path d="M3 5h18v16H3ZM7 2v6m10-6v6M3 10h18M8 15h1m4 0h1"/>
+    </g>
+    <text x="102" y="373" class="mono strong" text-anchor="start">cron</text>
+    <text x="102" y="394" class="note" text-anchor="start">Scheduler</text>
+    <path class="rule" d="M244 350L244 396"/>
+    <path class="wire" d="M280 373H949" marker-end="url(#arrow)"/>
+    <!-- One request, either a single answer or a sequence of events. -->
+    <circle cx="286" cy="112" r="10" class="paper"/>
+    <circle cx="286" cy="112" r="6" class="blue"/>
+    <rect x="315" y="93" width="106" height="38" rx="10" class="sky"/>
+    <text x="368" y="118" class="mono strong blue">call</text>
+    <rect x="643" y="93" width="246" height="38" rx="10" class="sky"/>
+    <text x="766" y="118" class="mono strong blue">answer: Hello Flow</text>
+    <circle cx="286" cy="192" r="10" class="paper"/>
+    <circle cx="286" cy="192" r="6" class="teal"/>
+    <rect x="315" y="173" width="106" height="38" rx="10" class="mint"/>
+    <text x="368" y="198" class="mono strong teal">call</text>
+    <rect x="463" y="173" width="149" height="38" rx="10" class="mint"/>
+    <text x="537.5" y="198" class="mono strong teal">data: Hello</text>
+    <rect x="640" y="173" width="145" height="38" rx="10" class="mint"/>
+    <text x="712.5" y="198" class="mono strong teal">data: Flow</text>
+    <rect x="818" y="173" width="98" height="38" rx="10" class="mint"/>
+    <text x="867" y="198" class="mono strong teal">done</text>
+    <!-- These two examples assume successful execution. -->
+    <rect x="285" y="270" width="96" height="38" rx="10" class="lilac"/>
+    <text x="333" y="295" class="mono strong purple">run</text>
+    <rect x="557" y="270" width="96" height="38" rx="10" class="lilac"/>
+    <text x="605" y="295" class="mono strong purple">run</text>
+    <rect x="829" y="270" width="96" height="38" rx="10" class="lilac"/>
+    <text x="877" y="295" class="mono strong purple">run</text>
+    <rect x="409" y="274" width="122" height="30" rx="6" class="paper" style="stroke:none"/>
+    <text x="470" y="295" class="note">wait 30 s</text>
+    <rect x="681" y="274" width="122" height="30" rx="6" class="paper" style="stroke:none"/>
+    <text x="742" y="295" class="note">wait 30 s</text>
+    <rect x="284" y="354" width="162" height="38" rx="10" class="sand"/>
+    <text x="365" y="379" class="mono strong amber">optional init</text>
+    <rect x="484" y="354" width="113" height="38" rx="10" class="sand"/>
+    <text x="540.5" y="379" class="mono strong amber">09:00</text>
+    <rect x="645" y="354" width="113" height="38" rx="10" class="sand"/>
+    <text x="701.5" y="379" class="mono strong amber">09:00</text>
+    <rect x="806" y="354" width="113" height="38" rx="10" class="sand"/>
+    <text x="862.5" y="379" class="mono strong amber">09:00</text>
+    <text x="537" y="408" class="note">Day 1</text>
+    <text x="702" y="408" class="note">Day 2</text>
+    <text x="863" y="408" class="note">Day 3</text>
+  </g>
+  <!-- Keep the main idea readable when embedded in a narrow column. -->
+  <g class="compact" display="none">
+    <rect x="26" y="28" width="288" height="80" rx="17" class="sky"/>
+    <text x="170" y="79" class="big blue">base</text>
+    <text x="430" y="80" class="big ink">Call</text>
+    <path class="wire" d="M523 68H596" marker-end="url(#arrow)"/>
+    <text x="789" y="80" class="big blue">Answer</text>
+    <rect x="26" y="130" width="288" height="80" rx="17" class="mint"/>
+    <text x="170" y="181" class="big teal">stream</text>
+    <text x="430" y="182" class="big ink">Call</text>
+    <path class="wire" d="M523 170H596" marker-end="url(#arrow)"/>
+    <text x="789" y="182" class="big teal">Data · Data · Done</text>
+    <rect x="26" y="232" width="288" height="80" rx="17" class="lilac"/>
+    <text x="170" y="283" class="big purple">background</text>
+    <text x="430" y="284" class="big ink">Run</text>
+    <path class="wire" d="M523 272H596" marker-end="url(#arrow)"/>
+    <text x="789" y="284" class="big purple">Wait → Repeat</text>
+    <rect x="26" y="334" width="288" height="80" rx="17" class="sand"/>
+    <text x="170" y="385" class="big amber">cron</text>
+    <text x="430" y="386" class="big ink">Clock</text>
+    <path class="wire" d="M523 374H596" marker-end="url(#arrow)"/>
+    <text x="789" y="386" class="big amber">Run at 09:00</text>
+  </g>
+</svg>

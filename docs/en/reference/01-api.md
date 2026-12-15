@@ -1,0 +1,125 @@
+# Interfaces
+
+[中文](../../zh/reference/01-api.md)
+
+In the [greeting example](../getting-started/02-first-tool.md), CLI, HTTP, and MCP connect to the same service started with `flowapp start`. The embedded SDK calls a Python instance directly.
+
+| Job type | Remote CLI | HTTP | MCP | Embedded SDK |
+| --- | --- | --- | --- | --- |
+| `base` | Command | JSON | Tool call | `app.call()` |
+| `stream` | Line by line | SSE | Unavailable | `app.stream()` |
+| `background`, `cron` | No direct call | No direct call | Unavailable | Automatic when scheduling is enabled |
+| `manage_service` | Administrator | Administrator | Unavailable | Unavailable in a regular embedded app |
+
+The service worker runs background and cron jobs automatically. Remote calls require a published tool and permission to use it. See [Configuration](02-configuration.md).
+
+## CLI
+
+```sh
+flowapp help name=demo
+flowapp demo name=Flow
+```
+
+The CLI parses each `key=value` value as JSON and keeps it as a string if parsing fails. Use dots for nested fields. Shell-quote lists, objects, and arguments containing spaces, as in `'sections=["cpu","memory"]'`. To pass digits as a string, use `'name="123"'`.
+
+| Command | Where it runs |
+| --- | --- |
+| `flowapp start` | Start a local managed service |
+| `flowapp start job=demo name=Flow` | Run one local job in a fresh instance |
+| `flowapp build skill` | Call `build_skill` locally and write the file |
+| `flowapp plugins list`, `flowapp plugins inspect NAME` | Read plugins in the current Python environment |
+| `flowapp daemon status`, `restart`, `stop` | Contact the daemon through the local workspace. Restart requires `request_key` |
+| `flowapp demo name=Flow` | Send the job name and arguments to the HTTP service |
+
+`config` selects a YAML file. For remote calls the CLI reads connection settings from it. For `start job=...`, application settings such as `service` and `jobs` configure the local app. The remaining fields go to the job. Use HTTP or the SDK for arguments that conflict with CLI options.
+
+Regular calls return JSON. The CLI exits with code 1 on `success=false`. Streaming calls print the content after each `data: ` prefix.
+
+## HTTP
+
+```sh
+curl --json '{"name":"Flow"}' http://127.0.0.1:8080/demo
+```
+
+Send `POST /<job_name>` with a JSON object. An empty body is equivalent to `{}`. With authentication enabled, add `Authorization: Bearer <token>`. A Python `Request` model trims strings and rejects unknown fields by default. Jobs like `demo` that declare `parameters` in YAML use JSON Schema instead. They preserve whitespace and reject extra fields unless the schema allows them.
+
+### Response fields
+
+| Field | Meaning |
+| --- | --- |
+| `success` | Whether this job succeeded |
+| `answer` | Business result, such as `"Hello, Flow!"`. On failure this is `null` |
+| `metadata` | Once execution starts, includes `job`, `request_id`, `execution_id`, `worker_id`, `phase`, and `duration_ms` |
+| `metadata.error` | On failure, provides `code`, `message`, and `retryable` |
+
+A successful ordinary request returns HTTP 200. An accepted service restart returns 202. Check readiness separately for the new worker.
+
+### SSE
+
+POST to a published `stream` job and read `text/event-stream`. This example shows the [word-by-word stream](../guides/02-jobs.md).
+
+```text
+data: {"event":"data","data":"Hello"}
+
+data: {"event":"data","data":"Flow"}
+
+data: [DONE]
+```
+
+During idle periods, the server may send `: ping`. Once streaming starts, errors arrive in chunks with `event="error"`. The end marker only signals that the stream ended. The corresponding SDK event is `done`.
+
+## MCP
+
+The default endpoint is `/mcp` over Streamable HTTP. The example publishes only `demo`. Run the following code with the default local configuration.
+
+```python
+import asyncio
+from fastmcp import Client
+
+
+async def main():
+    async with Client("http://127.0.0.1:8080/mcp") as client:
+        print([tool.name for tool in await client.list_tools()])
+        result = await client.call_tool("demo", {"name": "Flow"})
+        print(result.structured_content["answer"])
+
+
+asyncio.run(main())
+```
+
+The tool name is `service.mcp.prefix` followed directly by the original job name. The default prefix is empty. If a client adds aliases, use the name returned by discovery. On failure, check the client exception or error flag.
+
+## Python SDK
+
+```python
+import asyncio
+from flowapp import FlowApp
+
+
+async def main():
+    async with FlowApp() as app:
+        result = await app.call("demo", name="Flow")
+        print(result.answer if result.success else result.metadata["error"])
+
+
+asyncio.run(main())
+```
+
+`app.call()` returns a `Response`. Convert it to a dictionary with `result.model_dump(mode="json")`. For streaming, iterate over `app.stream()`. For remote Python clients, see [Embed FlowLLM](../guides/04-embedding.md).
+
+## Common errors
+
+| HTTP status | `metadata.error.code` | What to do |
+| --- | --- | --- |
+| 400 | `unsupported_action` and other errors without a specific mapping | Check the action and target type |
+| 401 / 403 | `unauthenticated` / `forbidden` | Check credentials or permission for this operation |
+| 404 | `not_found` | Check the tool, target, and current caller’s visibility |
+| 409 | `request_conflict`, `stale_worker` | Verify the request key and current worker |
+| 413 | `too_large` | Reduce the data sent through the daemon channel or the size of one result |
+| 422 | `invalid_request` | Read the error details and check arguments with `help name=...` |
+| 429 | `queue_full` | Inspect the task queue and wait for capacity |
+| 500 | `internal_error` | Find the execution ID in the logs |
+| 503 | `not_started`, `daemon_unavailable`, `draining` | Check the daemon and worker readiness |
+| 504 | `outcome_unknown` | Check the operation’s outcome before retrying |
+
+[HTTP implementation](../../../flowllm/services/http.py) · [Built-in jobs](03-builtin-jobs.md) · [Documentation](../index.md)
