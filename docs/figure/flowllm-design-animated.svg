@@ -5,66 +5,47 @@
   <defs>
     <style>
       :root {
-        --bg:#f8faff; --card:#fff; --edge:#d6e0ee; --track:#98abc4;
-        --ink:#142844; --muted:#4b607b; --blue:#165dd8; --teal:#00796e; --purple:#6841c7; --amber:#9f520d;
-        --sky:#e5efff; --mint:#ddf8f1; --lilac:#efeaff; --sand:#fff0da;
+        --bg:#f8fafc; --card:#fff; --edge:#dbe2eb; --track:#a6b5c8;
+        --ink:#1e2c41; --code:#394b64; --muted:#526681; --blue:#4275da; --teal:#087d71;
       }
       @media (prefers-color-scheme:dark) {
         :root {
-          --bg:#0f1728; --card:#18243a; --edge:#30415d; --track:#6d829f;
-          --ink:#edf5ff; --muted:#b7c9e0; --blue:#8bbcff; --teal:#5ce0c9; --purple:#bda8ff; --amber:#ffbf75;
-          --sky:#1d365d; --mint:#103f40; --lilac:#302953; --sand:#442f22;
+          --bg:#101722; --card:#172130; --edge:#344155; --track:#63758d;
+          --ink:#eef3fb; --code:#d0daeb; --muted:#a9bdd4; --blue:#85b4ff; --teal:#62d7c1;
         }
       }
-      text { font:500 19px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif; fill:var(--ink) }
-      .heading { font-size:26px; font-weight:700; letter-spacing:-.5px }
-      .bold { font-size:21px; font-weight:650 }
+      text { font:500 18px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif; fill:var(--ink) }
+      .heading { font-size:24px; font-weight:650; letter-spacing:-.5px }
       .note { font-size:17px; fill:var(--muted) }
-      .mono { font:500 18px ui-monospace,"SFMono-Regular",Menlo,Consolas,"Liberation Mono",monospace }
+      .mono { font:500 18px ui-monospace,"SFMono-Regular",Menlo,Consolas,"Liberation Mono",monospace; fill:var(--code) }
+      .label { font-size:19px; font-weight:600 }
       .small { font-size:16px }
-      .strong { font-weight:700 }
-      .blue { fill:var(--blue); color:var(--blue) }
-      .purple { fill:var(--purple); color:var(--purple) }
-      .teal { fill:var(--teal); color:var(--teal) }
-      .sky { fill:var(--sky) }
-      .mint { fill:var(--mint) }
-      .lilac { fill:var(--lilac) }
       .paper { fill:var(--card); stroke:var(--edge); stroke-width:1.5 }
-      .ico,.wire,.rule { fill:none; stroke-linecap:round; stroke-linejoin:round }
-      .ico { stroke:currentColor; stroke-width:1.9 }
+      .icon,.wire,.rule { fill:none; stroke-linecap:round; stroke-linejoin:round }
+      .icon { stroke:var(--muted); stroke-width:1.75 }
       .rule { stroke:var(--edge); stroke-width:1.5 }
-      .wire { stroke:var(--track); stroke-width:2.3 }
+      .wire { stroke:var(--track); stroke-width:1.8 }
       .dash { stroke-dasharray:5 7 }
-      .lane { color:var(--blue) }
-      .lane.mcp { color:var(--teal) }
-      .lane.http { color:var(--purple) }
-      .lane.python { color:var(--blue) }
-      .lane text { font-size:18px }
-      .lane .bold { font-size:19px }
-      .greeting { font-size:21px }
+      .check { stroke:var(--teal); stroke-width:2.3 }
+      .greeting { font-size:20px; font-weight:600; fill:var(--ink) }
       @media screen and (max-width:600px) {
-        .lane .mono,.lane .rule,.answer-label,.skill .ico { display:none }
-        .lane .bold { font-size:34px; transform:translate(141px,4px) }
-        .lane .badge { transform:translate(111px,0) }
-        .skill { transform:translate(-24px,-12px) scale(1.24) }
-        .skill text { font-size:22px; transform:translate(-24px,1px) }
-        .heading { font-size:33px }
-        .app .heading { font-size:27px }
-        .app .mono { font-size:23px }
-        .app .note { font-size:21px }
-        .build .mono { font-size:26px }
-        .note,.mono { font-size:26px; transform:translateY(4px) }
-        .greeting { font-size:32px; transform:translate(-53px,4px) }
+        .lane .mono,.lane .rule,.answer-label,.skill .icon { display:none }
+        .interface { transform:translate(138px,0) scale(1.6) }
+        .skill text { font-size:23px; transform:translate(-15px,2px) }
+        .heading { font-size:31px }
+        .app .heading { font-size:26px }
+        .app .mono,.build { font-size:24px }
+        .note { font-size:22px }
+        .greeting { font-size:30px; transform:translate(-42px,3px) }
       }
-      .accent { fill:none; stroke:currentColor; stroke-width:2.3; opacity:0 }
-      .packet { opacity:0; stroke:currentColor; stroke-width:4; stroke-dasharray:12 100 }
+      .accent { fill:none; stroke:var(--blue); stroke-width:2; opacity:0 }
+      .packet { opacity:0; stroke:var(--blue); stroke-width:3; stroke-dasharray:12 100 }
       .reply { stroke:var(--teal) }
       @media (prefers-reduced-motion:no-preference) {
         .accent { animation:highlight 12s var(--offset) linear infinite }
         .packet { animation:travel 12s var(--offset) ease-in-out infinite }
         .outgoing { animation-delay:calc(var(--offset) + 1s) }
         .reply { animation:return 3s 1.75s ease-in-out infinite }
-        .glint { animation:blink 6s ease-in-out infinite; transform-origin:103px 159px }
       }
       @keyframes return {
         0% { stroke-dashoffset:12; opacity:0 }
@@ -80,149 +61,129 @@
         1%,5% { opacity:1 }
         7%,100% { stroke-dashoffset:-100; opacity:0 }
       }
-      @keyframes blink {
-        0%,44%,48%,100% { transform:scaleY(1) }
-        46% { transform:scaleY(.08) }
-      }
     </style>
     <marker id="arrow" markerWidth="10" markerHeight="12" refX="8" refY="6" orient="auto" markerUnits="userSpaceOnUse">
-      <path d="M1 1 8 6 1 11" fill="none" stroke="var(--track)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="M2 1 8 6 2 11" class="wire"/>
     </marker>
-    <pattern id="points" width="19" height="19" patternUnits="userSpaceOnUse">
-      <circle cx="9.5" cy="9.5" r="1.1" fill="var(--track)" opacity=".27"/>
-    </pattern>
-    <linearGradient id="surface" x1="0" x2="1" y1=".15" y2=".95">
-      <stop stop-color="#12c8bd"/><stop offset=".58" stop-color="#2f87ff"/><stop offset="1" stop-color="#7044df"/>
-    </linearGradient>
-    <linearGradient id="shell" x1="0" x2=".8" y1="0" y2="1">
-      <stop stop-color="#fff"/><stop offset="1" stop-color="#c2dbff"/>
-    </linearGradient>
+    <rect id="row" width="572" height="62" y="-31" rx="13"/>
+    <g id="panel">
+      <use href="#row" class="paper"/>
+      <use href="#row" class="accent"/>
+      <path class="rule" d="M184 -14V14"/>
+    </g>
+    <!-- Each path is shared by the fixed connection and its moving highlight. -->
+    <path id="in1" pathLength="100" d="M160 243C189 243 177 123 214 123"/>
+    <path id="in2" pathLength="100" d="M160 243C189 243 177 203 214 203"/>
+    <path id="in3" pathLength="100" d="M160 243C189 243 177 283 214 283"/>
+    <path id="in4" pathLength="100" d="M160 243C189 243 177 363 214 363"/>
+    <path id="out1" pathLength="100" d="M786 123C818 123 801 243 822 243"/>
+    <path id="out2" pathLength="100" d="M786 203C818 203 801 243 822 243"/>
+    <path id="out3" pathLength="100" d="M786 283C818 283 801 243 822 243"/>
+    <path id="out4" pathLength="100" d="M786 363C818 363 801 243 822 243"/>
+    <path id="result" pathLength="100" d="M899 394V416Q899 440 875 440H127Q103 440 103 416V337"/>
   </defs>
-  <rect x="1" y="1" width="998" height="490" rx="24" fill="var(--bg)" stroke="var(--edge)" stroke-width="1.5"/>
-  <rect x="14" y="14" width="972" height="464" rx="18" fill="url(#points)"/>
-  <!-- One local build produces instructions for both jobs. -->
-  <path class="wire dash" d="M897 92V70Q897 48 875 48H180" marker-end="url(#arrow)"/>
-  <g class="build">
-    <rect x="309" y="23" width="382" height="50" rx="25" class="lilac"/>
-    <text x="500" y="55" class="mono strong purple">flowdemo build skill</text>
-  </g>
+
+  <rect x="1" y="1" width="998" height="490" rx="22" fill="var(--bg)" stroke="var(--edge)" stroke-width="1.5"/>
+  <!-- The generated guide is independent of the four request paths. -->
+  <path class="wire dash" d="M899 92V70Q899 48 877 48H185" marker-end="url(#arrow)"/>
+  <path class="wire dash" d="M103 69V162" marker-end="url(#arrow)"/>
+  <rect x="337" y="26" width="326" height="44" fill="var(--bg)"/>
+  <text x="500" y="55" class="mono build">flowdemo build skill</text>
   <g class="skill">
-    <rect x="36" y="27" width="134" height="42" rx="11" class="paper"/>
-    <g class="ico teal" transform="translate(46 38) scale(.833)">
-      <path d="M14 2H5a1 1 0 0 0-1 1v18a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V8ZM14 2v6h6M8 12h8M8 16h6"/>
-    </g>
-    <text x="74" y="54" class="mono small strong" text-anchor="start">SKILL.md</text>
+    <rect x="31" y="27" width="144" height="42" rx="10" class="paper"/>
+    <path class="icon" transform="translate(44 36)" d="M14 2H5a1 1 0 0 0-1 1v18a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V8ZM14 2v6h6M8 12h8M8 16h5"/>
+    <text x="118" y="54" class="mono small">SKILL.md</text>
   </g>
-  <path class="wire dash" d="M103 70V164" marker-end="url(#arrow)"/>
-  <g transform="translate(0 64)">
-  <g class="lane cli" style="--offset:0s">
-    <path class="wire" d="M168 163C200 163 182 59 226 59"/>
-    <path class="wire" d="M774 59C819 59 798 163 816 163"/>
-    <path class="wire packet" d="M168 163C200 163 182 59 226 59" pathLength="100"/>
-    <path class="wire packet outgoing" d="M774 59C819 59 798 163 816 163" pathLength="100"/>
-    <rect x="226" y="28" width="548" height="62" rx="15" class="paper"/>
-    <rect x="226" y="28" width="548" height="62" rx="15" class="accent"/>
-    <g class="badge">
-      <rect x="240" y="39" width="40" height="40" rx="11" class="sky"/>
-      <g class="ico blue" transform="translate(247.5 46.5) scale(1.042)">
-        <path d="M4 5l7 7-7 7M13 19h8"/>
-      </g>
-    </g>
-    <text x="293" y="66" class="bold" text-anchor="start">CLI</text>
-    <path class="rule" d="M421 44L421 74"/>
-    <text x="440" y="65" class="mono blue" text-anchor="start">flowdemo greet name=Flow</text>
+
+  <!-- Agent and application use the same outline style as the interfaces. -->
+  <g class="icon" transform="translate(103 216)" style="stroke-width:3.4">
+    <rect x="-33" y="-21" width="66" height="48" rx="14"/>
+    <path d="M0 -21V-30M-41 -2V8M41 -2V8M-12 -1V7M12 -1V7"/>
+    <circle cy="-35" r="5"/>
   </g>
-  <g class="lane mcp" style="--offset:-9s">
-    <path class="wire" d="M168 163C200 163 182 139 226 139"/>
-    <path class="wire" d="M774 139C819 139 798 163 816 163"/>
-    <path class="wire packet" d="M168 163C200 163 182 139 226 139" pathLength="100"/>
-    <path class="wire packet outgoing" d="M774 139C819 139 798 163 816 163" pathLength="100"/>
-    <rect x="226" y="108" width="548" height="62" rx="15" class="paper"/>
-    <rect x="226" y="108" width="548" height="62" rx="15" class="accent"/>
-    <g class="badge">
-      <rect x="240" y="119" width="40" height="40" rx="11" class="mint"/>
-      <g class="ico teal" transform="translate(247.5 126.5) scale(1.042)">
-        <path d="M2 12l9-9a4 4 0 0 1 5.7 5.7l-7 7M6 14l8-8a4.5 4.5 0 0 1 6.4 6.4L14 19l3 3M6 19l5-5"/>
-      </g>
-    </g>
-    <text x="293" y="146" class="bold" text-anchor="start">MCP</text>
-    <path class="rule" d="M421 124L421 154"/>
-    <text x="440" y="145" class="mono teal" text-anchor="start">greet  {"name":"Flow"}</text>
-  </g>
-  <g class="lane http" style="--offset:-6s">
-    <path class="wire" d="M168 163C200 163 182 219 226 219"/>
-    <path class="wire" d="M774 219C819 219 798 163 816 163"/>
-    <path class="wire packet" d="M168 163C200 163 182 219 226 219" pathLength="100"/>
-    <path class="wire packet outgoing" d="M774 219C819 219 798 163 816 163" pathLength="100"/>
-    <rect x="226" y="188" width="548" height="62" rx="15" class="paper"/>
-    <rect x="226" y="188" width="548" height="62" rx="15" class="accent"/>
-    <g class="badge">
-      <rect x="240" y="199" width="40" height="40" rx="11" class="lilac"/>
-      <g class="ico purple" transform="translate(247.5 206.5) scale(1.042)">
-        <path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM2 12h20M12 2c-6 5-6 15 0 20 6-5 6-15 0-20Z"/>
-      </g>
-    </g>
-    <text x="293" y="226" class="bold" text-anchor="start">HTTP</text>
-    <path class="rule" d="M421 204L421 234"/>
-    <text x="440" y="225" class="mono purple" text-anchor="start">POST /greet  {"name":"Flow"}</text>
-  </g>
-  <g class="lane python" style="--offset:-3s">
-    <path class="wire" d="M168 163C200 163 182 299 226 299"/>
-    <path class="wire" d="M774 299C819 299 798 163 816 163"/>
-    <path class="wire packet" d="M168 163C200 163 182 299 226 299" pathLength="100"/>
-    <path class="wire packet outgoing" d="M774 299C819 299 798 163 816 163" pathLength="100"/>
-    <rect x="226" y="268" width="548" height="62" rx="15" class="paper"/>
-    <rect x="226" y="268" width="548" height="62" rx="15" class="accent"/>
-    <g class="badge">
-      <rect x="240" y="279" width="40" height="40" rx="11" class="sky"/>
-      <g class="ico blue" transform="translate(247.5 286.5) scale(1.042)">
-        <path d="M6 10H4a3 3 0 0 0-3 3v2a3 3 0 0 0 3 3h2v-3a3 3 0 0 1 3-3h6a3 3 0 0 0 3-3V5q0-3-6-3T6 5v3h6M18 14h2a3 3 0 0 0 3-3V9a3 3 0 0 0-3-3h-2M6 18v1q0 3 6 3t6-3v-3h-6M10 5h.1M14 19h.1"/>
-      </g>
-    </g>
-    <text x="293" y="306" class="bold" text-anchor="start">Python SDK</text>
-    <path class="rule" d="M421 284L421 314"/>
-    <text x="435" y="305" class="mono blue" text-anchor="start" style="font-size:15px" textLength="317" lengthAdjust="spacingAndGlyphs">await app.call("greet", name="Flow")</text>
-  </g>
-  <path d="M103 131v-14" stroke="#418de8" stroke-width="4"/>
-  <circle cx="103" cy="115" r="6" fill="#0dc1b2"/>
-  <rect x="40" y="147" width="126" height="31" rx="11" fill="url(#surface)"/>
-  <rect x="49" y="125" width="108" height="75" rx="28" fill="url(#shell)" stroke="#7aa6e2" stroke-width="1.8"/>
-  <rect x="58" y="136" width="90" height="51" rx="20" fill="#142c52"/>
-  <path d="M66 157q1-14 16-14" stroke="#385782" fill="none" stroke-linecap="round" stroke-width="3"/>
-  <path class="glint" d="M85 154v10m36-10v10" stroke="#4af4de" stroke-width="8" stroke-linecap="round"/>
-  <path d="M96 171q7 6 14 0" stroke="#88eee7" stroke-width="3.4" fill="none" stroke-linecap="round"/>
-  <path d="M166 100q1 11 12 12-11 2-12 12-2-10-12-12 10-1 12-12Z" fill="#19b9b7"/>
-  <path d="M45 114q1 7 8 8-7 1-8 8-1-7-8-8 7-1 8-8Z" fill="#7451dc"/>
-  <text x="103" y="243" class="heading">AI agent</text>
-  <text x="103" y="271" class="note">One request</text>
+  <text x="103" y="286" class="heading">AI agent</text>
+  <text x="103" y="312" class="note">One request</text>
   <g class="app">
-    <rect x="816" y="28" width="162" height="302" rx="20" class="paper"/>
-    <g transform="translate(314 -32) scale(.65)">
-      <path d="M837 185q-7-4 0-8l54-26q6-3 12 0l54 26q7 4 0 8l-54 26q-6 3-12 0Z" fill="#6842d3"/>
-      <path d="M837 164q-7-4 0-8l54-26q6-3 12 0l54 26q7 4 0 8l-54 26q-6 3-12 0Z" fill="#3981fd" stroke="var(--bg)" stroke-width="4"/>
-      <path d="M837 142q-7-4 0-8l54-26q6-3 12 0l54 26q7 4 0 8l-54 26q-6 3-12 0Z" fill="url(#surface)" stroke="var(--bg)" stroke-width="4"/>
-      <path d="M883 149l6-18q2-6 9-6h18q-2 8-11 8h-8l-1.5 4H908q-3 7-10 7h-5q-3 7-11 7Z" fill="#fff"/>
+    <rect x="822" y="92" width="154" height="302" rx="16" class="paper"/>
+    <path class="icon" transform="translate(899 143)" style="stroke-width:3.1"
+          d="M0 -24 28 -11 0 2 -28 -11ZM-28 0 0 13 28 0M-28 11 0 24 28 11"/>
+    <text x="899" y="202" class="heading">FlowDemo</text>
+    <text x="899" y="228" class="note">Python app</text>
+    <path class="rule" d="M841 251H957M841 335H957"/>
+    <text x="899" y="284" class="mono">greet</text>
+    <text x="899" y="314" class="mono">languages</text>
+    <text x="899" y="370" class="note">on FlowLLM</text>
+  </g>
+
+  <g class="lane" style="--offset:0s">
+    <use href="#in1" class="wire"/>
+    <use href="#out1" class="wire"/>
+    <use href="#in1" class="wire packet"/>
+    <use href="#out1" class="wire packet outgoing"/>
+    <g transform="translate(214 123)" text-anchor="start">
+      <use href="#panel"/>
+      <g class="interface">
+        <path class="icon" transform="translate(20 -13) scale(1.08)" d="M4 5l7 7-7 7M13 19h8"/>
+        <text x="61" y="7" class="label">CLI</text>
+      </g>
+      <text x="204" y="6" class="mono">flowdemo greet name=Flow</text>
     </g>
-    <text x="897" y="132" class="heading">FlowDemo</text>
-    <text x="897" y="160" class="note">Python app</text>
-    <rect x="827" y="184" width="140" height="42" rx="11" class="sky"/>
-    <text x="897" y="211" class="mono strong blue">greet</text>
-    <rect x="827" y="236" width="140" height="42" rx="11" class="mint"/>
-    <text x="897" y="263" class="mono strong teal">languages</text>
-    <text x="897" y="307" class="note">on FlowLLM</text>
   </g>
-  <circle cx="169" cy="163" r="5" class="blue"/>
-  <circle cx="816" cy="163" r="5" class="blue"/>
-  <!-- The return path carries one answer back to the caller. -->
-  <path class="wire" d="M897 332V352Q897 376 873 376H127Q103 376 103 352V292" marker-end="url(#arrow)"/>
-  <path class="wire packet reply" d="M897 332V352Q897 376 873 376H127Q103 376 103 352V292" pathLength="100"/>
-  <rect x="312" y="349" width="376" height="54" rx="27" class="mint" stroke="var(--teal)" stroke-opacity=".32" stroke-width="1.5"/>
-  <circle cx="345" cy="376" r="14" class="teal"/>
-  <path d="M338 376l5 5 9-10" stroke="var(--bg)" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <g class="lane" style="--offset:-9s">
+    <use href="#in2" class="wire"/>
+    <use href="#out2" class="wire"/>
+    <use href="#in2" class="wire packet"/>
+    <use href="#out2" class="wire packet outgoing"/>
+    <g transform="translate(214 203)" text-anchor="start">
+      <use href="#panel"/>
+      <g class="interface">
+        <path class="icon" transform="translate(20 -13) scale(1.08)" d="M2 12l9-9a4 4 0 0 1 5.7 5.7l-7 7M6 14l8-8a4.5 4.5 0 0 1 6.4 6.4L14 19l3 3M6 19l5-5"/>
+        <text x="61" y="7" class="label">MCP</text>
+      </g>
+      <text x="204" y="6" class="mono">greet {"name":"Flow"}</text>
+    </g>
+  </g>
+
+  <g class="lane" style="--offset:-6s">
+    <use href="#in3" class="wire"/>
+    <use href="#out3" class="wire"/>
+    <use href="#in3" class="wire packet"/>
+    <use href="#out3" class="wire packet outgoing"/>
+    <g transform="translate(214 283)" text-anchor="start">
+      <use href="#panel"/>
+      <g class="interface">
+        <path class="icon" transform="translate(20 -13) scale(1.08)" d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM2 12h20M12 2c-6 5-6 15 0 20 6-5 6-15 0-20Z"/>
+        <text x="61" y="7" class="label">HTTP</text>
+      </g>
+      <text x="204" y="6" class="mono">POST /greet {"name":"Flow"}</text>
+    </g>
+  </g>
+
+  <g class="lane" style="--offset:-3s">
+    <use href="#in4" class="wire"/>
+    <use href="#out4" class="wire"/>
+    <use href="#in4" class="wire packet"/>
+    <use href="#out4" class="wire packet outgoing"/>
+    <g transform="translate(214 363)" text-anchor="start">
+      <use href="#panel"/>
+      <g class="interface">
+        <path class="icon" transform="translate(20 -13) scale(1.08)" d="M7 7l-5 5 5 5M17 7l5 5-5 5M14 3l-4 18"/>
+        <text x="61" y="7" class="label">Python SDK</text>
+      </g>
+      <text x="204" y="6" class="mono small" textLength="346" lengthAdjust="spacingAndGlyphs">await app.call("greet", name="Flow")</text>
+    </g>
+  </g>
+  <circle cx="160" cy="243" r="4" fill="var(--muted)"/>
+  <circle cx="822" cy="243" r="4" fill="var(--muted)"/>
+
+  <use href="#result" class="wire" marker-end="url(#arrow)"/>
+  <use href="#result" class="wire packet reply"/>
+  <rect x="322" y="415" width="356" height="50" rx="12" class="paper"/>
+  <path class="icon check" d="M344 440l6 6 12-13"/>
   <g class="answer-label">
-    <text x="376" y="383" class="mono teal strong" text-anchor="start">answer</text>
-    <path class="wire" d="M469 363L469 388" opacity=".6"/>
+    <text x="417" y="446" class="mono">answer</text>
+    <path class="rule" d="M477 428V452"/>
   </g>
-  <text x="573" y="383" class="mono strong greeting">"Hello, Flow!"</text>
-  </g>
+  <text x="576" y="447" class="mono greeting">"Hello, Flow!"</text>
 </svg>
