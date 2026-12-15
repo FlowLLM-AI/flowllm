@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="624" height="128" viewBox="0 0 624 128"
+     role="img" aria-labelledby="title">
+  <title id="title">FlowLLM</title>
+  <defs>
+    <linearGradient id="top" x1="0" y1=".8" x2="1" y2=".2">
+      <stop stop-color="#2080FE"/>
+      <stop offset=".5" stop-color="#00BBE0"/>
+      <stop offset="1" stop-color="#12DEB7"/>
+    </linearGradient>
+    <linearGradient id="middle" x1=".05" y1=".7" x2="1" y2=".3">
+      <stop stop-color="#4435DC"/>
+      <stop offset=".48" stop-color="#2669FF"/>
+      <stop offset="1" stop-color="#0DAAF1"/>
+    </linearGradient>
+    <linearGradient id="stem" x1=".9" y1="0" x2=".3" y2="1">
+      <stop stop-color="#1C54DF"/>
+      <stop offset=".55" stop-color="#364CFA"/>
+      <stop offset="1" stop-color="#7139EA"/>
+    </linearGradient>
+    <linearGradient id="wordmark" gradientUnits="userSpaceOnUse" x1="0" x2="463">
+      <stop stop-color="#19EAD8"/>
+      <stop offset=".17" stop-color="#16CFD9"/>
+      <stop offset=".44" stop-color="#179BDC"/>
+      <stop offset=".60" stop-color="#1981DE"/>
+      <stop offset=".70" stop-color="#2A6FE1"/>
+      <stop offset=".83" stop-color="#3D62DE"/>
+      <stop offset="1" stop-color="#763ED1"/>
+    </linearGradient>
+  </defs>
+  <g id="mark">
+    <path fill="url(#stem)" d="M6 117 32 37Q40 14 63 14H83L50 94C43 111 31 120 12 120H8Q5 120 6 117Z"/>
+    <path fill="url(#middle)" d="M12.5 97 19 77C25 59 39 51 57 51H99Q102 51 101 54
+      C94 72 81 81 62 81H42C29 81 19 86 12.5 97Z"/>
+    <path fill="url(#top)" d="M23.55 63 31.35 39C38 18 52 8 74 8H127Q130 8 129 11
+      C122 29 109 38 88 38H62C43 38 30 46 23.55 63Z"/>
+  </g>
+  <g transform="translate(157 0)" fill="url(#wordmark)" stroke="url(#wordmark)"
+     stroke-width="2" stroke-linejoin="round">
+    <path d="M0 104V32Q0 24 8 24H55V38H19Q16 38 16 41V58H49V72H16V104Z"/>
+    <path d="M65 21H80V104H65Z"/>
+    <path fill-rule="evenodd" d="M122 43C140 43 154 56.6 154 74.5S140 106 122 106
+      S90 92.4 90 74.5S104 43 122 43ZM122 57C112.2 57 105.5 64.6 105.5 74.5
+      S112.2 92 122 92S138.5 84.4 138.5 74.5S131.8 57 122 57Z"/>
+    <path d="M156 45H172L182.6 84L195 45H208L220 84L231 45H246L227.5 104H213.5L201.4 66.5L189 104H175Z"/>
+    <path d="M255 24H271V84Q271 90 277 90H307V104H273Q255 104 255 86Z"/>
+    <path d="M316 24H332V84Q332 90 338 90H368V104H334Q316 104 316 86Z"/>
+    <path d="M377 104V24H390Q395 24 397 28L420 65L443 28Q445 24 450 24H463V104H447V50
+      L426 84Q424 87 420 87Q416 87 414 84L393 50V104Z"/>
+  </g>
+</svg>

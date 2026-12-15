@@ -1,168 +1,96 @@
+<h1 align="center">
+  <img src="docs/figure/logo.svg" alt="FlowLLM" width="360">
+</h1>
+
 <p align="center">
-  <img src="docs/figure/logo.png" alt="FlowLLM Logo" width="50%">
+  <strong>面向 AI Agent 的轻量级 Python 工具开发框架。</strong><br>
+  一次开发，通过 CLI、MCP、HTTP 或 Python SDK 调用。
 </p>
 
 <p align="center">
-  <a href="https://pypi.org/project/flowllm/"><img src="https://img.shields.io/badge/python-3.11+-blue" alt="Python Version"></a>
-  <a href="https://pypi.org/project/flowllm/"><img src="https://img.shields.io/pypi/v/flowllm.svg?logo=pypi" alt="PyPI Version"></a>
-  <a href="https://pepy.tech/project/flowllm/"><img src="https://img.shields.io/pypi/dm/flowllm" alt="PyPI Downloads"></a>
-  <a href="https://github.com/flowllm-ai/flowllm"><img src="https://img.shields.io/github/commit-activity/m/flowllm-ai/flowllm?style=flat-square" alt="GitHub commit activity"></a>
-  <a href="./LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-black" alt="License"></a>
-  <a href="./README.md"><img src="https://img.shields.io/badge/English-Click-yellow" alt="English"></a>
-  <a href="./README_ZH.md"><img src="https://img.shields.io/badge/简体中文-点击查看-orange" alt="简体中文"></a>
-  <a href="https://github.com/flowllm-ai/flowllm"><img src="https://img.shields.io/github/stars/flowllm-ai/flowllm?style=social" alt="GitHub Stars"></a>
-  <a href="https://deepwiki.com/flowllm-ai/flowllm"><img src="https://img.shields.io/badge/DeepWiki-Ask_Devin-navy.svg" alt="DeepWiki"></a>
+  <a href="pyproject.toml"><img src="https://img.shields.io/badge/Python-3.11%2B-2577bd?style=flat-square&amp;logo=python&amp;logoColor=white" alt="Python 3.11+"></a>
+  <a href="https://pypi.org/project/flowllm/"><img src="https://img.shields.io/pypi/v/flowllm?style=flat-square&amp;logo=pypi&amp;logoColor=white" alt="PyPI 版本"></a>
+  <a href="https://pypi.org/project/flowllm/"><img src="https://img.shields.io/pypi/dm/flowllm?label=&amp;style=flat-square&amp;logo=pypi&amp;logoColor=white" alt="每月下载量"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/-Apache--2.0-2577bd?style=flat-square&amp;logo=apache&amp;logoColor=white" alt="Apache 2.0"></a>
+  <a href="skills/flowapp/SKILL.md"><img src="https://img.shields.io/badge/-Agent_Skill-6753d5?style=flat-square&amp;logo=github&amp;logoColor=white" alt="查看生成的 Skill"></a>
+  <a href="docs/zh/index.md"><img src="https://img.shields.io/badge/-%E4%B8%AD%E6%96%87%E6%96%87%E6%A1%A3-00877d?style=flat-square&amp;logo=readthedocs&amp;logoColor=white" alt="中文文档"></a>
+  <a href="README.md"><img src="https://img.shields.io/badge/-English-df8014?style=flat-square&amp;logo=googletranslate&amp;logoColor=white" alt="English"></a>
 </p>
 
-<p align="center">
-  <strong>FlowLLM: 轻松构建 LLM 应用。</strong><br>
-</p>
+<img src="docs/figure/flowllm-design-animated.svg" width="100%" alt="Agent 按照生成的 SKILL.md，通过四种入口之一调用 demo，传入 Flow，得到 Hello, Flow!">
 
-FlowLLM 是一个配置驱动的 LLM 应用框架，用 **Service、Job、Step、Component** 组织工作流、服务入口和长期组件。
+## 🧠 FlowLLM 是什么？
 
-## ✨ 核心特性
+用 Python 写一个工具，先在终端验证，再把它交给 Agent。FlowLLM 用同一份输入定义校验请求、向 MCP 客户端描述工具，并**自动生成 `SKILL.md`**。参数变化后，重新生成就能更新使用说明。
 
-- **配置驱动**：默认从 `flowllm/config/default.yaml` 启动，支持配置文件和 dot notation 覆盖。
-- **统一链路**：`CLI / Client -> Service -> Application -> Job -> Step -> Component`。
-- **多种 Job 形态**：支持同步、流式、后台和定时任务，并可通过 HTTP 或 MCP 暴露。
-- **可插拔组件**：通过注册表 `R` 扩展 Step、Service、Client、LLM、Embedding、Embedding Store 和 Agent Wrapper。
-
-<p align="center">
-  <img src="docs/figure/flowllm-architecture.svg" alt="FlowLLM Architecture" width="92%">
-</p>
-
-## 🧠 FlowLLM 开发 Skill
-
-FlowLLM 提供面向编程 Agent 的开发 Skill，覆盖框架约定、仓库地图、扩展点、测试流程和 review checklist。
-
-修改或扩展代码库时从这里开始：[FlowLLM 开发 Skill](skills/flowllm_dev/SKILL.md)。
-
-## 📝 技术笔记
-
-| 笔记                                                                        | 说明                                           |
-|---------------------------------------------------------------------------|----------------------------------------------|
-| [上下文管理设计](note/context_management_design.md)                              | Agent 短期上下文管理设计，包括历史压缩和工具结果截断。               |
-| [SELFCOMPACT 论文与 AgentScope PR #1938](note/self_compact_agentscope_pr.md) | SELFCOMPACT 论文、实验结果和 AgentScope 实现 PR 的技术解读。 |
+| 能力 | 适合用来做什么 |
+| --- | --- |
+| 统一调用 | 让脚本、Agent 和 Python 应用共用一份业务逻辑 |
+| 生成 Skill | 从 Job 定义提取工具名、参数和可用入口，按版本补充中英文示例 |
+| 组件复用 | 在多次请求间共享客户端和连接，按依赖顺序启动与关闭 |
+| 自动调度 | 按需执行、逐步返回结果、后台轮询或定时更新 |
+| 独立任务 | 跟踪耗时计算的进度，在 Worker 重启后继续查询同一任务 |
 
 ## 🚀 快速开始
 
-### 安装
+在 Linux 或 macOS 上使用 Python 3.11+。进入仓库根目录，在虚拟环境中安装当前源码和 [FlowApp 示例](docs/flowapp/)。运行下面的问候工具无需模型 API Key。
 
-FlowLLM 要求 Python 3.11+。
-
-从 pip 安装：
-
-```bash
-pip install flowllm
+```sh
+python -m pip install -e . -e ./docs/flowapp
+flowapp start job=demo name=Flow
 ```
 
-从源码安装：
+看到 `"success": true` 和 `"answer": "Hello, Flow!"` 就跑通了第一次本地调用。`flowapp` 是示例应用的命令。框架自带的 `flowllm` 命令可用 `flowllm start job=version` 检查版本。
 
-```bash
-git clone https://github.com/flowllm-ai/flowllm.git
-cd flowllm
-pip install -e .
+## 🛠️ 开发第一个工具
+
+[示例源码](docs/flowapp/flowapp/__init__.py)把 `name` 定义为必填字符串。每次调用时，`DemoStep` 从请求读取名字，调用共享的问候组件。
+
+```python
+class DemoStep(BaseStep):
+    input_model = DemoRequest
+    greeter = Ref(Greeter)
+
+    async def execute(self):
+        ctx = self.context
+        ctx.response.answer = self.greeter.greet(ctx.request.name)
 ```
 
-### 启动服务
+[配置文件](docs/flowapp/flowapp/default.yaml)把这一步组合成对外开放的 `demo` Job。运行 `flowapp start` 并保持服务开启，在另一个终端或客户端试用。
 
-```bash
-flowllm start
+| 入口 | 调用同一个 `demo` |
+| --- | --- |
+| CLI | `flowapp demo name=Flow` |
+| MCP | 通过 Streamable HTTP 连接 `http://127.0.0.1:8080/mcp`，调用 `demo`，传入 `{"name":"Flow"}` |
+| HTTP | `curl --json '{"name":"Flow"}' http://127.0.0.1:8080/demo` |
+| Python SDK | 在 `async with FlowApp() as app` 内执行 `await app.call("demo", name="Flow")` |
+
+四种入口的 `answer` 都是 `Hello, Flow!`。SDK 可以直接在进程内运行。调用失败时查看 `metadata.error`。
+
+## 🤖 生成 Skill，接入 Agent
+
+```sh
+flowapp build skill language=zh output=skills-zh
 ```
 
-默认服务地址是 `127.0.0.1:2333`，默认 workspace 是 `.flowllm/`。可以用 dot notation 覆盖配置：
+把生成的 `skills-zh/flowapp/` 文件夹放到 Agent 的技能目录，给它配置 CLI 或 MCP，然后问它 **「请用 FlowApp 问候 Flow」**。在调用记录中确认它传入了 `name=Flow`，并从 `answer` 读到了问候语。
 
-```bash
-flowllm start service.port=8181 enable_logo=false
-flowllm start workspace_dir=/tmp/flowllm-demo service.host=127.0.0.1 service.port=8181
-```
-
-更多启动和调用示例见 [快速开始](docs/zh/quick_start.md)。
-
-## 🧩 使用 FlowLLM
-
-```bash
-flowllm version
-flowllm health_check
-flowllm help
-flowllm demo query="Hello FlowLLM" min_score=0.8
-flowllm add a=1 b=2
-```
-
-CLI 的非 `start` 命令会调用服务端同名 Job。HTTP 入口是 `POST /<job_name>`：
-
-```bash
-curl -s http://127.0.0.1:2333/add \
-  -H 'Content-Type: application/json' \
-  -d '{"a":1,"b":2}'
-```
-
-服务、CLI、HTTP 和流式调用示例见 [快速开始](docs/zh/quick_start.md)。
-
-## ⚙️ 构建应用
-
-FlowLLM 应用可以从 `flowllm/config/default.yaml` 或你自己的 YAML/JSON 配置启动。新增能力时，注册 Step 或
-Component，再把它暴露成 Job：
-
-```yaml
-jobs:
-  reverse:
-    backend: base
-    description: "reverse text"
-    steps:
-      - backend: reverse_step
-```
-
-配置支持 `.env`、`${VAR}`、`${VAR:-default}`、dot notation 覆盖和直接指定配置文件：
-
-```bash
-flowllm start config=/path/to/app.yaml
-```
-
-具体实现规则和示例优先看 [FlowLLM 开发 Skill](skills/flowllm_dev/SKILL.md)
-。简版架构说明见 [代码框架](docs/zh/framework.md)。
-
-## 🆕 极简 CLI Flow
-
-对于不需要完整服务框架的脚本，`flowllm.lite` 可以把 `fl --action --field value` 映射到 Pydantic config 和顺序执行的
-`BaseFlow`。见 [FlowLLM Lite](flowllm/lite/README.md)。
-
-## 🗺️ Roadmap
-
-| 项目               | 说明                                                                       |
-|------------------|--------------------------------------------------------------------------|
-| Agent wrapper 集成 | 将 FlowLLM 集成到 Agent wrapper 中，让 Agent 可以根据你的想法自动开发 FlowLLM 的 Step 和 Job。 |
-| TypeScript 前端    | 增加 TypeScript 前端，支持通过前端界面开发 FlowLLM 应用。                                  |
+默认英文版用 `flowapp build skill` 生成，可直接查看 [SKILL.md](skills/flowapp/SKILL.md)。生成文件无需启动服务。试用结束后，在同一工作区运行 `flowapp daemon stop`。
 
 ## 📚 文档
 
-- [快速开始](docs/zh/quick_start.md)
-- [代码框架](docs/zh/framework.md)
-- [开源与贡献](docs/zh/contributing.md)
-- [FlowLLM 开发 Skill](skills/flowllm_dev/SKILL.md)
+| 想要完成的事 | 阅读入口 |
+| --- | --- |
+| 跑通第一个例子 | [快速开始](docs/zh/getting-started/01-quickstart.md) · [开发工具](docs/zh/getting-started/02-first-tool.md) · [生成 Skill](docs/zh/getting-started/03-skill.md) · [接入 Agent](docs/zh/getting-started/04-agent.md) |
+| 理解框架、扩展应用 | [架构](docs/zh/architecture.md) · [Step 与组件](docs/zh/guides/01-steps.md) · [Job 与调度](docs/zh/guides/02-jobs.md) · [独立任务](docs/zh/guides/03-tasks.md) |
+| 集成到已有项目 | [嵌入应用](docs/zh/guides/04-embedding.md) · [插件开发](docs/zh/guides/05-plugins.md) |
+| 查询参数 | [调用接口](docs/zh/reference/01-api.md) · [配置](docs/zh/reference/02-configuration.md) · [内置工具](docs/zh/reference/03-builtin-jobs.md) |
+| 管理服务 | [部署与鉴权](docs/zh/operations/01-deployment.md) · [监控与排查](docs/zh/operations/02-observability.md) |
 
-## 🤝 开源与贡献
+## 🤝 参与贡献
 
-FlowLLM 使用 Apache 2.0 许可证。贡献前请阅读 [贡献指南](docs/zh/contributing.md)
-和 [开发 Skill](skills/flowllm_dev/SKILL.md)。
+从[开发与贡献](docs/zh/contributing.md)了解源码结构、本地检查、测试与发布流程。全部指南见[中文文档首页](docs/zh/index.md)。
 
-从源码安装开发依赖：
+## 📄 许可证
 
-```bash
-pip install -e ".[dev]"
-```
-
-提交改动前请尽量运行：
-
-```bash
-pre-commit run --all-files
-pytest
-```
-
-## 📄 License
-
-This project is open source under the Apache License 2.0. See [LICENSE](./LICENSE) for details.
-
-## ⭐ Star 历史
-
-[![Star History Chart](https://api.star-history.com/svg?repos=flowllm-ai/flowllm&type=Date)](https://www.star-history.com/#flowllm-ai/flowllm&Date)
+[Apache License 2.0](LICENSE)
