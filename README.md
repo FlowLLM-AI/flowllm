@@ -87,8 +87,6 @@ The agent can call `languages`, then `greet` with `name=Flow language=zh` to get
 
 ## 📚 Documentation
 
-[English guides](https://github.com/flowllm-ai/flowllm/blob/main/docs/en/index.md) · [简体中文](https://github.com/flowllm-ai/flowllm/blob/main/docs/zh/index.md)
-
 | Goal | Guides |
 | --- | --- |
 | Get started | [Quickstart](https://github.com/flowllm-ai/flowllm/blob/main/docs/en/getting-started/01-quickstart.md) · [First app](https://github.com/flowllm-ai/flowllm/blob/main/docs/en/getting-started/02-first-app.md) · [Skills](https://github.com/flowllm-ai/flowllm/blob/main/docs/en/getting-started/03-skill.md) · [Agent setup](https://github.com/flowllm-ai/flowllm/blob/main/docs/en/getting-started/04-agent.md) |
@@ -99,8 +97,8 @@ The agent can call `languages`, then `greet` with `name=Flow language=zh` to get
 
 ## 🤝 Contributing
 
-[Contributor guide](https://github.com/flowllm-ai/flowllm/blob/main/docs/en/contributing.md)
+We welcome bug fixes, new examples, and documentation improvements. The [contributing guide](https://github.com/flowllm-ai/flowllm/blob/main/docs/en/contributing.md) shows you how to set up your environment and run the tests.
 
 ## 📄 License
 
-[Apache License 2.0](https://github.com/flowllm-ai/flowllm/blob/main/LICENSE)
+You can use, modify, and distribute FlowLLM under the terms of the [Apache License 2.0](https://github.com/flowllm-ai/flowllm/blob/main/LICENSE).

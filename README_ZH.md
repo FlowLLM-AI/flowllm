@@ -87,8 +87,6 @@ Agent 可以先调用 `languages`，再用 `name=Flow language=zh` 调用 `greet
 
 ## 📚 文档
 
-[中文文档](docs/zh/index.md) · [English](docs/en/index.md)
-
 | 想要完成的事 | 阅读入口 |
 | --- | --- |
 | 跑通第一个例子 | [快速开始](docs/zh/getting-started/01-quickstart.md) · [开发应用](docs/zh/getting-started/02-first-app.md) · [生成 Skill](docs/zh/getting-started/03-skill.md) · [接入 Agent](docs/zh/getting-started/04-agent.md) |
@@ -99,8 +97,8 @@ Agent 可以先调用 `languages`，再用 `name=Flow language=zh` 调用 `greet
 
 ## 🤝 参与贡献
 
-[开发与贡献](docs/zh/contributing.md)
+欢迎修复问题、补充示例或改进文档。[贡献指南](docs/zh/contributing.md)介绍了如何搭建开发环境和运行测试。
 
 ## 📄 许可证
 
-[Apache License 2.0](LICENSE)
+你可以按照 [Apache License 2.0](LICENSE) 的条款使用、修改和分发 FlowLLM。
