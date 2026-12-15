@@ -29,6 +29,7 @@ function inspect(path) {
     if (ref !== undefined) {
       const url = new URL(ref, base)
       if (url.origin === site.origin) {
+        assert.ok(!ref.startsWith(site.origin), `${path} leaves the local preview at ${ref}`)
         assert.ok(url.pathname.startsWith(site.pathname), `${path} points outside the project at ${ref}`)
         const to = decodeURIComponent(url.pathname.slice(site.pathname.length))
         page.refs.push([to, decodeURIComponent(url.hash.slice(1))])
@@ -65,6 +66,25 @@ test('both homepages, READMEs and documentation indexes ship with working links 
     for (const [, ref] of read(file).matchAll(/url\(['"]?([^'")]+)['"]?\)/g)) {
       const url = new URL(ref, new URL(file, site))
       assert.ok(files.has(url.pathname.slice(site.pathname.length)), `${file} links to missing ${ref}`)
+    }
+  }
+})
+
+test('repository READMEs link to published pages, including badges hidden by the site navigation', () => {
+  for (const [file, lang, home] of [['README.md', 'en', ''], ['README_ZH.md', 'zh', 'zh/']]) {
+    const markdown = readFileSync(new URL('../../' + file, import.meta.url), 'utf8')
+    const targets = new Set()
+    for (const [, href] of markdown.matchAll(/(?:href="|\]\()([^")\s]+)/g)) {
+      if (!href.startsWith(site.href)) continue
+      const url = new URL(href)
+      const path = url.pathname.slice(site.pathname.length)
+      checkTarget(path, decodeURIComponent(url.hash.slice(1)), file)
+      targets.add(path)
+    }
+    const readme = pages.get(home + 'readme/')
+    assert.ok(readme.refs.some(([path, id]) => path === home && id === 'examples'), file)
+    for (const path of [home, 'readme/', 'zh/readme/', home + 'flowdemo/', `docs/${lang}/`, `docs/${lang}/getting-started/03-skill/`]) {
+      assert.ok(targets.has(path), `${file} is missing a link to ${site.href}${path}`)
     }
   }
 })

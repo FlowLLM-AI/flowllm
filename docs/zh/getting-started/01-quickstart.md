@@ -4,17 +4,16 @@
 
 ## 1. 安装并运行 FlowDemo
 
-在 Linux 或 macOS 上用 Python 3.11 及以上版本运行，无需 API Key。
+在 Linux 或 macOS 上用 Python 3.11 及以上版本运行。
 
 ```sh
-git clone https://github.com/FlowLLM-AI/flowllm.git
-cd flowllm
-pip install -e . -e ./flowdemo
-
+git clone https://github.com/FlowLLM-AI/flowllm.git &&
+cd flowllm &&
+pip install -e . -e ./flowdemo &&
 flowdemo start job=greet name=Flow
 ```
 
-`answer` 应为 `Hello, Flow!`。[查看完整响应](../reference/01-api.md#响应字段)
+`answer` 为 `"Hello, Flow!"`。[查看完整响应](../reference/01-api.md#响应字段)
 
 ## 2. 启动应用服务
 

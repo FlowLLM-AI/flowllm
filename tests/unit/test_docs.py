@@ -1,9 +1,14 @@
 """Check the published guides against each other and the request models."""
 
+import ast
+import json
 import re
+import subprocess
+import tomllib
 from pathlib import Path
 
 import pytest
+import yaml
 
 from flowllm import Application
 from flowllm.schema import Actions
@@ -64,3 +69,32 @@ def test_management_reference_matches_action_models(language):
                 for k, f in fields.items()
                 if not f.is_required()
             }
+
+
+def test_documentation_code_blocks_parse():
+    root = DOCS.parent
+    paths = [*root.glob("README*.md"), *(root / "flowdemo").glob("README*.md"), *DOCS.rglob("*.md")]
+    for path in paths:
+        source = path.read_text(encoding="utf-8")
+        for kind, code in re.findall(r"^```(\w+)\n(.*?)^```", source, re.MULTILINE | re.DOTALL):
+            if kind == "python":
+                compile(code, str(path), "exec")
+            elif kind == "sh":
+                result = subprocess.run(["sh", "-n"], input=code, text=True, capture_output=True)
+                assert result.returncode == 0, f"{path}: {result.stderr}"
+            elif kind in {"yaml", "json", "toml"}:
+                {"yaml": yaml.safe_load, "json": json.loads, "toml": tomllib.loads}[kind](code)
+
+
+@pytest.mark.parametrize("language", ["en", "zh"])
+def test_first_app_matches_the_installed_example_source(language):
+    guide = (DOCS / language / "getting-started/02-first-app.md").read_text(encoding="utf-8")
+    example = DOCS.parent / "flowdemo/flowdemo"
+    snippets = re.findall(r"^```python\n(.*?)^```", guide, re.MULTILINE | re.DOTALL)
+    for snippet, name in zip(snippets, ("greetings.py", "__init__.py"), strict=True):
+        source = ast.parse((example / name).read_text(encoding="utf-8"))
+        if ast.get_docstring(source):
+            source.body.pop(0)
+        assert ast.dump(ast.parse(snippet)) == ast.dump(source), name
+    config = guide.split("```yaml\n")[1].split("```")[0]
+    assert yaml.safe_load(config) == yaml.safe_load((example / "default.yaml").read_text(encoding="utf-8"))

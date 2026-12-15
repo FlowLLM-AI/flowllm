@@ -34,7 +34,7 @@ The CLI parses each `key=value` value as JSON and keeps it as a string if parsin
 
 `config` selects a YAML file. For remote calls the CLI reads connection settings from it. For `start job=...`, application settings such as `service` and `jobs` configure the local app. The remaining fields go to the job. Use HTTP or the SDK for arguments that conflict with CLI options.
 
-Regular calls return JSON. The CLI exits with code 1 on `success=false`. Streaming calls print the content after each `data: ` prefix.
+Regular calls return JSON. The CLI exits with code 1 on `success=false` or an HTTP error. Streaming calls print the content after each `data: ` prefix.
 
 ## HTTP
 
@@ -125,6 +125,8 @@ asyncio.run(main())
 `app.call()` returns a `Response`. Convert it to a dictionary with `result.model_dump(mode="json")`. For streaming, iterate over `app.stream()`. For remote Python clients, see [Embed FlowLLM](../guides/04-embedding.md).
 
 ## Common errors
+
+When `manage_jobs` cancels an execution, a regular call returns `metadata.error.code="cancelled"`. A stream sends an error event before `[DONE]`. Future scheduled runs continue.
 
 | HTTP status | `metadata.error.code` | What to do |
 | --- | --- | --- |

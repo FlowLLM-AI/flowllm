@@ -56,8 +56,10 @@ async def cli(cls, argv):
             result.answer = await asyncio.to_thread(save_skill, output, result)
         return result.model_dump(mode="json")
     if command == "start":
-        job = params.pop("job", None)
-        if job:
+        if "job" in params:
+            job = params.pop("job")
+            if not isinstance(job, str) or not job.strip():
+                raise FlowError("invalid_request", "job must be a non-empty name")
             settings = {k: params.pop(k) for k in params.keys() & ApplicationConfig.model_fields.keys()}
             async with cls(**merge(config, settings)) as app:
                 return (await app.call(job, **params)).model_dump(mode="json")
@@ -89,6 +91,15 @@ async def cli(cls, argv):
         httpx.AsyncClient(base_url=base, headers=headers, timeout=60) as client,
         client.stream("POST", "/" + command, json=params) as response,
     ):
+        if not response.is_success:
+            # Preserve structured job errors, but never report a proxy or routing error as success.
+            try:
+                result = json.loads(await response.aread())
+            except ValueError:
+                result = None
+            if isinstance(result, dict) and result.get("success") is False:
+                return result
+            raise FlowError("http_error", f"HTTP {response.status_code}")
         if "text/event-stream" in response.headers.get("content-type", ""):
             failed = False
             async for line in response.aiter_lines():

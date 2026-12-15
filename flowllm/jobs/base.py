@@ -1,3 +1,5 @@
+from copy import deepcopy
+
 from jsonschema import Draft202012Validator
 from pydantic import ValidationError
 from referencing import Registry
@@ -47,7 +49,7 @@ class BaseJob:
         if isinstance(self.model, Actions):
             return self.model.schema(caller.options(self.name).get("actions"))
         if self.validator:
-            schema = self.validator.schema
+            schema = deepcopy(self.validator.schema)
             assert isinstance(schema, dict)
         else:
             assert self.model is not None

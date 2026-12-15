@@ -38,6 +38,7 @@ flowllm daemon status
 ```sh
 flowllm manage_service action=diagnose
 flowllm manage_service action=logs source=worker limit=20
+flowllm version
 flowllm manage_jobs action=history name=version limit=5
 flowllm manage_jobs action=stats name=version
 ```

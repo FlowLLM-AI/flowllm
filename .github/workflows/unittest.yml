@@ -37,24 +37,13 @@ jobs:
           python -m build
           python -m twine check --strict dist/*
           sha256sum dist/* >> "$GITHUB_STEP_SUMMARY"
-      - name: Check the release tag, wheel and source distribution
-        if: github.event_name == 'release'
+      - name: Check archive names and versions against the source and release tag
         run: |
-          python - <<'PY'
-          import os
-          from pathlib import Path
-          from packaging.utils import parse_sdist_filename, parse_wheel_filename
-
-          wheel, = Path("dist").glob("*.whl")
-          sdist, = Path("dist").glob("*.tar.gz")
-          name, version, *_ = parse_wheel_filename(wheel.name)
-          if parse_sdist_filename(sdist.name) != (name, version):
-              raise SystemExit(f"Distribution mismatch between {wheel.name} and {sdist.name}")
-          tag = os.environ["GITHUB_REF_NAME"]
-          # PEP 440 equality alone accepts an extra trailing zero.
-          if len(version.release) != 3 or tag.removeprefix("v") != str(version):
-              raise SystemExit(f"Release tag {tag} does not match wheel version {version}")
-          PY
+          args=()
+          if [[ "$GITHUB_EVENT_NAME" == "release" ]]; then
+            args+=(--tag "$GITHUB_REF_NAME")
+          fi
+          python .github/scripts/check_distributions.py "${args[@]}"
       - id: upload
         uses: actions/upload-artifact@v7
         with:

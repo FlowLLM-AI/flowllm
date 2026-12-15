@@ -72,23 +72,24 @@ On the reader’s client, set `FLOWLLM_TOKEN` to the reader token. Now `flowllm 
 
 ## 4. Drain and restart
 
-If you tried `reader.yaml`, stop that service with `flowllm daemon stop`, restart with the command in section 2, and restore the administrator token in the client terminal. Run `flowllm health_check` and copy `answer.worker_id` into the variable below. Use a new request key for each new maintenance operation.
+If you tried `reader.yaml`, stop that service with `flowllm daemon stop`, restart with the command in section 2, and restore the administrator token in the client terminal. Run the following commands from the service directory in the same administrator terminal. Keep the request key when retrying an operation.
 
 ```sh
-WORKER_ID='replace-with-current-worker-id'
-flowllm manage_service action=drain expected_worker_id="$WORKER_ID" request_key=maintain-1
+WORKER_ID=$(flowllm health_check | python -c 'import json, sys; print(json.load(sys.stdin)["answer"]["worker_id"])')
+RUN_ID=$(python -c 'import uuid; print(uuid.uuid4().hex)')
+flowllm manage_service action=drain expected_worker_id="$WORKER_ID" request_key="drain-$RUN_ID"
 flowllm health_check
-flowllm manage_service action=resume expected_worker_id="$WORKER_ID" request_key=resume-1
 ```
 
 Allow time for state changes to propagate. Once drained, `alive` may stay true while `ready` becomes false. New application calls fail with HTTP 503 (`draining`). The worker still accepts `health_check`, `version`, `help`, and authorized management calls. Independent tasks can continue running. Maintenance state persists across worker restarts.
 
 ```sh
-flowllm manage_service action=restart expected_worker_id="$WORKER_ID" request_key=deploy-1
-flowllm manage_service action=status
+flowllm manage_service action=resume expected_worker_id="$WORKER_ID" request_key="resume-$RUN_ID"
+flowllm manage_service action=restart expected_worker_id="$WORKER_ID" request_key="restart-$RUN_ID"
+flowllm daemon status
 ```
 
-HTTP connections may drop briefly. Run `flowllm health_check` again when the service reconnects. After recovery, confirm `ready=true` and a new `worker_id`. You can also pass the returned `restart_id` to `status`. The daemon reuses the saved startup configuration for worker restarts. After changing an external config file or the process environment, stop and start the whole service.
+The local `daemon status` command works while the HTTP worker is restarting. Run `flowllm health_check` again when the service reconnects. After recovery, confirm `ready=true` and a new `worker_id`. You can also pass the returned `restart_id` to `status`. The daemon reuses the saved startup configuration for worker restarts. After changing an external config file or the process environment, stop and start the whole service.
 
 ## 5. Recover when HTTP is unavailable
 
@@ -97,7 +98,7 @@ Run from the service’s launch directory.
 | Goal | Command |
 | --- | --- |
 | Check status | `flowllm daemon status` |
-| Replace the worker | `flowllm daemon restart request_key=recover-1` |
+| Replace the worker | `flowllm daemon restart request_key="recover-$(python -c 'import uuid; print(uuid.uuid4().hex)')"` |
 | Stop the whole service | `flowllm daemon stop` |
 
 For a custom workspace, supply the same `workspace_dir=...` or `config=...`. Plan for long tasks before stopping. A graceful shutdown waits for active tasks to finish.

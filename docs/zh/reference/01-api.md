@@ -34,7 +34,7 @@ flowdemo greet name=Flow
 
 `config` 指定 YAML 文件。远程调用时，CLI 从文件读取连接配置。使用 `start job=...` 时，`service`、`jobs` 等应用配置项用于初始化本地应用，其余参数交给 Job。业务参数与命令行选项重名时可改用 HTTP 或 SDK。
 
-普通调用返回 JSON，`success=false` 时 CLI 退出码为 1。流式调用直接输出每条 `data: ` 后面的内容。
+普通调用返回 JSON，遇到 `success=false` 或 HTTP 错误时，CLI 退出码为 1。流式调用直接输出每条 `data: ` 后面的内容。
 
 ## HTTP
 
@@ -125,6 +125,8 @@ asyncio.run(main())
 `app.call()` 返回 `Response`，用 `result.model_dump(mode="json")` 转为字典。流式调用应遍历 `app.stream()`。远程 Python 客户端见[嵌入已有应用](../guides/04-embedding.md)。
 
 ## 常见错误
+
+`manage_jobs` 取消一次执行后，普通调用返回 `metadata.error.code="cancelled"`，流式调用在 `[DONE]` 前发送错误事件。后续调度仍会继续。
 
 | HTTP 状态 | `metadata.error.code` | 处理建议 |
 | --- | --- | --- |

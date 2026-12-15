@@ -67,7 +67,7 @@ For custom instructions, set `skill.description` or `skill.templates` in [config
 Use the same MCP prefix when generating the skill and starting the service. The tools become `flowdemo_greet` and `flowdemo_languages`.
 
 ```sh
-flowdemo build skill language=zh service.mcp.prefix=flowdemo_
+flowdemo build skill service.mcp.prefix=flowdemo_
 flowdemo start service.mcp.prefix=flowdemo_
 ```
 

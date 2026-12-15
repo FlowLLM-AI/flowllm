@@ -105,21 +105,30 @@ for (const lang of ['en', 'zh']) {
   for (const key of files) if (!sources.has(folder + key)) throw Error('Missing navigation for ' + key)
 }
 
-// Resolve local Markdown, GitHub README links and raw images the same way.
+// Keep public README links inside the current build, including in local previews.
+const published = new Map(pages.map(page => [project.urls.Homepage + page.url, page]))
 function destination(page, url) {
-  const [path, anchor] = url.split('#')
+  const path = url.split(/[?#]/, 1)[0]
+  const suffix = url.slice(path.length)
+  const anchor = suffix.split('#')[1]
+  function pageLink(target) {
+    // Landing page IDs come from the HTML template and are checked in the rendered site tests.
+    if (anchor && target.file) page.anchors.push({ target, anchor })
+    return page.root + (target.url || './') + suffix
+  }
+  if (path.startsWith(project.urls.Homepage)) {
+    const target = published.get(path)
+    if (!target) throw Error(`${page.file} links to missing ${path}`)
+    return pageLink(target)
+  }
   const local = path.replace(/^https:\/\/(?:github.com\/flowllm-ai\/flowllm\/(?:blob|tree)|raw.githubusercontent.com\/flowllm-ai\/flowllm)\/main\//i, '')
   if (/^(?:\w+:|\/\/)/.test(local)) return url
   const file = path ? normalize(local === path ? join(dirname(page.file), local) : local) : page.file
   const target = sources.get(file)
-  const hash = anchor ? '#' + anchor : ''
-  if (target) {
-    if (anchor) page.anchors.push({ target, anchor })
-    return page.root + target.url + hash
-  }
+  if (target) return pageLink(target)
   if (!existsSync(file) || file.startsWith('..')) throw Error(`${page.file} links to missing ${file}`)
-  if (file.startsWith('docs/figure/')) return page.root + file.slice(5)
-  return `${repo}/${statSync(file).isDirectory() ? 'tree' : 'blob'}/main/${file}${hash}`
+  if (file.startsWith('docs/figure/')) return page.root + file.slice(5) + suffix
+  return `${repo}/${statSync(file).isDirectory() ? 'tree' : 'blob'}/main/${file}${suffix}`
 }
 
 const md = new MarkdownIt({ html: true }).disable('html_inline')

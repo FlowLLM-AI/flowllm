@@ -72,23 +72,24 @@ access:
 
 ## 4. 维护与重启
 
-如果试过 `reader.yaml`，先执行 `flowllm daemon stop`，再用第 2 节的命令启动服务，并在客户端终端换回管理员令牌。先运行 `flowllm health_check`，把 `answer.worker_id` 复制到变量中。每次新的维护操作使用新请求键。
+如果试过 `reader.yaml`，先执行 `flowllm daemon stop`，再用第 2 节的命令启动服务，并在客户端终端换回管理员令牌。在服务启动目录用同一个管理终端执行以下命令。重试同一操作时保留原请求键。
 
 ```sh
-WORKER_ID='replace-with-current-worker-id'
-flowllm manage_service action=drain expected_worker_id="$WORKER_ID" request_key=maintain-1
+WORKER_ID=$(flowllm health_check | python -c 'import json, sys; print(json.load(sys.stdin)["answer"]["worker_id"])')
+RUN_ID=$(python -c 'import uuid; print(uuid.uuid4().hex)')
+flowllm manage_service action=drain expected_worker_id="$WORKER_ID" request_key="drain-$RUN_ID"
 flowllm health_check
-flowllm manage_service action=resume expected_worker_id="$WORKER_ID" request_key=resume-1
 ```
 
 等待状态同步。排空后 `alive` 仍可为真，`ready` 会变为假。新业务请求返回 HTTP 503（`draining`）。此时仍可调用 `health_check`、`version`、`help` 和已获授权的管理工具。已有独立 Task 可继续运行。维护状态会跨 Worker 重启保留。
 
 ```sh
-flowllm manage_service action=restart expected_worker_id="$WORKER_ID" request_key=deploy-1
-flowllm manage_service action=status
+flowllm manage_service action=resume expected_worker_id="$WORKER_ID" request_key="resume-$RUN_ID"
+flowllm manage_service action=restart expected_worker_id="$WORKER_ID" request_key="restart-$RUN_ID"
+flowllm daemon status
 ```
 
-重启期间 HTTP 连接可能短暂中断。服务重新连通后，再运行 `flowllm health_check`。恢复后确认 `ready=true` 且 `worker_id` 已变化，也可以给 `status` 传入上一步返回的 `restart_id`。Worker 重启使用 Daemon 保留的启动配置。修改了外部配置文件或进程环境时，应停止并重新启动整个服务。
+Worker 重启期间 HTTP 连接可能短暂中断，本地 `daemon status` 仍可查询状态。服务重新连通后，再运行 `flowllm health_check`。恢复后确认 `ready=true` 且 `worker_id` 已变化，也可以给 `status` 传入上一步返回的 `restart_id`。Worker 重启使用 Daemon 保留的启动配置。修改了外部配置文件或进程环境时，应停止并重新启动整个服务。
 
 ## 5. HTTP 不可用时
 
@@ -97,7 +98,7 @@ flowllm manage_service action=status
 | 目的 | 命令 |
 | --- | --- |
 | 查看状态 | `flowllm daemon status` |
-| 替换 Worker | `flowllm daemon restart request_key=recover-1` |
+| 替换 Worker | `flowllm daemon restart request_key="recover-$(python -c 'import uuid; print(uuid.uuid4().hex)')"` |
 | 停止整个服务 | `flowllm daemon stop` |
 
 若使用自定义工作区，附上相同的 `workspace_dir=...` 或 `config=...`。停止前确认长任务的处理方式，正常退出会等待活跃任务结束。

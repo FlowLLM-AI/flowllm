@@ -2,7 +2,7 @@
 
 [English](../../en/getting-started/02-first-app.md)
 
-[FlowDemo](../../../flowdemo/) 是一个可以独立安装的 Python 应用。它能查询支持的语言，也能按指定语言问候用户。[安装后](01-quickstart.md)可以分别运行这两个 Job。
+[FlowDemo](../../../flowdemo/README_ZH.md) 是一个可以独立安装的 Python 应用。它能查询支持的语言，也能按指定语言问候用户。[安装后](01-quickstart.md)可以分别运行这两个 Job。
 
 ```sh
 flowdemo start job=languages

@@ -12,7 +12,7 @@ components:
     default: {backend: local}
 ```
 
-两个 Job 在 [default.yaml](../../../flowdemo/flowdemo/default.yaml) 中都选择 `greeter: default`。每个应用实例只启动一次该组件，每次调用都有独立的执行上下文。
+两个 Job 在 [default.yaml](../../../flowdemo/flowdemo/default.yaml) 中都选择 `greeter: default`。每个应用实例只启动一次该组件。每次调用 Job 都会创建独立的上下文，同一次调用中的所有 Step 共享这个上下文。
 
 ## 2. 在多个 Step 之间传递数据
 

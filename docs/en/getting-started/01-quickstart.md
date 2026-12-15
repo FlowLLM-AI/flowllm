@@ -4,17 +4,16 @@
 
 ## 1. Install and run FlowDemo
 
-Use Python 3.11 or later on Linux or macOS. No API key is needed.
+Use Python 3.11 or later on Linux or macOS.
 
 ```sh
-git clone https://github.com/FlowLLM-AI/flowllm.git
-cd flowllm
-pip install -e . -e ./flowdemo
-
+git clone https://github.com/FlowLLM-AI/flowllm.git &&
+cd flowllm &&
+pip install -e . -e ./flowdemo &&
 flowdemo start job=greet name=Flow
 ```
 
-Look for `Hello, Flow!` in the `answer` field. [View the full response](../reference/01-api.md#response-fields)
+`answer` is `"Hello, Flow!"`. [View the full response](../reference/01-api.md#response-fields)
 
 ## 2. Start the application
 

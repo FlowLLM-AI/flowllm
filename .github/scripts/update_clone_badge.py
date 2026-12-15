@@ -18,8 +18,7 @@ def update(count: int):
     ElementTree.register_namespace("", SVG)
     root = ElementTree.parse(path).getroot()
     label = f"clones/14d: {count}"
-    if root.get("aria-label") == label:
-        return
+    original = ElementTree.tostring(root, encoding="utf-8")
 
     (title,) = root.iter(f"{{{SVG}}}title")
     _, background = root.iter(f"{{{SVG}}}rect")
@@ -34,7 +33,9 @@ def update(count: int):
     number.set("x", str(10 * left + 5 * width - 10))
     number.set("textLength", str(10 * (width - 10)))
     number.text = str(count)
-    path.write_bytes(ElementTree.tostring(root, encoding="utf-8") + b"\n")
+    updated = ElementTree.tostring(root, encoding="utf-8")
+    if updated != original:
+        path.write_bytes(updated + b"\n")
 
 
 if __name__ == "__main__":

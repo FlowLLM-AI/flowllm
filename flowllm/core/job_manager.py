@@ -1,4 +1,6 @@
 import asyncio
+from contextvars import Context
+from copy import deepcopy
 from time import monotonic
 from types import MappingProxyType
 
@@ -68,10 +70,18 @@ class JobManager:
             elif "error" not in response.metadata:
                 response.fail(FlowError("failed"))
             if record["task_ids"]:
-                response.metadata["task_ids"] = record["task_ids"]
+                response.metadata["task_ids"] = record["task_ids"].copy()
         except asyncio.CancelledError:
             state = "cancelled"
-            raise
+            # A management request cancels only this run. Shutdown and caller cancellation propagate.
+            handle = self.handles.get(eid)
+            if not self.app.started or not handle or not handle[1].cancelled.is_set():
+                raise
+            # A simultaneous restart also cancels the supervisor awaiting this run.
+            if job.loop and job.loop.cancelling():
+                raise
+            response.metadata["cancelled"] = True
+            response.fail(FlowError("cancelled"))
         except FlowError as error:
             response.fail(error)
         except Exception as error:
@@ -99,7 +109,11 @@ class JobManager:
         async with lock:
             if self.app.schedules.blocked(job.name):
                 return Response(success=False)
-            return await self.execute(job, {}, Caller("scheduler").within(self.app.scope), phase, due=due)
+            caller = Caller("scheduler").within(self.app.scope)
+            if phase == "init":
+                return await self.execute(job, {}, caller, phase)
+            # The scheduler owns the loop. Give each cancellable run its own task.
+            return await asyncio.create_task(self.execute(job, {}, caller, phase, due=due))
 
     async def start(self):
         await self.app.schedules.restore()
@@ -109,7 +123,7 @@ class JobManager:
         for j in self.jobs.values():
             if j.config.enabled and hasattr(j, "supervise"):
                 j.next_run = None
-                j.loop = asyncio.create_task(j.supervise(), name=j.name)
+                j.loop = asyncio.create_task(j.supervise(), name=j.name, context=Context())
 
     async def close(self):
         tasks = {j.loop for j in self.jobs.values() if j.loop}
@@ -153,9 +167,7 @@ class JobManager:
                     if not req.backend or j.config.backend == req.backend
                 ]
             elif action == "running":
-                rows = [
-                    d.copy() for d in h.active.values() if d["job"] in jobs and (not name or name == d["job"])
-                ]
+                rows = [d for d in h.active.values() if d["job"] in jobs and (not name or name == d["job"])]
             else:
                 rows = [
                     d
@@ -164,7 +176,7 @@ class JobManager:
                 ]
             if getattr(req, "state", None):
                 rows = [r for r in rows if r["state"] == req.state]
-            return page(rows, req)
+            return deepcopy(page(rows, req))
         job = jobs[name]
         if action == "get":
             summary = self.summary(job)
@@ -179,7 +191,7 @@ class JobManager:
                     "timezone": self.app.config.timezone,
                     "next_run_at": job.next_run and job.next_run.isoformat(),
                 },
-                last_execution=next(iter(h.finished[name]), None),
+                last_execution=deepcopy(next(iter(h.finished[name]), None)),
             )
         if name in MANAGEMENT or not job.config.enabled:
             raise FlowError("unsupported_action")
@@ -210,7 +222,7 @@ class JobManager:
                     done, _ = await asyncio.wait([job.loop], timeout=10)
                     if not done:
                         raise FlowError("stop_timeout")
-                job.loop = asyncio.create_task(job.supervise(), name=name)
+                job.loop = asyncio.create_task(job.supervise(), name=name, context=Context())
                 if len(self.restarts) >= 1024:
                     self.restarts.pop(next(iter(self.restarts)))
                 self.restarts[key] = name

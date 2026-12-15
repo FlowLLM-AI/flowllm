@@ -42,7 +42,7 @@ export function landing(page, peers, link) {
     <section class="hero">
       <div class="hero-inner wrap">
         <div class="headline">
-          <a class="version" href="${repo}/blob/main/flowllm/_version.py"><i></i>v${version}<span></span>Python ${escape(page.python)} ${icon('next')}</a>
+          <a class="version" href="${quick}"><i></i>v${version}<span></span>Python ${escape(page.python)} ${icon('next')}</a>
           <h1>Flow<span>LLM</span></h1>
           <p class="tagline">${intro.replace('级 Python', '级<br>Python')}</p><p class="detail">${detail}</p>
           <div class="actions">${cta}<a class="btn secondary" href="${repo}">${icon('github')}${t('View on GitHub', '查看 GitHub')}</a></div>

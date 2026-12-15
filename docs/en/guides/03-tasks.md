@@ -20,14 +20,16 @@ run_cli(Sample)' start jobs.manage_task.enable_serve=true
 
 ```sh
 flowllm manage_task action=types
-flowllm manage_task action=submit name=counter 'args={"steps":300}' request_key=count-1
+REQUEST_KEY="count-$(python -c 'import uuid; print(uuid.uuid4().hex)')"
+TASK_ID=$(flowllm manage_task action=submit name=counter 'args={"steps":300}' request_key="$REQUEST_KEY" \
+  | python -c 'import json, sys; print(json.load(sys.stdin)["answer"]["task_id"])')
+echo "$TASK_ID"
 flowllm manage_task action=list name=counter
 ```
 
-Replace the placeholder below with `answer.task_id` from the submission response.
+The command saves `answer.task_id` in `TASK_ID`. Continue in the same terminal. To retry the submission, reuse `REQUEST_KEY`.
 
 ```sh
-TASK_ID='replace-with-returned-task-id'
 flowllm manage_task action=get task_id="$TASK_ID"
 flowllm manage_task action=logs task_id="$TASK_ID"
 ```

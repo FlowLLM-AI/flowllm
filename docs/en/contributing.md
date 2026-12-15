@@ -55,7 +55,9 @@ Run `flowdemo build skill` to check `skills/flowdemo/SKILL.md`. Run `flowdemo bu
 
 ### Preview GitHub Pages
 
-The [website](../../website/) builds both homepages, both READMEs and the guides in `docs/en/` and `docs/zh/`. Edit the Markdown sources. From the repository root, use Node.js 22 and Python to preview the site.
+Edit `README.md` and `README_ZH.md` in the repository root. The [website](../../website/) uses them for the README pages and homepage introductions. It reads the FlowDemo pages from `flowdemo/` and the guides from `docs/en/` and `docs/zh/`.
+
+Link to GitHub Pages for documentation in the root READMEs. The build converts those links to relative paths for local previews. From the repository root, use Node.js 22 and Python to preview the site.
 
 ```sh
 npm ci --prefix website --ignore-scripts
@@ -74,9 +76,12 @@ The [badge](../figure/clones.svg) shows GitHub’s 14-day clone count at the las
 
 ## Build and release
 
+Use a clean `dist/` directory. The [archive check](../../.github/scripts/check_distributions.py) requires one FlowLLM wheel and one source archive with the exact version declared in the source. Pass `--tag TAG` to check a release tag, with or without a leading `v`.
+
 ```sh
 python -m build
 python -m twine check --strict dist/*
+python .github/scripts/check_distributions.py
 ```
 
 Set the three-part framework version (`major.minor.patch`) only in [flowllm/_version.py](../../flowllm/_version.py). Packaging and the runtime share this value. To display it, use `flowllm.__version__` or run `flowllm start job=version`.

@@ -2,7 +2,7 @@
 
 [中文](../../zh/getting-started/02-first-app.md)
 
-[FlowDemo](../../../flowdemo/) is a small Python application. It can list supported languages and greet a person in either language. [Install it](01-quickstart.md), then try both jobs.
+[FlowDemo](../../../flowdemo/README.md) is a small Python application. It can list supported languages and greet a person in either language. [Install it](01-quickstart.md), then try both jobs.
 
 ```sh
 flowdemo start job=languages

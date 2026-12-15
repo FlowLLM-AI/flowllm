@@ -12,7 +12,7 @@ components:
     default: {backend: local}
 ```
 
-Both jobs select `greeter: default` in [default.yaml](../../../flowdemo/flowdemo/default.yaml). FlowLLM starts this component once per app instance and gives each step its own execution context.
+Both jobs select `greeter: default` in [default.yaml](../../../flowdemo/flowdemo/default.yaml). FlowLLM starts the component once per app instance. Each job call gets a fresh context shared by all its steps.
 
 ## 2. Pass data between steps
 

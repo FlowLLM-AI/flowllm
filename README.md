@@ -1,5 +1,5 @@
 <h1 align="center">
-  <img src="https://raw.githubusercontent.com/flowllm-ai/flowllm/main/docs/figure/logo.svg" alt="FlowLLM" width="440">
+  <a href="https://flowllm-ai.github.io/flowllm/"><img src="https://raw.githubusercontent.com/flowllm-ai/flowllm/main/docs/figure/logo.svg" alt="FlowLLM" width="440"></a>
 </h1>
 
 <p align="center">
@@ -8,18 +8,18 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/flowllm-ai/flowllm/blob/main/pyproject.toml"><img src="https://img.shields.io/badge/Python-3.11%2B-2577bd?style=flat-square&amp;logo=python&amp;logoColor=white" alt="Python 3.11+"></a>
+  <a href="https://flowllm-ai.github.io/flowllm/docs/en/getting-started/01-quickstart/"><img src="https://img.shields.io/badge/Python-3.11%2B-2577bd?style=flat-square&amp;logo=python&amp;logoColor=white" alt="Python 3.11+"></a>
   <a href="https://pypi.org/project/flowllm/"><img src="https://img.shields.io/pypi/v/flowllm?style=flat-square&amp;logo=pypi&amp;logoColor=white" alt="PyPI version"></a>
   <a href="https://pypi.org/project/flowllm/"><img src="https://img.shields.io/pypi/dm/flowllm?label=&amp;style=flat-square&amp;logo=pypi&amp;logoColor=white" alt="Monthly downloads"></a>
   <a href="https://github.com/FlowLLM-AI/flowllm/graphs/commit-activity"><img src="https://img.shields.io/github/commit-activity/m/FlowLLM-AI/flowllm?style=flat-square&amp;logo=github&amp;logoColor=white" alt="GitHub monthly commits"></a>
-  <a href="https://github.com/FlowLLM-AI/flowllm/blob/main/docs/en/contributing.md#clone-badge"><img src="https://raw.githubusercontent.com/flowllm-ai/flowllm/main/docs/figure/clones.svg" alt="GitHub clones in the last 14 days"></a>
+  <a href="https://flowllm-ai.github.io/flowllm/docs/en/contributing/#clone-badge"><img src="https://raw.githubusercontent.com/flowllm-ai/flowllm/main/docs/figure/clones.svg" alt="GitHub clones in the last 14 days"></a>
   <a href="https://github.com/flowllm-ai/flowllm/blob/main/LICENSE"><img src="https://img.shields.io/badge/-Apache--2.0-2577bd?style=flat-square&amp;logo=apache&amp;logoColor=white" alt="Apache 2.0"></a>
   <br>
-  <a href="https://github.com/flowllm-ai/flowllm/blob/main/docs/en/getting-started/03-skill.md"><img src="https://img.shields.io/badge/-Agent_Skill-6753d5?style=flat-square&amp;logo=github&amp;logoColor=white" alt="Generate an agent skill"></a>
-  <a href="https://github.com/flowllm-ai/flowllm/blob/main/docs/en/index.md"><img src="https://img.shields.io/badge/-Docs-00877d?style=flat-square&amp;logo=readthedocs&amp;logoColor=white" alt="English documentation"></a>
+  <a href="https://flowllm-ai.github.io/flowllm/docs/en/getting-started/03-skill/"><img src="https://img.shields.io/badge/-Agent_Skill-6753d5?style=flat-square&amp;logo=github&amp;logoColor=white" alt="Generate an agent skill"></a>
+  <a href="https://flowllm-ai.github.io/flowllm/docs/en/"><img src="https://img.shields.io/badge/-Docs-00877d?style=flat-square&amp;logo=readthedocs&amp;logoColor=white" alt="English documentation"></a>
   <a href="https://deepwiki.com/FlowLLM-AI/flowllm"><img src="https://img.shields.io/badge/DeepWiki-Ask_Devin-152E57?style=flat-square&amp;logo=readme&amp;logoColor=white" alt="Ask DeepWiki about FlowLLM"></a>
-  <a href="https://github.com/FlowLLM-AI/flowllm/blob/main/README.md"><img src="https://img.shields.io/badge/-English-2577bd?style=flat-square&amp;logo=googletranslate&amp;logoColor=white" alt="English"></a>
-  <a href="https://github.com/FlowLLM-AI/flowllm/blob/main/README_ZH.md"><img src="https://img.shields.io/badge/-%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-df8014?style=flat-square&amp;logo=googletranslate&amp;logoColor=white" alt="简体中文"></a>
+  <a href="https://flowllm-ai.github.io/flowllm/readme/"><img src="https://img.shields.io/badge/-English-2577bd?style=flat-square&amp;logo=googletranslate&amp;logoColor=white" alt="English"></a>
+  <a href="https://flowllm-ai.github.io/flowllm/zh/readme/"><img src="https://img.shields.io/badge/-%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-df8014?style=flat-square&amp;logo=googletranslate&amp;logoColor=white" alt="简体中文"></a>
 </p>
 
 ## 🧠 What is FlowLLM?
@@ -31,28 +31,27 @@ FlowLLM helps you build and run Python applications that AI agents can use. Impl
 | Capability | What you can do |
 | --- | --- |
 | Application development | Combine Python steps into jobs that share clients, connections, and configuration |
-| Four interfaces | Call the same job from an agent, a shell, or another application |
+| [Four interfaces](https://flowllm-ai.github.io/flowllm/#examples) | Call the same job from an agent, a shell, or another application |
 | Agent skills | Generate one guide per application with command examples, arguments, and MCP tools |
 | Scheduling | Respond to requests, stream results, run background loops, or schedule jobs with cron |
 | Independent tasks | Track long-running work across service worker restarts |
 
 ## 🚀 Quickstart
 
-Try FlowDemo locally with Python 3.11+ on Linux or macOS. No API key is needed.
+Try FlowDemo locally with Python 3.11+ on Linux or macOS.
 
 ```sh
-git clone https://github.com/FlowLLM-AI/flowllm.git
-cd flowllm
-pip install -e . -e ./flowdemo
-
+git clone https://github.com/FlowLLM-AI/flowllm.git &&
+cd flowllm &&
+pip install -e . -e ./flowdemo &&
 flowdemo start job=greet name=Flow
 ```
 
-Look for `Hello, Flow!` in the `answer` field. [View the full response](https://github.com/FlowLLM-AI/flowllm/blob/main/docs/en/reference/01-api.md#response-fields)
+`answer` is `"Hello, Flow!"`. [View the full response](https://flowllm-ai.github.io/flowllm/docs/en/reference/01-api/#response-fields)
 
 ## 🛠️ Build your first app
 
-[FlowDemo](https://github.com/flowllm-ai/flowllm/tree/main/flowdemo/) has two jobs. `languages` lists the supported language codes and `greet` uses one to greet a person. Both share the same [`Greeter` component](https://github.com/flowllm-ai/flowllm/blob/main/flowdemo/flowdemo/greetings.py).
+[FlowDemo](https://flowllm-ai.github.io/flowllm/flowdemo/) has two jobs. `languages` lists the supported language codes and `greet` uses one to greet a person. Both share the same [`Greeter` component](https://github.com/flowllm-ai/flowllm/blob/main/flowdemo/flowdemo/greetings.py).
 
 ```python
 class GreetStep(BaseStep):
@@ -71,7 +70,7 @@ class GreetStep(BaseStep):
 | CLI | `flowdemo greet name=Flow` |
 | MCP | Connect to `http://127.0.0.1:8080/mcp` over Streamable HTTP. Call `greet` with `{"name":"Flow"}`. |
 | HTTP | `curl --json '{"name":"Flow"}' http://127.0.0.1:8080/greet` |
-| Python SDK | `await app.call("greet", name="Flow")` inside [`async with FlowDemo() as app`](https://github.com/flowllm-ai/flowllm/blob/main/docs/en/reference/01-api.md#python-sdk) |
+| Python SDK | `await app.call("greet", name="Flow")` inside [`async with FlowDemo() as app`](https://flowllm-ai.github.io/flowllm/docs/en/reference/01-api/#python-sdk) |
 
 ## 🤖 Generate an agent skill
 
@@ -89,15 +88,15 @@ The agent can call `languages`, then `greet` with `name=Flow language=zh` to get
 
 | Goal | Guides |
 | --- | --- |
-| Get started | [Quickstart](https://github.com/flowllm-ai/flowllm/blob/main/docs/en/getting-started/01-quickstart.md) · [First app](https://github.com/flowllm-ai/flowllm/blob/main/docs/en/getting-started/02-first-app.md) · [Skills](https://github.com/flowllm-ai/flowllm/blob/main/docs/en/getting-started/03-skill.md) · [Agent setup](https://github.com/flowllm-ai/flowllm/blob/main/docs/en/getting-started/04-agent.md) |
-| Build an application | [Architecture](https://github.com/flowllm-ai/flowllm/blob/main/docs/en/architecture.md) · [Steps and components](https://github.com/flowllm-ai/flowllm/blob/main/docs/en/guides/01-steps.md) · [Jobs](https://github.com/flowllm-ai/flowllm/blob/main/docs/en/guides/02-jobs.md) · [Tasks](https://github.com/flowllm-ai/flowllm/blob/main/docs/en/guides/03-tasks.md) |
-| Integrate | [Embedding](https://github.com/flowllm-ai/flowllm/blob/main/docs/en/guides/04-embedding.md) · [Plugins](https://github.com/flowllm-ai/flowllm/blob/main/docs/en/guides/05-plugins.md) |
-| Look up parameters | [Interfaces](https://github.com/flowllm-ai/flowllm/blob/main/docs/en/reference/01-api.md) · [Configuration](https://github.com/flowllm-ai/flowllm/blob/main/docs/en/reference/02-configuration.md) · [Built-in jobs](https://github.com/flowllm-ai/flowllm/blob/main/docs/en/reference/03-builtin-jobs.md) |
-| Run a service | [Deployment and authentication](https://github.com/flowllm-ai/flowllm/blob/main/docs/en/operations/01-deployment.md) · [Monitoring and troubleshooting](https://github.com/flowllm-ai/flowllm/blob/main/docs/en/operations/02-observability.md) |
+| Get started | [Quickstart](https://flowllm-ai.github.io/flowllm/docs/en/getting-started/01-quickstart/) · [First app](https://flowllm-ai.github.io/flowllm/docs/en/getting-started/02-first-app/) · [Skills](https://flowllm-ai.github.io/flowllm/docs/en/getting-started/03-skill/) · [Agent setup](https://flowllm-ai.github.io/flowllm/docs/en/getting-started/04-agent/) |
+| Build an application | [Architecture](https://flowllm-ai.github.io/flowllm/docs/en/architecture/) · [Steps and components](https://flowllm-ai.github.io/flowllm/docs/en/guides/01-steps/) · [Jobs](https://flowllm-ai.github.io/flowllm/docs/en/guides/02-jobs/) · [Tasks](https://flowllm-ai.github.io/flowllm/docs/en/guides/03-tasks/) |
+| Integrate | [Embedding](https://flowllm-ai.github.io/flowllm/docs/en/guides/04-embedding/) · [Plugins](https://flowllm-ai.github.io/flowllm/docs/en/guides/05-plugins/) |
+| Look up parameters | [Interfaces](https://flowllm-ai.github.io/flowllm/docs/en/reference/01-api/) · [Configuration](https://flowllm-ai.github.io/flowllm/docs/en/reference/02-configuration/) · [Built-in jobs](https://flowllm-ai.github.io/flowllm/docs/en/reference/03-builtin-jobs/) |
+| Run a service | [Deployment and authentication](https://flowllm-ai.github.io/flowllm/docs/en/operations/01-deployment/) · [Monitoring and troubleshooting](https://flowllm-ai.github.io/flowllm/docs/en/operations/02-observability/) |
 
 ## 🤝 Contributing
 
-We welcome bug fixes, new examples, and documentation improvements. The [contributing guide](https://github.com/flowllm-ai/flowllm/blob/main/docs/en/contributing.md) shows you how to set up your environment and run the tests.
+We welcome bug fixes, new examples, and documentation improvements. The [contributing guide](https://flowllm-ai.github.io/flowllm/docs/en/contributing/) shows you how to set up your environment and run the tests.
 
 ## 📄 License
 

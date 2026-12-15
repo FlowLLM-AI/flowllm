@@ -1,5 +1,5 @@
 <h1 align="center">
-  <img src="docs/figure/logo.svg" alt="FlowLLM" width="440">
+  <a href="https://flowllm-ai.github.io/flowllm/zh/"><img src="docs/figure/logo.svg" alt="FlowLLM" width="440"></a>
 </h1>
 
 <p align="center">
@@ -8,18 +8,18 @@
 </p>
 
 <p align="center">
-  <a href="pyproject.toml"><img src="https://img.shields.io/badge/Python-3.11%2B-2577bd?style=flat-square&amp;logo=python&amp;logoColor=white" alt="Python 3.11+"></a>
+  <a href="https://flowllm-ai.github.io/flowllm/docs/zh/getting-started/01-quickstart/"><img src="https://img.shields.io/badge/Python-3.11%2B-2577bd?style=flat-square&amp;logo=python&amp;logoColor=white" alt="Python 3.11+"></a>
   <a href="https://pypi.org/project/flowllm/"><img src="https://img.shields.io/pypi/v/flowllm?style=flat-square&amp;logo=pypi&amp;logoColor=white" alt="PyPI 版本"></a>
   <a href="https://pypi.org/project/flowllm/"><img src="https://img.shields.io/pypi/dm/flowllm?label=&amp;style=flat-square&amp;logo=pypi&amp;logoColor=white" alt="每月下载量"></a>
   <a href="https://github.com/FlowLLM-AI/flowllm/graphs/commit-activity"><img src="https://img.shields.io/github/commit-activity/m/FlowLLM-AI/flowllm?style=flat-square&amp;logo=github&amp;logoColor=white" alt="GitHub 每月提交量"></a>
-  <a href="docs/zh/contributing.md#克隆量徽章"><img src="./docs/figure/clones.svg" alt="GitHub 近 14 天克隆量"></a>
+  <a href="https://flowllm-ai.github.io/flowllm/docs/zh/contributing/#克隆量徽章"><img src="./docs/figure/clones.svg" alt="GitHub 近 14 天克隆量"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/-Apache--2.0-2577bd?style=flat-square&amp;logo=apache&amp;logoColor=white" alt="Apache 2.0"></a>
   <br>
-  <a href="docs/zh/getting-started/03-skill.md"><img src="https://img.shields.io/badge/-Agent_Skill-6753d5?style=flat-square&amp;logo=github&amp;logoColor=white" alt="生成 Agent Skill"></a>
-  <a href="docs/zh/index.md"><img src="https://img.shields.io/badge/-%E4%B8%AD%E6%96%87%E6%96%87%E6%A1%A3-00877d?style=flat-square&amp;logo=readthedocs&amp;logoColor=white" alt="中文文档"></a>
+  <a href="https://flowllm-ai.github.io/flowllm/docs/zh/getting-started/03-skill/"><img src="https://img.shields.io/badge/-Agent_Skill-6753d5?style=flat-square&amp;logo=github&amp;logoColor=white" alt="生成 Agent Skill"></a>
+  <a href="https://flowllm-ai.github.io/flowllm/docs/zh/"><img src="https://img.shields.io/badge/-%E4%B8%AD%E6%96%87%E6%96%87%E6%A1%A3-00877d?style=flat-square&amp;logo=readthedocs&amp;logoColor=white" alt="中文文档"></a>
   <a href="https://deepwiki.com/FlowLLM-AI/flowllm"><img src="https://img.shields.io/badge/DeepWiki-Ask_Devin-152E57?style=flat-square&amp;logo=readme&amp;logoColor=white" alt="在 DeepWiki 了解 FlowLLM"></a>
-  <a href="README.md"><img src="https://img.shields.io/badge/-English-2577bd?style=flat-square&amp;logo=googletranslate&amp;logoColor=white" alt="English"></a>
-  <a href="README_ZH.md"><img src="https://img.shields.io/badge/-%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-df8014?style=flat-square&amp;logo=googletranslate&amp;logoColor=white" alt="简体中文"></a>
+  <a href="https://flowllm-ai.github.io/flowllm/readme/"><img src="https://img.shields.io/badge/-English-2577bd?style=flat-square&amp;logo=googletranslate&amp;logoColor=white" alt="English"></a>
+  <a href="https://flowllm-ai.github.io/flowllm/zh/readme/"><img src="https://img.shields.io/badge/-%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-df8014?style=flat-square&amp;logo=googletranslate&amp;logoColor=white" alt="简体中文"></a>
 </p>
 
 ## 🧠 FlowLLM 是什么？
@@ -31,28 +31,27 @@ FlowLLM 帮助你开发和运行供 AI Agent 调用的 Python 应用。业务逻
 | 能力 | 适合用来做什么 |
 | --- | --- |
 | 应用开发 | 将 Python 步骤组合成 Job，在应用内共享客户端、连接和配置 |
-| 四种调用方式 | 让 Agent、终端和其他应用调用同一份业务逻辑 |
+| [四种调用方式](https://flowllm-ai.github.io/flowllm/zh/#examples) | 让 Agent、终端和其他应用调用同一份业务逻辑 |
 | 生成 Skill | 为每个应用生成一份指南，包含命令示例、参数和已发布的 MCP 工具 |
 | 运行与调度 | 处理请求、流式返回结果、后台轮询或定时执行 |
 | 独立任务 | 跟踪耗时计算的进度，在 Worker 重启后继续查询同一任务 |
 
 ## 🚀 快速开始
 
-在 Linux 或 macOS 上用 Python 3.11 及以上版本运行 FlowDemo，无需 API Key。
+在 Linux 或 macOS 上用 Python 3.11 及以上版本运行 FlowDemo。
 
 ```sh
-git clone https://github.com/FlowLLM-AI/flowllm.git
-cd flowllm
-pip install -e . -e ./flowdemo
-
+git clone https://github.com/FlowLLM-AI/flowllm.git &&
+cd flowllm &&
+pip install -e . -e ./flowdemo &&
 flowdemo start job=greet name=Flow
 ```
 
-`answer` 应为 `Hello, Flow!`。[查看完整响应](docs/zh/reference/01-api.md#响应字段)
+`answer` 为 `"Hello, Flow!"`。[查看完整响应](https://flowllm-ai.github.io/flowllm/docs/zh/reference/01-api/#响应字段)
 
 ## 🛠️ 开发第一个应用
 
-[FlowDemo](flowdemo/) 有两个 Job。`languages` 查询支持的语言，`greet` 用指定语言问候用户。它们共用一个 [`Greeter` 组件](flowdemo/flowdemo/greetings.py)。
+[FlowDemo](https://flowllm-ai.github.io/flowllm/zh/flowdemo/) 有两个 Job。`languages` 查询支持的语言，`greet` 用指定语言问候用户。它们共用一个 [`Greeter` 组件](flowdemo/flowdemo/greetings.py)。
 
 ```python
 class GreetStep(BaseStep):
@@ -71,7 +70,7 @@ class GreetStep(BaseStep):
 | CLI | `flowdemo greet name=Flow` |
 | MCP | 通过 Streamable HTTP 连接 `http://127.0.0.1:8080/mcp`，调用 `greet`，传入 `{"name":"Flow"}` |
 | HTTP | `curl --json '{"name":"Flow"}' http://127.0.0.1:8080/greet` |
-| Python SDK | 在 [`async with FlowDemo() as app`](docs/zh/reference/01-api.md#python-sdk) 中执行 `await app.call("greet", name="Flow")` |
+| Python SDK | 在 [`async with FlowDemo() as app`](https://flowllm-ai.github.io/flowllm/docs/zh/reference/01-api/#python-sdk) 中执行 `await app.call("greet", name="Flow")` |
 
 ## 🤖 生成 Skill，接入 Agent
 
@@ -89,15 +88,15 @@ Agent 可以先调用 `languages`，再用 `name=Flow language=zh` 调用 `greet
 
 | 想要完成的事 | 阅读入口 |
 | --- | --- |
-| 跑通第一个例子 | [快速开始](docs/zh/getting-started/01-quickstart.md) · [开发应用](docs/zh/getting-started/02-first-app.md) · [生成 Skill](docs/zh/getting-started/03-skill.md) · [接入 Agent](docs/zh/getting-started/04-agent.md) |
-| 理解框架、扩展应用 | [架构](docs/zh/architecture.md) · [Step 与组件](docs/zh/guides/01-steps.md) · [Job 与调度](docs/zh/guides/02-jobs.md) · [独立任务](docs/zh/guides/03-tasks.md) |
-| 集成到已有项目 | [嵌入应用](docs/zh/guides/04-embedding.md) · [插件开发](docs/zh/guides/05-plugins.md) |
-| 查询参数 | [调用接口](docs/zh/reference/01-api.md) · [配置](docs/zh/reference/02-configuration.md) · [内置 Job](docs/zh/reference/03-builtin-jobs.md) |
-| 管理服务 | [部署与鉴权](docs/zh/operations/01-deployment.md) · [监控与排查](docs/zh/operations/02-observability.md) |
+| 跑通第一个例子 | [快速开始](https://flowllm-ai.github.io/flowllm/docs/zh/getting-started/01-quickstart/) · [开发应用](https://flowllm-ai.github.io/flowllm/docs/zh/getting-started/02-first-app/) · [生成 Skill](https://flowllm-ai.github.io/flowllm/docs/zh/getting-started/03-skill/) · [接入 Agent](https://flowllm-ai.github.io/flowllm/docs/zh/getting-started/04-agent/) |
+| 理解框架、扩展应用 | [架构](https://flowllm-ai.github.io/flowllm/docs/zh/architecture/) · [Step 与组件](https://flowllm-ai.github.io/flowllm/docs/zh/guides/01-steps/) · [Job 与调度](https://flowllm-ai.github.io/flowllm/docs/zh/guides/02-jobs/) · [独立任务](https://flowllm-ai.github.io/flowllm/docs/zh/guides/03-tasks/) |
+| 集成到已有项目 | [嵌入应用](https://flowllm-ai.github.io/flowllm/docs/zh/guides/04-embedding/) · [插件开发](https://flowllm-ai.github.io/flowllm/docs/zh/guides/05-plugins/) |
+| 查询参数 | [调用接口](https://flowllm-ai.github.io/flowllm/docs/zh/reference/01-api/) · [配置](https://flowllm-ai.github.io/flowllm/docs/zh/reference/02-configuration/) · [内置 Job](https://flowllm-ai.github.io/flowllm/docs/zh/reference/03-builtin-jobs/) |
+| 管理服务 | [部署与鉴权](https://flowllm-ai.github.io/flowllm/docs/zh/operations/01-deployment/) · [监控与排查](https://flowllm-ai.github.io/flowllm/docs/zh/operations/02-observability/) |
 
 ## 🤝 参与贡献
 
-欢迎修复问题、补充示例或改进文档。[贡献指南](docs/zh/contributing.md)介绍了如何搭建开发环境和运行测试。
+欢迎修复问题、补充示例或改进文档。[贡献指南](https://flowllm-ai.github.io/flowllm/docs/zh/contributing/)介绍了如何搭建开发环境和运行测试。
 
 ## 📄 许可证
 

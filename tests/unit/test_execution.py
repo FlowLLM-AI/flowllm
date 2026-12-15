@@ -156,3 +156,122 @@ async def test_scheduler_restart_reinitializes_and_reports_disabled():
             await app.call("manage_jobs", action="pause", name="cron", expected_worker_id=app.worker_id)
             assert app.job_manager.jobs["cron"].next_run is None
             await app.call("manage_jobs", action="resume", name="cron", expected_worker_id=app.worker_id)
+
+
+class WaitForCancel(BaseStep):
+    async def execute(self):
+        ctx = self.context
+        ctx.app.runs.put_nowait(ctx.execution)
+        await asyncio.Event().wait()
+
+
+class SchedulerApp(Application):
+    spec = AppSpec("watcher", "1", register=lambda reg: reg.register("step", "wait", WaitForCancel))
+
+    def __init__(self):
+        self.runs = asyncio.Queue()
+        wait = [{"backend": "wait"}]
+        super().__init__(
+            presets=["operations"],
+            scheduler=True,
+            jobs={
+                "watch": {"backend": "background", "steps": wait, "interval": 0.01},
+                "daily": {"backend": "cron", "cron": "0 0 1 1 *", "cron_steps": wait, "cancellable": True},
+            },
+        )
+
+
+async def test_cancel_only_stops_one_scheduled_execution():
+    async with SchedulerApp() as app:
+        first = await asyncio.wait_for(app.runs.get(), 1)
+        cancelled = await app.call(
+            "manage_jobs",
+            action="cancel",
+            name="watch",
+            execution_id=first["execution_id"],
+            expected_worker_id=app.worker_id,
+        )
+        assert cancelled.success
+        second = await asyncio.wait_for(app.runs.get(), 1)
+        assert first["state"] == "cancelled"
+        assert second["job"] == "watch"
+        assert second["request_id"] != first["request_id"]
+        daily = app.job_manager.jobs["daily"]
+        run = asyncio.create_task(app.job_manager.scheduled(daily, "scheduled"))
+        record = await asyncio.wait_for(app.runs.get(), 1)
+        assert (
+            await app.call(
+                "manage_jobs",
+                action="cancel",
+                name="daily",
+                execution_id=record["execution_id"],
+                expected_worker_id=app.worker_id,
+            )
+        ).success
+        result = await asyncio.wait_for(run, 1)
+        assert result.metadata["execution_id"] == record["execution_id"]
+        assert result.metadata["error"]["code"] == "cancelled"
+        assert record["state"] == "cancelled"
+    assert not app.job_manager.handles
+
+
+async def test_restarted_loop_does_not_inherit_management_request():
+    async with SchedulerApp() as app:
+        original = await asyncio.wait_for(app.runs.get(), 1)
+        target = {"name": "watch", "expected_worker_id": app.worker_id}
+        # Cancel and restart in the same event-loop turn. The old supervisor must exit.
+        cancel, restart = await asyncio.wait_for(
+            asyncio.gather(
+                app.call("manage_jobs", action="cancel", execution_id=original["execution_id"], **target),
+                app.call("manage_jobs", action="restart", request_key="r1", **target),
+            ),
+            1,
+        )
+        assert cancel.success
+        assert restart.success
+        first = await asyncio.wait_for(app.runs.get(), 1)
+        assert first["request_id"] != restart.metadata["request_id"]
+        assert "parent_execution_id" not in first
+
+
+async def test_sdk_discovery_and_history_are_snapshots():
+    async with TestApp(presets=["operations"]) as app:
+        help_result = await app.call("help", name="query")
+        help_result.answer[0]["parameters"]["properties"]["action"]["type"] = "integer"
+        assert (await app.call("query", action="read")).success
+
+        async def inspect(action):
+            return (await app.call("manage_jobs", action=action, name="query")).answer
+
+        (await inspect("get"))["last_execution"]["state"] = "edited"
+        (await inspect("history"))["items"][0]["task_ids"].append("new")
+        latest = (await inspect("history"))["items"][0]
+        assert latest["state"] == "succeeded"
+        assert latest["task_ids"] == []
+
+
+@pytest.mark.parametrize("name", ["query", "feed"])
+async def test_http_cancel_reports_failure_to_waiting_client(name, monkeypatch):
+    monkeypatch.delenv("FLOWLLM_TOKEN", raising=False)
+    async with (
+        TestApp(presets=["operations"]) as app,
+        AsyncClient(transport=ASGITransport(app=HttpService(app).api), base_url="http://local") as client,
+    ):
+        app.job_manager.jobs["query"].config.cancellable = True
+        request = asyncio.create_task(client.post("/" + name, json={"action": "wait"}))
+        await asyncio.wait_for(app.entered.wait(), 1)
+        eid = next(iter(app.job_manager.handles))
+        result = await app.call(
+            "manage_jobs", action="cancel", name=name, execution_id=eid, expected_worker_id=app.worker_id
+        )
+        assert result.success
+        response = await asyncio.wait_for(request, 1)
+        if name == "query":
+            assert response.is_error
+            assert response.json()["metadata"]["error"]["code"] == "cancelled"
+            assert response.json()["metadata"]["execution_id"] == eid
+        else:
+            assert '"event":"error"' in response.text
+            assert '"code":"cancelled"' in response.text
+            assert response.text.endswith("data: [DONE]\n\n")
+        assert not app.job_manager.handles

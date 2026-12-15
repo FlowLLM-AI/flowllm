@@ -11,5 +11,9 @@ class BackgroundJob(BaseJob):
                 await asyncio.sleep(0.2)
                 continue
             result = await self.app.job_manager.scheduled(self, "call")
-            delay = 1 if result.success else min(60, delay * 2)
-            await asyncio.sleep(self.config.interval if result.success else delay)
+            if result.success or result.metadata.get("cancelled"):
+                delay = 1
+                await asyncio.sleep(self.config.interval)
+            else:
+                delay = min(60, delay * 2)
+                await asyncio.sleep(delay)

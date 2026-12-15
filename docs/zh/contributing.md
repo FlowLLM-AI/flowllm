@@ -55,7 +55,9 @@ python -m pytest tests -q --cov
 
 ### 预览 GitHub Pages
 
-[网站](../../website/)从两份 README 和 `docs/en/`、`docs/zh/` 生成中英文首页、README 阅读页和文档。直接修改 Markdown 源文件即可。准备好 Node.js 22 和 Python，在仓库根目录运行以下命令。
+直接修改仓库根目录的 `README.md` 和 `README_ZH.md`。[网站](../../website/)用它们生成 README 阅读页和首页简介。FlowDemo 页面来自 `flowdemo/` 下的两份 README，指南来自 `docs/en/` 和 `docs/zh/`。
+
+根目录 README 中的文档链接指向 GitHub Pages。构建时会转成相对路径，方便本地预览。准备好 Node.js 22 和 Python，在仓库根目录运行以下命令。
 
 ```sh
 npm ci --prefix website --ignore-scripts
@@ -70,13 +72,16 @@ python -m http.server 4178 --bind 127.0.0.1 --directory website/dist
 
 ### 克隆量徽章
 
-[徽章](../figure/clones.svg)显示上次刷新时近 14 天的克隆总次数。登录 GitHub CLI 后运行 `python .github/scripts/update_clone_badge.py` 可手动刷新。为 Actions 配置仅有仓库管理信息读取权限的 `FLOWLLM_TRAFFIC_TOKEN` 后，[每日刷新流程](../../.github/workflows/clone-badge.yml)只在数字变化时提交 SVG。
+[徽章](../figure/clones.svg)显示上次刷新时近 14 天的克隆总次数。登录 GitHub CLI 后运行 `python .github/scripts/update_clone_badge.py` 可手动刷新。为 Actions 配置仅有仓库管理信息读取权限的 `FLOWLLM_TRAFFIC_TOKEN` 后，[每日刷新流程](../../.github/workflows/clone-badge.yml)只在徽章内容变化时提交 SVG。
 
 ## 构建与发布
+
+从空的 `dist/` 目录开始构建。[发布包检查脚本](../../.github/scripts/check_distributions.py)要求恰好有一个 FlowLLM wheel 和一个源码包，两者的版本号都要与源码完全一致。传入 `--tag TAG` 可同时检查发布标签，标签可以带 `v` 前缀。
 
 ```sh
 python -m build
 python -m twine check --strict dist/*
+python .github/scripts/check_distributions.py
 ```
 
 框架版本采用 `主版本.次版本.修订号` 三段式，只改 [flowllm/_version.py](../../flowllm/_version.py)。打包和运行时都从这里读取。文档中需要展示当前版本时，请引用 `flowllm.__version__` 或运行 `flowllm start job=version`。
