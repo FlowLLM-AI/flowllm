@@ -5,12 +5,12 @@
   <defs>
     <style>
       :root {
-        --bg:#f8fafc; --card:#fff; --edge:#dbe2eb; --track:#a6b5c8;
+        --edge:#d1dbe8; --track:#94a6bf;
         --ink:#1e2c41; --code:#394b64; --muted:#526681; --blue:#4275da; --teal:#087d71;
       }
       @media (prefers-color-scheme:dark) {
         :root {
-          --bg:#101722; --card:#172130; --edge:#344155; --track:#63758d;
+          --edge:#405067; --track:#7386a0;
           --ink:#eef3fb; --code:#d0daeb; --muted:#a9bdd4; --blue:#85b4ff; --teal:#62d7c1;
         }
       }
@@ -20,10 +20,9 @@
       .mono { font:500 18px ui-monospace,"SFMono-Regular",Menlo,Consolas,"Liberation Mono",monospace; fill:var(--code) }
       .label { font-size:19px; font-weight:600 }
       .small { font-size:16px }
-      .paper { fill:var(--card); stroke:var(--edge); stroke-width:1.5 }
-      .icon,.wire,.rule { fill:none; stroke-linecap:round; stroke-linejoin:round }
+      .icon,.wire,.rule,.paper { fill:none; stroke-linecap:round; stroke-linejoin:round }
       .icon { stroke:var(--muted); stroke-width:1.75 }
-      .rule { stroke:var(--edge); stroke-width:1.5 }
+      .rule,.paper { stroke:var(--edge); stroke-width:1.5 }
       .wire { stroke:var(--track); stroke-width:1.8 }
       .dash { stroke-dasharray:5 7 }
       .check { stroke:var(--teal); stroke-width:2.3 }
@@ -80,14 +79,12 @@
     <path id="out2" pathLength="100" d="M786 203C818 203 801 243 822 243"/>
     <path id="out3" pathLength="100" d="M786 283C818 283 801 243 822 243"/>
     <path id="out4" pathLength="100" d="M786 363C818 363 801 243 822 243"/>
-    <path id="result" pathLength="100" d="M899 394V416Q899 440 875 440H127Q103 440 103 416V337"/>
+    <path id="result" pathLength="100" d="M899 394V416Q899 440 875 440H678M322 440H127Q103 440 103 416V337"/>
   </defs>
 
-  <rect x="1" y="1" width="998" height="490" rx="22" fill="var(--bg)" stroke="var(--edge)" stroke-width="1.5"/>
-  <!-- The generated guide is independent of the four request paths. -->
-  <path class="wire dash" d="M899 92V70Q899 48 877 48H185" marker-end="url(#arrow)"/>
+  <!-- Leave gaps for the labels so the page background shows through. -->
+  <path class="wire dash" d="M899 92V70Q899 48 877 48H663M337 48H185" marker-end="url(#arrow)"/>
   <path class="wire dash" d="M103 69V162" marker-end="url(#arrow)"/>
-  <rect x="337" y="26" width="326" height="44" fill="var(--bg)"/>
   <text x="500" y="55" class="mono build">flowdemo build skill</text>
   <g class="skill">
     <rect x="31" y="27" width="144" height="42" rx="10" class="paper"/>
