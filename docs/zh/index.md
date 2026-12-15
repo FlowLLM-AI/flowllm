@@ -2,8 +2,6 @@
 
 [English](../en/index.md)
 
-用 Python 定义一个工具，让人和 Agent 通过 CLI、MCP、HTTP 或 Python SDK 调用。FlowLLM 还能根据应用配置生成 `SKILL.md`，告诉 Agent 有哪些工具、参数怎么填。
-
 ## 从你的任务开始
 
 | 我想… | 从这里开始 | 完成后可以… |
@@ -15,7 +13,7 @@
 
 ## 开发应用
 
-先看[核心概念与架构](architecture.md)，了解一次请求怎样从入口走到 Python 代码。
+[核心概念与架构](architecture.md) · 从客户端追踪一次请求到 Python 代码。
 
 | 指南 | 适用场景 |
 | --- | --- |

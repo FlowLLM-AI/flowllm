@@ -2,7 +2,7 @@
 
 [English](../../en/operations/01-deployment.md)
 
-在一台 Linux 或 macOS 主机上，一个受管工作区对应一个 Daemon。它分别管理提供服务的 Worker 和执行独立任务的进程。
+每个工作区由一个 Daemon 管理服务 Worker 和各个任务进程。
 
 ![Daemon 通过 ServiceManager 更换 Worker。TaskManager 管理的任务继续运行，任务 ID 和进程 PID 保持不变。](../../figure/runtime.svg)
 
@@ -12,7 +12,7 @@
 flowllm start workspace_dir=.flowllm service.host=127.0.0.1 service.port=8080
 ```
 
-默认监听本机。一个 Worker 在同一端口提供普通 HTTP、SSE 和 MCP。进程内嵌入不需要这个启动命令。
+HTTP、SSE 和 MCP 共用一个端口，默认只监听本机。
 
 | 位置 | 保存内容 |
 | --- | --- |
@@ -25,7 +25,7 @@ flowllm start workspace_dir=.flowllm service.host=127.0.0.1 service.port=8080
 
 ## 2. 开启需要的管理工具
 
-管理 Job 默认不公开。先通过环境或密钥管理工具为服务端和管理终端设置相同的私密 `FLOWLLM_TOKEN`，不要把真实值写进配置或提交到仓库。本地试用时，可用 `openssl rand -hex 32` 生成临时令牌，在两个终端将 `FLOWLLM_TOKEN` 设为这个值。以下命令增加三个远程管理工具。
+管理工具默认不公开。为服务端和管理终端设置相同的 `FLOWLLM_TOKEN`。本地试用可用 `openssl rand -hex 32` 生成临时值。令牌不要写入配置文件或提交到 Git。
 
 ```sh
 flowllm start 'presets=["operations"]' \
@@ -34,7 +34,7 @@ flowllm start 'presets=["operations"]' \
   jobs.manage_jobs.enable_serve=true
 ```
 
-在管理终端检查配置。
+**管理终端**
 
 ```sh
 flowllm health_check
@@ -47,7 +47,7 @@ flowllm manage_jobs action=list
 
 ## 3. 给只读用户分配权限
 
-以下为另一套配置，保存为 `reader.yaml`。在服务进程中设置 `READER_TOKEN`，如保留管理员令牌，两者值须不同。停止前一个示例后运行 `flowllm start config=reader.yaml`。
+将只读配置保存为 `reader.yaml`。在服务进程中设置 `READER_TOKEN`，如保留管理员令牌，两者值须不同。停止前一个示例后运行 `flowllm start config=reader.yaml`。
 
 ```yaml
 presets: [operations]
@@ -92,7 +92,7 @@ flowllm manage_service action=status
 
 ## 5. HTTP 不可用时
 
-从启动目录使用本地管理通道。以下是三个独立操作，按需选择。
+在服务启动目录执行。
 
 | 目的 | 命令 |
 | --- | --- |

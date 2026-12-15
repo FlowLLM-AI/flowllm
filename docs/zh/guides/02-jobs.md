@@ -2,8 +2,6 @@
 
 [English](../../en/guides/02-jobs.md)
 
-先问两个问题。谁触发执行？调用方是否需要边执行边收到结果？
-
 ![base 一次返回完整结果，stream 分次返回。示例中的 background 每次成功后等待 30 秒，cron 每天 09:00 执行。](../../figure/jobs.svg)
 
 | 后端 | 触发方式 | 常见用途 | 配置 |
@@ -15,16 +13,14 @@
 
 ## 请求与流式输出
 
-下面是可独立运行的 Python 示例。同一个 Step 在普通 Job 中返回完整文本，在流式 Job 中逐词发送。
+`Say` 在 `base` 中返回完整文本，在 `stream` 中逐词发送。
 
 ```python
 import asyncio
 from flowllm import Application, AppSpec, BaseStep, Request
 
-
 class Message(Request):
     text: str
-
 
 class Say(BaseStep):
     input_model = Message
@@ -37,14 +33,11 @@ class Say(BaseStep):
             for word in ctx.request.text.split():
                 await ctx.emit(word)
 
-
 def register(registry):
     registry.register("step", "say", Say)
 
-
 class Chat(Application):
     spec = AppSpec("chat", Application.spec.version, register=register)
-
 
 async def main():
     steps = [{"backend": "say"}]
@@ -54,7 +47,6 @@ async def main():
         async for part in app.stream("words", text="Hello Flow"):
             print(part.event, part.data)
 
-
 asyncio.run(main())
 ```
 
@@ -62,7 +54,7 @@ asyncio.run(main())
 
 ## 自动执行
 
-把以下内容保存为 `schedule.yaml`。示例用无参数的内置 Step 验证调度，实际应用可替换为自己的 Step。
+保存为 `schedule.yaml`。
 
 ```yaml
 timezone: Asia/Shanghai
@@ -88,7 +80,7 @@ jobs:
 
 ## 管理正在运行的 Job
 
-若上一示例仍在运行，先执行 `flowllm daemon stop`。按[部署指南](../operations/01-deployment.md)在两个终端配置相同的管理员令牌，重新启动示例时选用运维预设并开放 `manage_jobs`。
+用 `flowllm daemon stop` 停止原服务，在两个终端配置相同的[管理员令牌](../operations/01-deployment.md)。
 
 ```sh
 flowllm start config=schedule.yaml 'presets=["operations"]' jobs.manage_jobs.enable_serve=true

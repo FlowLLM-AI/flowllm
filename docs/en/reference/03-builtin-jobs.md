@@ -2,7 +2,7 @@
 
 [中文](../../zh/reference/03-builtin-jobs.md)
 
-FlowLLM provides ten built-in jobs with the base backend. The table groups them by [preset](02-configuration.md). Follow a step link to see its implementation. Run `flowllm help` to list **tools available to the current caller over HTTP**. Use `flowllm help name=manage_jobs` to inspect a published tool’s parameters.
+The 10 built-in jobs use the `base` backend. [Presets](02-configuration.md) determine which jobs load. `flowllm help` lists the HTTP tools visible to the caller. `flowllm help name=manage_jobs` shows the parameters of a published tool.
 
 | Job | Step | Source | Remote by default | Purpose |
 | --- | --- | --- | --- | --- |
@@ -31,7 +31,7 @@ FlowLLM provides ten built-in jobs with the base backend. The table groups them 
 
 ## Management conventions
 
-The following five jobs provide 32 actions. Follow [Deployment](../operations/01-deployment.md) to enable the jobs and credentials you need. Every call requires `action`. Optional fields without a listed default use `null`.
+[Enable the relevant jobs and credentials](../operations/01-deployment.md). Each of the 32 actions requires `action`. Optional fields default to `null` unless specified.
 
 - For actions that accept `cursor`, page through results with `limit` (1–1000) and a string `cursor`. Read `answer.items` and pass `next_cursor` to the next request until it becomes `null`.
 - Get `expected_worker_id` from a fresh `health_check` call. If the worker changed, check the state before retrying.
@@ -39,7 +39,7 @@ The following five jobs provide 32 actions. Follow [Deployment](../operations/01
 
 ## manage_jobs
 
-Inspect job definitions, execution history, and statistics on the current worker. Try `flowllm manage_jobs action=history name=version limit=5`.
+`flowllm manage_jobs action=history name=version limit=5` returns the five most recent `version` executions on the current worker.
 
 | `action` | Other required fields | Optional fields and defaults | Result or behavior |
 | --- | --- | --- | --- |

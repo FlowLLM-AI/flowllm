@@ -2,13 +2,13 @@
 
 [中文](../../zh/guides/03-tasks.md)
 
-Register a task when a long computation needs to survive a worker restart. The worker accepts the request, the daemon manages the queue, and each task runs in its own Python process.
+The daemon runs each task in a separate process so it can continue across worker restarts.
 
 ## 1. Run the counter example
 
-The [Counter](../../../tests/integration/sample_app.py) reports progress every 0.1 seconds. Run the commands from the repository root in an environment with FlowLLM installed and port 8080 free. Set the same private `FLOWLLM_TOKEN` in both terminals as described in [Deployment](../operations/01-deployment.md). This example enables only task management among the management tools.
+[Counter](../../../tests/integration/sample_app.py) reports progress every 0.1 seconds. Start in the repository root with port 8080 free. Set the same [`FLOWLLM_TOKEN`](../operations/01-deployment.md) in both terminals.
 
-Start the sample application in terminal A. The `sample_app` module lives in the repository’s integration tests.
+**Terminal A** · Start the sample service
 
 ```sh
 PYTHONPATH=tests/integration python -c 'from sample_app import Sample
@@ -16,7 +16,7 @@ from flowllm import run_cli
 run_cli(Sample)' start jobs.manage_task.enable_serve=true
 ```
 
-Use the remote CLI in terminal B. Here `flowllm` acts as an HTTP client.
+**Terminal B** · Submit a task
 
 ```sh
 flowllm manage_task action=types
@@ -32,21 +32,19 @@ flowllm manage_task action=get task_id="$TASK_ID"
 flowllm manage_task action=logs task_id="$TASK_ID"
 ```
 
-Successful submission means the daemon accepted the work. Use a new `request_key` to start another counter. Repeating `count-1` with the same arguments returns the original task. Check `progress.step` while `state=running` and read `result.done` after `state=succeeded`. Progress and logs are stored separately. Use `logs` to read process output.
+Submission confirms acceptance. Check `progress.step` while running and `result.done` after success. Use a new `request_key` for each new task.
 
 ## 2. Write a task
 
-Define the task in an importable application module and pass the registration function to `AppSpec`. This short loop demonstrates progress reporting and cooperative cancellation.
+Define `Counter` in an importable module and pass `register` to `AppSpec`.
 
 ```python
 import asyncio
 from flowllm import BaseTask, Request
 from pydantic import Field
 
-
 class Count(Request):
     steps: int = Field(default=30, ge=1, le=1000)
-
 
 class Counter(BaseTask):
     input_model = Count
@@ -59,7 +57,6 @@ class Counter(BaseTask):
             ctx.report(step=step)
             await asyncio.sleep(0.1)
         return {"done": True}
-
 
 def register(registry):
     registry.register("task", "counter", Counter)
@@ -75,10 +72,8 @@ To check business rules before submission, use the framework’s `daemon_client`
 from flowllm import BaseStep, Ref, Request
 from flowllm.components import DaemonClient
 
-
 class Submit(Request):
     request_key: str
-
 
 class SubmitCounter(BaseStep):
     input_model = Submit

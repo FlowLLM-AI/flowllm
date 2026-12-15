@@ -2,7 +2,7 @@
 
 [English](../../en/operations/02-observability.md)
 
-先确定请求发到了哪个 Worker，再查对应执行。以下例子用 `flowllm` 连接框架服务。管理命令需要[开放相应 Job 并配置权限](01-deployment.md)。
+诊断命令需要[开启管理工具并配置凭证](01-deployment.md)。
 
 ## 先做三项检查
 
@@ -12,7 +12,7 @@ flowllm help
 flowllm daemon status
 ```
 
-第一条检查远程就绪状态，第二条列出当前 HTTP 调用者能看到的工具，第三条检查本地工作区。使用 `FLOWLLM_URL` 连接远程主机时，要到服务所在主机执行第三条。
+`health_check` 和 `help` 通过 HTTP 调用。`daemon status` 读取本地工作区，需在服务所在主机执行。
 
 | 症状 | 先看什么 | 下一步 |
 | --- | --- | --- |
@@ -60,16 +60,13 @@ flowllm machine_status 'sections=["cpu","memory","gpu","disk","network"]'
 import asyncio
 from flowllm import Application
 
-
 async def report(event):
     print(event.type, event.origin["execution_id"])
-
 
 async def main():
     async with Application() as app:
         app.events.subscribe("job.succeeded", report)
         await app.call("version")
-
 
 asyncio.run(main())
 ```

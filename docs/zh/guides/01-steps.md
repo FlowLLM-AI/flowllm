@@ -2,16 +2,15 @@
 
 [English](../../en/guides/01-steps.md)
 
-简单的问候只需要[一个 Step](../getting-started/02-first-tool.md)。当多个工具要复用同一个客户端或一段业务逻辑时，可以把它提取成组件。
+多个 [Step](../getting-started/02-first-tool.md) 可以通过组件共用业务逻辑或客户端。
 
 ## 1. 把问候逻辑交给组件
 
-以下是 [FlowApp](../../flowapp/flowapp/__init__.py) 的扩展示例。保留原有的应用入口，用下面的代码替换 `DemoStep` 和 `register`。这里同时示范用 Python 的 `input_model` 声明参数，给 `name` 设置默认值。
+替换 [FlowApp](../../flowapp/flowapp/__init__.py) 中的 `DemoStep` 和 `register`，改由 `DemoRequest` 定义输入参数和默认值。
 
 ```python
 from flowllm import BaseComponent, BaseStep, Ref, Request
 from pydantic import Field
-
 
 class Greeter(BaseComponent):
     component_type = "greeter"
@@ -19,10 +18,8 @@ class Greeter(BaseComponent):
     def greet(self, name: str) -> str:
         return f"Hello, {name}!"
 
-
 class DemoRequest(Request):
     name: str = Field(default="flowllm", min_length=1)
-
 
 class DemoStep(BaseStep):
     input_model = DemoRequest
@@ -31,7 +28,6 @@ class DemoStep(BaseStep):
     async def execute(self):
         ctx = self.context
         ctx.response.answer = self.greeter.greet(ctx.request.name)
-
 
 def register(registry):
     registry.register("greeter", "local", Greeter)
@@ -56,18 +52,17 @@ jobs:
 
 ## 2. 在多个 Step 之间传递数据
 
-新增一个 `welcome` Job，先整理姓名，再生成问候语。问候 Ada 和 Lin 的两次调用共用一个 `Greeter`，各自保存自己的 `person` 值。
+`welcome` 先整理姓名，再交给共用的 `Greeter` 生成问候语。
 
 ![Normalize 分别把 ada 和 lin 转成 Ada 和 Lin。每次调用的 Welcome 都从自己的上下文读取名字，交给共享的 Greeter 生成问候语。](../../figure/steps.svg)
 
-将下面两个 Step 与 `Greeter` 放在同一模块。
+将 `Normalize` 和 `Welcome` 放在 `Greeter` 所在模块。
 
 ```python
 class Normalize(BaseStep):
     async def execute(self):
         ctx = self.context
         ctx.values["person"] = ctx.arguments["name"].strip().title()
-
 
 class Welcome(BaseStep):
     greeter = Ref(Greeter)
@@ -77,14 +72,14 @@ class Welcome(BaseStep):
         ctx.response.answer = self.greeter.greet(ctx.values["person"])
 ```
 
-在上面的 `register(registry)` 函数末尾追加两行。
+在 `register(registry)` 末尾追加注册代码。
 
 ```python
 registry.register("step", "normalize", Normalize)
 registry.register("step", "welcome", Welcome)
 ```
 
-多 Step Job 在配置中统一描述输入。把下面的 `welcome` 合并到已有 `jobs` 下，保留 `greeter` 组件。
+多 Step Job 在配置中统一描述输入。把 `welcome` 合并到已有 `jobs` 下，保留 `greeter` 组件。
 
 ```yaml
 jobs:
@@ -113,7 +108,7 @@ jobs:
 
 ## 3. 组件之间的依赖
 
-组件在构造函数中用 `bind()` 声明依赖，等启动时再使用。例如下面的组件可以从 `settings` 接收其他非依赖配置。
+在构造函数里用 `bind()` 声明依赖，等依赖组件启动后再使用。
 
 ```python
 class Reporter(BaseComponent):

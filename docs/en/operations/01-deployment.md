@@ -2,7 +2,7 @@
 
 [中文](../../zh/operations/01-deployment.md)
 
-On Linux and macOS, each managed workspace has one daemon. It supervises the service worker and independent task processes separately.
+Each workspace has one daemon supervising the service worker and task processes.
 
 ![ServiceManager replaces the worker while TaskManager keeps the running task under the same task ID and PID.](../../figure/runtime.svg)
 
@@ -12,7 +12,7 @@ On Linux and macOS, each managed workspace has one daemon. It supervises the ser
 flowllm start workspace_dir=.flowllm service.host=127.0.0.1 service.port=8080
 ```
 
-The service listens locally by default. One worker serves HTTP, SSE, and MCP on the same port. Embedded applications can skip this command.
+HTTP, SSE, and MCP share the same port. The default listener is local.
 
 | Location | Contents |
 | --- | --- |
@@ -25,7 +25,7 @@ Give each instance its own private workspace and port. Relative paths resolve fr
 
 ## 2. Enable the management tools you need
 
-Management jobs are private by default. Set the same secret `FLOWLLM_TOKEN` for the service and administrator terminal through the environment or a secret manager. Keep credentials out of configuration files and Git. The command below adds three remote management tools. To try this locally, generate a temporary token with `openssl rand -hex 32` and set `FLOWLLM_TOKEN` to the same value in both terminals.
+Management jobs are private by default. Set the same `FLOWLLM_TOKEN` in the service and administrator terminals. Generate a temporary value with `openssl rand -hex 32`. Keep tokens out of configuration files and Git.
 
 ```sh
 flowllm start 'presets=["operations"]' \
@@ -34,7 +34,7 @@ flowllm start 'presets=["operations"]' \
   jobs.manage_jobs.enable_serve=true
 ```
 
-Check the configuration from the administrator terminal.
+**Administrator terminal**
 
 ```sh
 flowllm health_check
@@ -47,7 +47,7 @@ Configure authentication and protected transport for access from other hosts. Wi
 
 ## 3. Grant read-only access
 
-Save this alternative configuration as `reader.yaml`. Set `READER_TOKEN` for the service process. If you keep an administrator token, use distinct values. Stop the previous example and run `flowllm start config=reader.yaml`.
+Save the read-only role in `reader.yaml`. Set `READER_TOKEN` for the service process. If you keep an administrator token, use distinct values. Stop the previous example and run `flowllm start config=reader.yaml`.
 
 ```yaml
 presets: [operations]
@@ -92,7 +92,7 @@ HTTP connections may drop briefly. Run `flowllm health_check` again when the ser
 
 ## 5. Recover when HTTP is unavailable
 
-Use the local management channel from the launch directory. Choose the operation you need.
+Run from the service’s launch directory.
 
 | Goal | Command |
 | --- | --- |

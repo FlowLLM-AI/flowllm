@@ -2,16 +2,15 @@
 
 [中文](../../zh/guides/01-steps.md)
 
-A simple greeting takes [one step](../getting-started/02-first-tool.md). If multiple tools share a client or some business logic, move it into a component.
+Use a component to share logic or clients across [steps](../getting-started/02-first-tool.md).
 
 ## 1. Share the greeting logic
 
-Extend [FlowApp](../../flowapp/flowapp/__init__.py) by replacing `DemoStep` and `register` with the following code. Keep the existing application entry point. This version uses Python’s `input_model` to declare the parameters and set a default for `name`.
+In [FlowApp](../../flowapp/flowapp/__init__.py), replace `DemoStep` and `register`. `DemoRequest` now defines the inputs and defaults.
 
 ```python
 from flowllm import BaseComponent, BaseStep, Ref, Request
 from pydantic import Field
-
 
 class Greeter(BaseComponent):
     component_type = "greeter"
@@ -19,10 +18,8 @@ class Greeter(BaseComponent):
     def greet(self, name: str) -> str:
         return f"Hello, {name}!"
 
-
 class DemoRequest(Request):
     name: str = Field(default="flowllm", min_length=1)
-
 
 class DemoStep(BaseStep):
     input_model = DemoRequest
@@ -31,7 +28,6 @@ class DemoStep(BaseStep):
     async def execute(self):
         ctx = self.context
         ctx.response.answer = self.greeter.greet(ctx.request.name)
-
 
 def register(registry):
     registry.register("greeter", "local", Greeter)
@@ -56,7 +52,7 @@ jobs:
 
 ## 2. Pass data between steps
 
-Add a `welcome` job that normalizes a name before greeting the person. Calls for Ada and Lin share a `Greeter`, but each keeps its own `person` value.
+`welcome` normalizes each name before passing it to the shared `Greeter`.
 
 ![Normalize turns ada into Ada and lin into Lin in separate contexts. Each Welcome step reads its own value and calls the shared Greeter.](../../figure/steps.svg)
 
@@ -68,7 +64,6 @@ class Normalize(BaseStep):
         ctx = self.context
         ctx.values["person"] = ctx.arguments["name"].strip().title()
 
-
 class Welcome(BaseStep):
     greeter = Ref(Greeter)
 
@@ -77,7 +72,7 @@ class Welcome(BaseStep):
         ctx.response.answer = self.greeter.greet(ctx.values["person"])
 ```
 
-Append these lines to `register(registry)` above.
+Append to `register(registry)`.
 
 ```python
 registry.register("step", "normalize", Normalize)
@@ -113,7 +108,7 @@ Import `FlowError` from `flowllm` and raise `FlowError("invalid_request", "name"
 
 ## 3. Declare dependencies between components
 
-Declare dependencies with `bind()` in the constructor and use them at startup. The component below takes other configuration options through `settings`.
+Declare component dependencies with `bind()` in the constructor. Access them after dependency startup.
 
 ```python
 class Reporter(BaseComponent):

@@ -2,16 +2,16 @@
 
 [English](../en/contributing.md)
 
-修改前先复现目标场景。改动工具参数时，同时检查请求模型、`help`、MCP 工具发现、生成的 Skill 和文档示例。
+修改工具参数时，同步检查请求模型、`help`、MCP 工具列表、生成的 Skill 和示例。
 
 ## 准备环境
 
-在 Linux 或 macOS、Python 3.11+ 的环境中，从仓库根目录执行。
+在 Linux 或 macOS 上使用 Python 3.11+，从仓库根目录执行。
 
 ```sh
 pip install -e '.[dev]' -e ./docs/flowapp
 pip check
-flowapp start job=demo name=Flow
+
 ```
 
 ## 源码地图
@@ -44,19 +44,19 @@ python -m pyright
 python -m pytest tests -q --cov
 ```
 
-提交检查可能整理导入、格式和空白字符。检查差异后再暂存。`pre-commit run --all-files` 只检查 Git 追踪的文件，新文件可用 `pre-commit run --files 文件路径`。
+检查钩子修改的内容。未跟踪的文件用 `pre-commit run --files 文件路径` 检查。
 
 使用隔离工作区和测试凭证。改服务或任务生命周期时，运行[真实重启测试](../../tests/integration/test_restart.py)，确认 Worker 已替换，Task 的 PID 保持且进度继续增长。
 
 ## 文档与示例
 
-教程从一条能执行的命令或一段能运行的代码开始，说明预期结果。参数定义集中在[参考文档](reference/01-api.md)，其他页面链接过去。更新导航时检查 README、[中文首页](index.md)和各页的相对路径。
+示例应能直接运行，参数定义放在[参考文档](reference/01-api.md)。移动页面时同步更新中英文 README 和[文档首页](index.md)。
 
 用 `flowapp build skill` 检查 `skills/flowapp/SKILL.md`，再用 `flowapp build skill language=zh` 检查同一份文件的中文版本。调整格式时修改[共用模板](../../flowllm/builtin/skill/SKILL.md.tmpl)，修改业务提示时编辑[应用配置](../flowapp/flowapp/default.yaml)。框架仓库不提交生成的 Skill。
 
 ### 克隆量徽章
 
-[克隆量徽章](../figure/clones.svg)统计上次刷新时近 14 天的克隆总次数，未刷新时保留上次的值。在 GitHub CLI 已登录的环境运行 `python .github/scripts/update_clone_badge.py` 可手动刷新。在 Actions 中配置仅有本仓库管理信息读取权限的 `FLOWLLM_TRAFFIC_TOKEN` 后，[更新流程](../../.github/workflows/clone-badge.yml)每天刷新一次，只有图像变化时才把该 SVG 提交到 `main`。
+[徽章](../figure/clones.svg)显示上次刷新时近 14 天的克隆总次数。登录 GitHub CLI 后运行 `python .github/scripts/update_clone_badge.py` 可手动刷新。为 Actions 配置仅有仓库管理信息读取权限的 `FLOWLLM_TRAFFIC_TOKEN` 后，[每日刷新流程](../../.github/workflows/clone-badge.yml)只在数字变化时提交 SVG。
 
 ## 构建与发布
 
@@ -69,6 +69,6 @@ python -m twine check --strict dist/*
 
 [测试工作流](../../.github/workflows/unittest.yml)覆盖 Python 3.11、3.12 和 3.13。用 `--cov` 跑完整测试，检查 [pyproject.toml](../../pyproject.toml) 中设置的 70% 覆盖率门槛。发布前在干净环境安装构建出的 wheel，在仓库外验证 CLI、预设、Skill 资源和四种调用入口。
 
-发布前确认标签与 `flowllm.__version__` 一致，并查看目标提交的[发布工作流](../../.github/workflows/python-publish.yml)。发布 GitHub Release 可能触发 PyPI 上传，预发布版也要先检查。
+发布前核对标签与 `flowllm.__version__`，并检查[发布工作流](../../.github/workflows/python-publish.yml)。GitHub 预发布也可能触发 PyPI 上传。
 
 [文档首页](index.md) · [项目首页](../../README_ZH.md)

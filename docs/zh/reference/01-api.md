@@ -2,7 +2,7 @@
 
 [English](../../en/reference/01-api.md)
 
-以[问候工具](../getting-started/02-first-tool.md)为例。CLI、HTTP 和 MCP 访问同一个正在运行的 `flowapp start` 服务。进程内 SDK 直接调用 Python 实例。
+远程调用前用 `flowapp start` 启动 [FlowApp](../getting-started/02-first-tool.md)。SDK 在进程内直接调用。
 
 | 调用类型 | 远程 CLI | HTTP | MCP | 进程内 SDK |
 | --- | --- | --- | --- | --- |
@@ -11,7 +11,7 @@
 | `background`、`cron` | 不接受直接调用 | 不接受直接调用 | 不发布 | 开启调度器后自动触发 |
 | `manage_service` | 管理员 | 管理员 | 不发布 | 常规嵌入不提供 |
 
-服务模式下由 Worker 自动运行后台和定时 Job。远程工具必须已发布，且调用者有权限。完整规则见[配置参考](02-configuration.md)。
+远程调用受[发布配置与身份权限](02-configuration.md)限制。
 
 ## CLI
 
@@ -56,7 +56,7 @@ curl --json '{"name":"Flow"}' http://127.0.0.1:8080/demo
 
 ### SSE
 
-对已发布的 `stream` Job 发起 POST，客户端使用 `text/event-stream` 读取。以下是[逐词输出](../guides/02-jobs.md)的示意。
+对已发布的 `stream` Job 发起 POST，响应类型为 `text/event-stream`。[逐词输出示例](../guides/02-jobs.md)
 
 ```text
 data: {"event":"data","data":"Hello"}
@@ -70,19 +70,17 @@ data: [DONE]
 
 ## MCP
 
-默认路径 `/mcp`，传输方式为 Streamable HTTP。示例只发布 `demo`。以下代码在本机默认配置下运行。
+FlowApp 通过 `/mcp` 提供 Streamable HTTP 服务，默认只发布 `demo`。
 
 ```python
 import asyncio
 from fastmcp import Client
-
 
 async def main():
     async with Client("http://127.0.0.1:8080/mcp") as client:
         print([tool.name for tool in await client.list_tools()])
         result = await client.call_tool("demo", {"name": "Flow"})
         print(result.structured_content["answer"])
-
 
 asyncio.run(main())
 ```
@@ -95,12 +93,10 @@ asyncio.run(main())
 import asyncio
 from flowapp import FlowApp
 
-
 async def main():
     async with FlowApp() as app:
         result = await app.call("demo", name="Flow")
         print(result.answer if result.success else result.metadata["error"])
-
 
 asyncio.run(main())
 ```

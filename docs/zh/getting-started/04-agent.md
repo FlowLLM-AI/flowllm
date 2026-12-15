@@ -2,24 +2,22 @@
 
 [English](../../en/getting-started/04-agent.md)
 
-让 Agent 回答「请用 FlowApp 问候 Flow」。需要给它一份工具说明和一个可用的调用入口。先[安装示例](01-quickstart.md)，下面使用默认配置。
-
 ## 1. 准备工具和说明
 
-生成 Skill 并启动 FlowApp。要使用默认英文版，去掉第一条命令的 `language=zh`。若 FlowApp 已按默认配置运行，跳过第二条命令。
+[安装 FlowApp](01-quickstart.md)。省略 `language=zh` 生成英文版。
 
 ```sh
 flowapp build skill language=zh
 flowapp start
 ```
 
-将 `skills/flowapp/` 整个目录放入 Agent 的技能目录。按宿主的方式重新加载，确认它能读到 `flowapp/SKILL.md`。
+将 `skills/flowapp/` 复制到 Agent 的技能目录，重新加载技能。
 
 ## 2. 选择一种调用方式
 
-### Agent 可以执行命令
+### CLI
 
-让 Agent 使用安装了 FlowApp 的 Python 环境。在它实际执行命令的终端试跑一次。
+在 Agent 使用的终端中验证命令。
 
 ```sh
 flowapp demo name=Flow
@@ -27,9 +25,7 @@ flowapp demo name=Flow
 
 找不到命令时，检查 `command -v flowapp`。服务在另一台机器时，将 Agent 环境中的 `FLOWLLM_URL` 设为服务根地址，CLI 会自动拼接 `/demo`。
 
-### Agent 支持 MCP
-
-在 Agent 的 MCP 设置中添加一条连接。
+### MCP
 
 | 设置 | 值 |
 | --- | --- |
@@ -45,7 +41,7 @@ flowapp demo name=Flow
 
 > 请用 FlowApp 问候 Flow，直接返回工具的回答。
 
-在 Agent 执行记录中确认它选择了一个入口，传入 `name=Flow`，并在 `success=true` 时读到了 `answer` 中的 `Hello, Flow!`。若只有自然语言回答，检查宿主是否加载了 Skill、是否授权执行命令或连接 MCP。
+在调用记录中核对 `name=Flow` 和返回的 `Hello, Flow!`。若没有工具调用，检查 Skill 加载情况和执行权限。
 
 | 现象 | 检查方法 |
 | --- | --- |

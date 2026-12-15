@@ -2,16 +2,16 @@
 
 [中文](../zh/contributing.md)
 
-Reproduce the scenario before changing it. When you change tool arguments, check the request model, `help`, MCP discovery, generated skills, and documented examples together.
+When changing tool arguments, check the request model, `help`, MCP discovery, generated skills, and examples together.
 
 ## Set up your environment
 
-Use Python 3.11+ on Linux or macOS. From the repository root, run the following commands.
+Python 3.11+ on Linux or macOS. Run from the repository root.
 
 ```sh
 pip install -e '.[dev]' -e ./docs/flowapp
 pip check
-flowapp start job=demo name=Flow
+
 ```
 
 ## Source tree
@@ -44,19 +44,19 @@ python -m pyright
 python -m pytest tests -q --cov
 ```
 
-Hooks may change imports, formatting, and whitespace. Review the diff before staging. `pre-commit run --all-files` checks files tracked by Git. For a new file, run `pre-commit run --files path/to/file`.
+Review changes made by the hooks. Check untracked files with `pre-commit run --files path/to/file`.
 
 Use isolated workspaces and test credentials. When changing service or task lifecycles, run the [restart test](../../tests/integration/test_restart.py). Verify that the worker changes while the task keeps its PID and continues reporting progress.
 
 ## Documentation and examples
 
-Start tutorials with a runnable command or snippet and explain the expected result. Keep parameter definitions in the [reference](reference/01-api.md) and link to them. When changing navigation, check the README, [documentation index](index.md), and relative links on each page.
+Keep examples runnable and parameter definitions in the [reference](reference/01-api.md). Update both READMEs and [guide indexes](index.md) when moving pages.
 
 Run `flowapp build skill` to check `skills/flowapp/SKILL.md`. Run `flowapp build skill language=zh` to check the same file in Chinese. Edit the [shared layout](../../flowllm/builtin/skill/SKILL.md.tmpl) or [application instructions](../flowapp/flowapp/default.yaml) at the source. Keep generated skills out of the framework repository.
 
 ### Clone badge
 
-The [clone badge](../figure/clones.svg) shows the total clone count for the 14 days before the last refresh. It stays at that value until the next refresh. Run `python .github/scripts/update_clone_badge.py` with an authenticated GitHub CLI to refresh it. Adding the `FLOWLLM_TRAFFIC_TOKEN` Actions secret with read-only repository administration access enables [daily updates](../../.github/workflows/clone-badge.yml). The workflow commits the SVG to `main` only when it changes.
+The [badge](../figure/clones.svg) shows GitHub’s 14-day clone count at the last refresh. With GitHub CLI authenticated, run `python .github/scripts/update_clone_badge.py`. For [daily updates](../../.github/workflows/clone-badge.yml), set the Actions secret `FLOWLLM_TRAFFIC_TOKEN` with read-only repository administration access. Only changes to the SVG are committed.
 
 ## Build and release
 
@@ -69,6 +69,6 @@ Set the three-part framework version (`major.minor.patch`) only in [flowllm/_ver
 
 The [test workflow](../../.github/workflows/unittest.yml) covers Python 3.11, 3.12, and 3.13. Run the full suite with `--cov` to check the 70% threshold in [pyproject.toml](../../pyproject.toml). Before releasing, install the built wheel in a clean environment, then test the CLI, presets, skill resources, and all four interfaces outside the checkout.
 
-Check the tag against `flowllm.__version__` before publishing. Review the [release workflow](../../.github/workflows/python-publish.yml) at the target commit first. Publishing a GitHub Release can upload the package to PyPI, including for a prerelease.
+Check the tag against `flowllm.__version__` and review the [release workflow](../../.github/workflows/python-publish.yml). Publishing a GitHub prerelease can also trigger a PyPI upload.
 
 [Documentation](index.md) · [Project home](../../README.md)

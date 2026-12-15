@@ -2,7 +2,7 @@
 
 [中文](../zh/architecture.md)
 
-[FlowApp](../flowapp/flowapp/__init__.py) exposes a Python greeting as the `demo` tool. An agent sending `{"name":"Flow"}` over MCP and a person running `flowapp demo name=Flow` in a terminal both invoke `DemoStep.execute()`.
+In [FlowApp](../flowapp/flowapp/__init__.py), `flowapp demo name=Flow` and the MCP call `demo({"name":"Flow"})` both run `DemoStep.execute()`.
 
 ![Remote CLI, HTTP, and MCP share HttpService. The embedded SDK calls the app directly. Both paths run the demo job and return the greeting from DemoStep.](../figure/architecture.svg)
 
@@ -16,9 +16,7 @@
 | Step | Each call creates a fresh `DemoStep` that reads the name and falls back to `flowllm`. |
 | Response | `answer` contains the greeting and `metadata` describes the call. |
 
-Each call has its own context. Steps in that call can share intermediate values. FlowLLM adds an execution ID and elapsed time to the result. See [Interfaces](reference/01-api.md).
-
-`flowapp build skill` reads the same configuration and parameter definitions to generate instructions. The agent chooses a client to make the actual call.
+Steps share a context for the duration of one call. The [response metadata](reference/01-api.md) includes the execution ID and elapsed time.
 
 ## How the application comes together
 
@@ -35,7 +33,5 @@ Each call has its own context. Steps in that call can share intermediate values.
 | Call from an existing program | `async with FlowApp() as app` | The host manages the instance. By default it opens no port and starts no scheduler. |
 | Serve multiple clients | `flowapp start` | The daemon supervises a worker that serves HTTP and MCP and runs the scheduler. |
 | Run a computation in a separate process | Register a `BaseTask` and submit it | The daemon manages task processes independently. They can survive a worker restart. |
-
-**Job or task?** Use a job for a query, streaming response, or scheduled check. Choose an independent task for long computations that must survive worker restarts. Background and cron jobs run inside the worker.
 
 [Steps and components](guides/01-steps.md) · [Process model](operations/01-deployment.md) · [Documentation](index.md)

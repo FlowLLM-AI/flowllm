@@ -24,7 +24,7 @@
 
 ## 🧠 What is FlowLLM?
 
-Write a Python tool, try it in your terminal, and give an agent the same tool. FlowLLM uses the same input schema to validate requests, describe the tool to MCP clients, and **generate a `SKILL.md` file**. Regenerate the guide when your parameters change.
+FlowLLM uses a single input schema to validate tool calls, describe MCP tools, and generate **`SKILL.md`** for agents.
 
 <img src="https://raw.githubusercontent.com/flowllm-ai/flowllm/main/docs/figure/flowllm-design-animated.svg" width="100%" alt="An agent follows the generated SKILL.md to call demo with the name Flow through one of four interfaces. Each returns Hello, Flow!">
 
@@ -38,20 +38,34 @@ Write a Python tool, try it in your terminal, and give an agent the same tool. F
 
 ## 🚀 Quickstart
 
-Use Python 3.11+ on Linux or macOS. The [FlowApp example](https://github.com/flowllm-ai/flowllm/tree/main/docs/flowapp) needs no model API key. Already in the repository root? Start with `pip install`.
-
 ```sh
 git clone https://github.com/FlowLLM-AI/flowllm.git
 cd flowllm
 pip install -e . -e ./docs/flowapp
+```
+
+```sh
 flowapp start job=demo name=Flow
 ```
 
-Look for `"success": true` and `"answer": "Hello, Flow!"`. The two paths install the framework and the `flowapp` example. For the framework alone, run `pip install -e .` and check it with `flowllm start job=version`.
+```json
+{
+  "success": true,
+  "answer": "Hello, Flow!",
+  "metadata": {
+    "job": "demo",
+    "worker_id": "ab4cda5df9764129acfa1d0b12f70cfa",
+    "execution_id": "9433cacb913c42cb9ba688af8626992b",
+    "request_id": "45135da637db4e18bbcc243619f69d95",
+    "phase": "call",
+    "duration_ms": 0.059
+  }
+}
+```
 
 ## 🛠️ Build your first tool
 
-The [greeting tool](https://github.com/flowllm-ai/flowllm/blob/main/docs/flowapp/flowapp/__init__.py) reads the name from the request and greets `flowllm` if you leave it out.
+[FlowApp](https://github.com/flowllm-ai/flowllm/tree/main/docs/flowapp) implements `demo` in [`DemoStep`](https://github.com/flowllm-ai/flowllm/blob/main/docs/flowapp/flowapp/__init__.py).
 
 ```python
 class DemoStep(BaseStep):
@@ -60,16 +74,14 @@ class DemoStep(BaseStep):
         self.context.response.answer = f"Hello, {name}!"
 ```
 
-The [configuration](https://github.com/flowllm-ai/flowllm/blob/main/docs/flowapp/flowapp/default.yaml) declares `name` as an optional string and exposes this step as `demo`. Run `flowapp start` in one terminal. Use the same directory and Python environment in a second terminal. The first three interfaces below use the running service.
+[`default.yaml`](https://github.com/flowllm-ai/flowllm/blob/main/docs/flowapp/flowapp/default.yaml) exposes `demo` with one optional string, `name`. Run `flowapp start` for CLI, MCP, and HTTP. The SDK runs in process.
 
 | Interface | Call the same `demo` job |
 | --- | --- |
 | CLI | `flowapp demo name=Flow` |
 | MCP | Connect to `http://127.0.0.1:8080/mcp` over Streamable HTTP. Call `demo` with `{"name":"Flow"}`. |
 | HTTP | `curl --json '{"name":"Flow"}' http://127.0.0.1:8080/demo` |
-| Python SDK | Import `FlowApp` from `flowapp`. Use `await app.call("demo", name="Flow")` inside `async with FlowApp() as app`. [Full example](https://github.com/flowllm-ai/flowllm/blob/main/docs/en/reference/01-api.md#python-sdk) |
-
-All four return `Hello, Flow!` in `answer`. The SDK runs in your process without a server. On failure, inspect `metadata.error`.
+| Python SDK | `await app.call("demo", name="Flow")` inside [`async with FlowApp() as app`](https://github.com/flowllm-ai/flowllm/blob/main/docs/en/reference/01-api.md#python-sdk) |
 
 ## 🤖 Generate an agent skill
 
@@ -77,13 +89,15 @@ All four return `Hello, Flow!` in `answer`. The SDK runs in your process without
 flowapp build skill
 ```
 
-FlowApp generates one local file, `skills/flowapp/SKILL.md`, from the [shared template](https://github.com/flowllm-ai/flowllm/blob/main/flowllm/builtin/skill/SKILL.md.tmpl) and its enabled jobs. Use `flowapp build skill language=zh` to regenerate it in Chinese. Generation works without a running service.
+The [template](https://github.com/flowllm-ai/flowllm/blob/main/flowllm/builtin/skill/SKILL.md.tmpl) and job definitions generate `skills/flowapp/SKILL.md`. Add `language=zh` for Chinese.
 
-Copy `skills/flowapp/` into your agent’s skills directory and give it CLI or MCP access. Ask it to **greet Flow using FlowApp**. Check the tool call for `name=Flow` and the response for `Hello, Flow!`. When finished, run `flowapp daemon stop` from the same workspace.
+Copy `skills/flowapp/` to your agent’s skills directory and enable CLI or MCP access. Ask the agent to **greet Flow using FlowApp**.
+
+Stop the service with `flowapp daemon stop`.
 
 ## 📚 Documentation
 
-Explore the [English guides](https://github.com/flowllm-ai/flowllm/blob/main/docs/en/index.md) or switch to [简体中文](https://github.com/flowllm-ai/flowllm/blob/main/docs/zh/index.md). Both use the same FlowApp example.
+[English guides](https://github.com/flowllm-ai/flowllm/blob/main/docs/en/index.md) · [简体中文](https://github.com/flowllm-ai/flowllm/blob/main/docs/zh/index.md)
 
 | Goal | Guides |
 | --- | --- |
@@ -95,7 +109,7 @@ Explore the [English guides](https://github.com/flowllm-ai/flowllm/blob/main/doc
 
 ## 🤝 Contributing
 
-See the [contributor guide](https://github.com/flowllm-ai/flowllm/blob/main/docs/en/contributing.md) for the project layout, local checks, tests, and releases.
+[Contributor guide](https://github.com/flowllm-ai/flowllm/blob/main/docs/en/contributing.md)
 
 ## 📄 License
 

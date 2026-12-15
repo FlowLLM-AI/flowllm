@@ -2,24 +2,22 @@
 
 [中文](../../zh/getting-started/04-agent.md)
 
-Give the agent instructions and one working interface so it can greet Flow using FlowApp. [Install the example](01-quickstart.md) first. This guide uses the default configuration.
-
 ## 1. Prepare the tool and its instructions
 
-Generate the skill and start FlowApp. For Chinese instructions, add `language=zh` to the first command. If FlowApp is already running with the default configuration, skip the second command.
+[Install FlowApp](01-quickstart.md). Add `language=zh` to generate Chinese instructions.
 
 ```sh
 flowapp build skill
 flowapp start
 ```
 
-Copy `skills/flowapp/` into the agent’s skills directory. Reload skills in the host and check that it can read `flowapp/SKILL.md`.
+Copy `skills/flowapp/` into the agent’s skills directory and reload its skills.
 
 ## 2. Choose an interface
 
-### If your agent can run commands
+### CLI
 
-Use the Python environment where you installed FlowApp. Test the command in the same terminal the agent uses.
+Test in the agent’s shell.
 
 ```sh
 flowapp demo name=Flow
@@ -27,9 +25,7 @@ flowapp demo name=Flow
 
 If the command is missing, check `command -v flowapp`. For a remote service, set `FLOWLLM_URL` in the agent’s environment to the service root URL. The CLI appends `/demo`.
 
-### If your agent supports MCP
-
-Add a connection in the agent’s MCP settings.
+### MCP
 
 | Setting | Value |
 | --- | --- |
@@ -45,7 +41,7 @@ Refresh the tool list. The [example configuration](../../flowapp/flowapp/default
 
 > Use FlowApp to greet Flow. Return the tool’s answer directly.
 
-Check the agent trace for the selected interface and `name=Flow`. Confirm `success=true` and look for `Hello, Flow!` in `answer`. If you see only a conversational reply, check that the host loaded the skill and allows CLI commands or MCP access.
+Verify `name=Flow` in the tool call and `Hello, Flow!` in `answer`. If the agent skipped the tool, check skill loading and permissions.
 
 | Symptom | What to check |
 | --- | --- |

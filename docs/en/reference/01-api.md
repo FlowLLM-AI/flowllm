@@ -2,7 +2,7 @@
 
 [中文](../../zh/reference/01-api.md)
 
-In the [greeting example](../getting-started/02-first-tool.md), CLI, HTTP, and MCP connect to the same service started with `flowapp start`. The embedded SDK calls a Python instance directly.
+Start [FlowApp](../getting-started/02-first-tool.md) with `flowapp start` for remote calls. The SDK runs in process.
 
 | Job type | Remote CLI | HTTP | MCP | Embedded SDK |
 | --- | --- | --- | --- | --- |
@@ -11,7 +11,7 @@ In the [greeting example](../getting-started/02-first-tool.md), CLI, HTTP, and M
 | `background`, `cron` | No direct call | No direct call | Unavailable | Automatic when scheduling is enabled |
 | `manage_service` | Administrator | Administrator | Unavailable | Unavailable in a regular embedded app |
 
-The service worker runs background and cron jobs automatically. Remote calls require a published tool and permission to use it. See [Configuration](02-configuration.md).
+Remote calls require [publication and caller access](02-configuration.md).
 
 ## CLI
 
@@ -56,7 +56,7 @@ A successful ordinary request returns HTTP 200. An accepted service restart retu
 
 ### SSE
 
-POST to a published `stream` job and read `text/event-stream`. This example shows the [word-by-word stream](../guides/02-jobs.md).
+POST to a published `stream` job to receive `text/event-stream`. [Word stream example](../guides/02-jobs.md)
 
 ```text
 data: {"event":"data","data":"Hello"}
@@ -70,19 +70,17 @@ During idle periods, the server may send `: ping`. Once streaming starts, errors
 
 ## MCP
 
-The default endpoint is `/mcp` over Streamable HTTP. The example publishes only `demo`. Run the following code with the default local configuration.
+FlowApp exposes only `demo` over Streamable HTTP at `/mcp`.
 
 ```python
 import asyncio
 from fastmcp import Client
-
 
 async def main():
     async with Client("http://127.0.0.1:8080/mcp") as client:
         print([tool.name for tool in await client.list_tools()])
         result = await client.call_tool("demo", {"name": "Flow"})
         print(result.structured_content["answer"])
-
 
 asyncio.run(main())
 ```
@@ -95,12 +93,10 @@ The tool name is `service.mcp.prefix` followed directly by the original job name
 import asyncio
 from flowapp import FlowApp
 
-
 async def main():
     async with FlowApp() as app:
         result = await app.call("demo", name="Flow")
         print(result.answer if result.success else result.metadata["error"])
-
 
 asyncio.run(main())
 ```

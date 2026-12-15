@@ -2,8 +2,6 @@
 
 [中文](../../zh/guides/02-jobs.md)
 
-Who starts the work? Does the caller need results as the job runs?
-
 ![A base job returns one answer and a stream sends chunks. In these examples the background job waits 30 seconds between runs and the cron job runs daily at 09:00.](../../figure/jobs.svg)
 
 | Backend | Trigger | Example | Configuration |
@@ -15,16 +13,14 @@ Who starts the work? Does the caller need results as the job runs?
 
 ## Requests and streaming
 
-Run this standalone Python example. The same step returns the full text in a regular job and emits one word at a time in a streaming job.
+`Say` returns the full text for `base` and emits one word at a time for `stream`.
 
 ```python
 import asyncio
 from flowllm import Application, AppSpec, BaseStep, Request
 
-
 class Message(Request):
     text: str
-
 
 class Say(BaseStep):
     input_model = Message
@@ -37,14 +33,11 @@ class Say(BaseStep):
             for word in ctx.request.text.split():
                 await ctx.emit(word)
 
-
 def register(registry):
     registry.register("step", "say", Say)
 
-
 class Chat(Application):
     spec = AppSpec("chat", Application.spec.version, register=register)
-
 
 async def main():
     steps = [{"backend": "say"}]
@@ -54,7 +47,6 @@ async def main():
         async for part in app.stream("words", text="Hello Flow"):
             print(part.event, part.data)
 
-
 asyncio.run(main())
 ```
 
@@ -62,7 +54,7 @@ Expect `Hello Flow`, followed by two `data` events and a `done` event. If you st
 
 ## Automatic execution
 
-Save this configuration as `schedule.yaml`. It uses built-in steps that take no arguments to demonstrate scheduling. Replace them with your own steps in an application.
+Save as `schedule.yaml`.
 
 ```yaml
 timezone: Asia/Shanghai
@@ -88,7 +80,7 @@ Run `flowllm start config=schedule.yaml`. Once the worker starts scheduling, `wa
 
 ## Manage running jobs
 
-If the example is still running, stop it with `flowllm daemon stop`. Configure the same administrator token in both terminals as described in [Deployment](../operations/01-deployment.md). Restart the example with the operations preset and publish `manage_jobs`.
+Stop the previous service with `flowllm daemon stop`. Set the same [administrator token](../operations/01-deployment.md) in both terminals.
 
 ```sh
 flowllm start config=schedule.yaml 'presets=["operations"]' jobs.manage_jobs.enable_serve=true

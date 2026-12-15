@@ -2,13 +2,13 @@
 
 [English](../../en/guides/03-tasks.md)
 
-如果一次计算要持续很久，且需要在 Worker 重启期间继续执行，可以把它注册成 Task。Worker 接收请求，Daemon 管理队列，每个 Task 在独立的 Python 进程中运行。
+Daemon 为每个 Task 启动独立进程，Worker 重启时任务可继续运行。
 
 ## 1. 运行计数示例
 
-仓库的 [Counter](../../../tests/integration/sample_app.py) 每隔 0.1 秒上报一次进度。以下命令在仓库根目录运行，使用已安装 FlowLLM 的环境和空闲的 8080 端口。按[部署指南](../operations/01-deployment.md)在两个终端配置相同的私有 `FLOWLLM_TOKEN`。管理工具中只开放任务管理。
+[Counter](../../../tests/integration/sample_app.py) 每 0.1 秒上报一次进度。在仓库根目录运行，确保 8080 端口空闲。两个终端使用相同的 [`FLOWLLM_TOKEN`](../operations/01-deployment.md)。
 
-终端 A 启动示例应用。`sample_app` 只存在于仓库测试目录中。
+**终端 A** · 启动示例服务
 
 ```sh
 PYTHONPATH=tests/integration python -c 'from sample_app import Sample
@@ -16,7 +16,7 @@ from flowllm import run_cli
 run_cli(Sample)' start jobs.manage_task.enable_serve=true
 ```
 
-终端 B 通过远程 CLI 调用。`flowllm` 在这里是 HTTP 客户端。
+**终端 B** · 提交任务
 
 ```sh
 flowllm manage_task action=types
@@ -32,21 +32,19 @@ flowllm manage_task action=get task_id="$TASK_ID"
 flowllm manage_task action=logs task_id="$TASK_ID"
 ```
 
-提交成功表示已受理。要启动另一个计数任务，请更换 `request_key`。用 `count-1` 和相同参数重复提交会返回原任务。`state=running` 时查看 `progress.step`，`state=succeeded` 后读取 `result.done`。进度和日志分开保存，`logs` 用于查看进程输出。
+提交成功只表示已受理。运行中查看 `progress.step`，完成后读取 `result.done`。每次新建任务需更换 `request_key`。
 
 ## 2. 开发自己的 Task
 
-在可导入的应用模块里定义任务，并把注册函数交给 `AppSpec`。这里用短循环示范进度与协作取消。
+在可导入的模块中定义 `Counter`，将 `register` 传给 `AppSpec`。
 
 ```python
 import asyncio
 from flowllm import BaseTask, Request
 from pydantic import Field
 
-
 class Count(Request):
     steps: int = Field(default=30, ge=1, le=1000)
-
 
 class Counter(BaseTask):
     input_model = Count
@@ -59,7 +57,6 @@ class Counter(BaseTask):
             ctx.report(step=step)
             await asyncio.sleep(0.1)
         return {"done": True}
-
 
 def register(registry):
     registry.register("task", "counter", Counter)
@@ -75,10 +72,8 @@ def register(registry):
 from flowllm import BaseStep, Ref, Request
 from flowllm.components import DaemonClient
 
-
 class Submit(Request):
     request_key: str
-
 
 class SubmitCounter(BaseStep):
     input_model = Submit

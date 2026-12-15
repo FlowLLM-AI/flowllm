@@ -24,7 +24,7 @@
 
 ## 🧠 FlowLLM 是什么？
 
-用 Python 写一个工具，先在终端验证，再把它交给 Agent。FlowLLM 用同一份输入定义校验请求、向 MCP 客户端描述工具，并**自动生成 `SKILL.md`**。参数变化后，重新生成就能更新使用说明。
+FlowLLM 用同一份参数定义校验工具调用、向 MCP 客户端描述工具，并为 Agent 生成 **`SKILL.md`**。
 
 <img src="docs/figure/flowllm-design-animated.svg" width="100%" alt="Agent 按照生成的 SKILL.md，通过四种入口之一调用 demo，传入 Flow，得到 Hello, Flow!">
 
@@ -38,20 +38,34 @@
 
 ## 🚀 快速开始
 
-在 Linux 或 macOS 上使用 Python 3.11+。[FlowApp 示例](docs/flowapp/)无需模型 API Key。已在仓库根目录时，从 `pip install` 开始。
-
 ```sh
 git clone https://github.com/FlowLLM-AI/flowllm.git
 cd flowllm
 pip install -e . -e ./docs/flowapp
+```
+
+```sh
 flowapp start job=demo name=Flow
 ```
 
-看到 `"success": true` 和 `"answer": "Hello, Flow!"` 就跑通了第一次本地调用。安装命令中的两个路径分别对应框架和示例。只用框架时，执行 `pip install -e .`，再用 `flowllm start job=version` 验证。
+```json
+{
+  "success": true,
+  "answer": "Hello, Flow!",
+  "metadata": {
+    "job": "demo",
+    "worker_id": "ab4cda5df9764129acfa1d0b12f70cfa",
+    "execution_id": "9433cacb913c42cb9ba688af8626992b",
+    "request_id": "45135da637db4e18bbcc243619f69d95",
+    "phase": "call",
+    "duration_ms": 0.059
+  }
+}
+```
 
 ## 🛠️ 开发第一个工具
 
-[问候工具](docs/flowapp/flowapp/__init__.py)从请求中读取名字，没传名字时就问候 `flowllm`。
+[FlowApp](docs/flowapp/) 用 [`DemoStep`](docs/flowapp/flowapp/__init__.py) 实现 `demo`。
 
 ```python
 class DemoStep(BaseStep):
@@ -60,16 +74,14 @@ class DemoStep(BaseStep):
         self.context.response.answer = f"Hello, {name}!"
 ```
 
-[配置文件](docs/flowapp/flowapp/default.yaml)把 `name` 声明为可选字符串，将这一步开放为 `demo` 工具。在终端 A 运行 `flowapp start` 并保持服务开启。终端 B 进入同一目录，使用相同的 Python 环境。前三种入口使用运行中的服务。
+[`default.yaml`](docs/flowapp/flowapp/default.yaml) 将 `demo` 发布为工具，参数 `name` 为可选字符串。CLI、MCP 和 HTTP 需要先运行 `flowapp start`，Python SDK 可直接在进程内调用。
 
 | 入口 | 调用同一个 `demo` |
 | --- | --- |
 | CLI | `flowapp demo name=Flow` |
 | MCP | 通过 Streamable HTTP 连接 `http://127.0.0.1:8080/mcp`，调用 `demo`，传入 `{"name":"Flow"}` |
 | HTTP | `curl --json '{"name":"Flow"}' http://127.0.0.1:8080/demo` |
-| Python SDK | 用 `from flowapp import FlowApp` 导入应用，在 `async with FlowApp() as app` 内执行 `await app.call("demo", name="Flow")`。[完整示例](docs/zh/reference/01-api.md#python-sdk) |
-
-四种入口的 `answer` 都是 `Hello, Flow!`。SDK 可以直接在进程内运行。调用失败时查看 `metadata.error`。
+| Python SDK | 在 [`async with FlowApp() as app`](docs/zh/reference/01-api.md#python-sdk) 中执行 `await app.call("demo", name="Flow")` |
 
 ## 🤖 生成 Skill，接入 Agent
 
@@ -77,13 +89,15 @@ class DemoStep(BaseStep):
 flowapp build skill language=zh
 ```
 
-FlowApp 根据[共用模板](flowllm/builtin/skill/SKILL.md.tmpl)和已启用的 Job 在本地生成一份 `skills/flowapp/SKILL.md`。运行 `flowapp build skill` 可以按默认配置将同一份文件更新为英文版。生成时无需启动服务。
+根据[模板](flowllm/builtin/skill/SKILL.md.tmpl)和 Job 定义生成 `skills/flowapp/SKILL.md`。省略 `language=zh` 生成英文版。
 
-把 `skills/flowapp/` 放到 Agent 的技能目录，给它配置 CLI 或 MCP，然后问它 **「请用 FlowApp 问候 Flow」**。在调用记录中确认它传入了 `name=Flow`，并从 `answer` 读到 `Hello, Flow!`。试用结束后，在同一工作区运行 `flowapp daemon stop`。
+将 `skills/flowapp/` 放入 Agent 的技能目录，配置 CLI 或 MCP 访问权限，然后让它**用 FlowApp 问候 Flow**。
+
+用 `flowapp daemon stop` 停止服务。
 
 ## 📚 文档
 
-[中文文档首页](docs/zh/index.md)和[英文文档首页](docs/en/index.md)都使用同一个 FlowApp 示例。
+[中文文档](docs/zh/index.md) · [English](docs/en/index.md)
 
 | 想要完成的事 | 阅读入口 |
 | --- | --- |
@@ -95,7 +109,7 @@ FlowApp 根据[共用模板](flowllm/builtin/skill/SKILL.md.tmpl)和已启用的
 
 ## 🤝 参与贡献
 
-从[开发与贡献](docs/zh/contributing.md)了解源码结构、本地检查、测试与发布流程。
+[开发与贡献](docs/zh/contributing.md)
 
 ## 📄 许可证
 

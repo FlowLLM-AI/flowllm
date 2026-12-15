@@ -2,23 +2,21 @@
 
 [English](../../en/guides/04-embedding.md)
 
-如果 Python 服务已管理自己的进程和日志，可以直接创建应用实例。同一个进程内调用无需网络，也不会默认启动 Daemon 或调度器。
+嵌入模式下，调用在宿主进程中执行，默认不开启 Daemon 和调度器。
 
 ## 直接调用
 
-安装[示例应用](../getting-started/01-quickstart.md)后运行以下代码。
+[安装 FlowApp](../getting-started/01-quickstart.md)。
 
 ```python
 import asyncio
 import logging
 from flowapp import FlowApp
 
-
 async def main():
     async with FlowApp(logger=logging.getLogger("host")) as app:
         result = await app.call("demo", name="Flow")
         print(result.answer if result.success else result.metadata["error"])
-
 
 asyncio.run(main())
 ```
@@ -27,14 +25,13 @@ asyncio.run(main())
 
 ## 复用宿主已经打开的资源
 
-`borrowed` 按组件类型和实例名匹配。下面的宿主把自己的内存采集组件借给内置工具 `machine_status`。应用退出后，组件仍然可用。
+`borrowed` 按组件类型和实例名匹配，宿主负责启动和关闭组件。
 
 ```python
 import asyncio
 from flowllm import Application
 from flowllm.components import LocalMachineComponent
 from flowllm.core import Caller
-
 
 async def main():
     machine = LocalMachineComponent()
@@ -52,7 +49,6 @@ async def main():
     finally:
         await machine.close()
 
-
 asyncio.run(main())
 ```
 
@@ -60,12 +56,11 @@ asyncio.run(main())
 
 ## 工具部署在另一个进程
 
-使用 `flowllm.components` 中的客户端。先启动 `flowapp start`，再运行以下示例。
+用 `flowapp start` 启动服务。
 
 ```python
 import asyncio
 from flowllm.components import HttpClient, MCPClient
-
 
 async def main():
     root = "http://127.0.0.1:8080"
@@ -76,7 +71,6 @@ async def main():
             print(await client.call("demo", name="Flow"))
         finally:
             await client.close()
-
 
 asyncio.run(main())
 ```

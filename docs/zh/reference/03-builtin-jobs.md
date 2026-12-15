@@ -2,7 +2,7 @@
 
 [English](../../en/reference/03-builtin-jobs.md)
 
-FlowLLM 内置 10 个普通 Job。下表按[预设](02-configuration.md)分组，点击 Step 可看实现。运行 `flowllm help` 查看**当前身份通过 HTTP 能调用的工具**，`flowllm help name=manage_jobs` 可查询已开放工具的参数。
+10 个内置 Job 都使用 `base` 后端，由[预设](02-configuration.md)决定加载范围。用 `flowllm help` 查看当前身份可用的 HTTP 工具，用 `flowllm help name=manage_jobs` 查看已开放工具的参数。
 
 | Job | Step | 来源 | 默认远程可用 | 用途 |
 | --- | --- | --- | --- | --- |
@@ -31,7 +31,7 @@ FlowLLM 内置 10 个普通 Job。下表按[预设](02-configuration.md)分组�
 
 ## 管理动作的共同约定
 
-以下 5 个 Job 共 32 个动作。先按[部署指南](../operations/01-deployment.md)启用需要的 Job 和令牌。调用时必传 `action`。没有标默认值的可选字段默认为 `null`。
+先[启用管理工具并配置令牌](../operations/01-deployment.md)。32 个动作都必传 `action`。未注明默认值的可选字段默认为 `null`。
 
 - 支持 `cursor` 的动作可分页查询，使用 `limit`（1～1000）和字符串 `cursor`，从 `answer.items` 读取结果。把 `next_cursor` 传给下一次查询，直到它为 `null`。
 - `expected_worker_id` 取自刚查询的 `health_check`。Worker 已更换时先核对状态，再决定是否重发。
@@ -39,7 +39,7 @@ FlowLLM 内置 10 个普通 Job。下表按[预设](02-configuration.md)分组�
 
 ## manage_jobs
 
-查看当前 Worker 的 Job 定义、运行记录和统计。例如 `flowllm manage_jobs action=history name=version limit=5`。
+用 `flowllm manage_jobs action=history name=version limit=5` 查询当前 Worker 上最近 5 次 `version` 执行记录。
 
 | `action` | 其他必填参数 | 可选参数及默认值 | 返回内容或行为 |
 | --- | --- | --- | --- |

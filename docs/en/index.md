@@ -2,8 +2,6 @@
 
 [中文](../zh/index.md)
 
-Define a tool in Python and let people and agents call it via CLI, MCP, HTTP, or the Python SDK. FlowLLM can also generate `SKILL.md` from your app configuration so agents know which tools are available and what arguments to pass.
-
 ## Get started
 
 | Goal | Guide | What you’ll do |
@@ -15,7 +13,7 @@ Define a tool in Python and let people and agents call it via CLI, MCP, HTTP, or
 
 ## Build an application
 
-Start with [Core concepts and architecture](architecture.md) to trace a request from a client to your Python code.
+[Architecture](architecture.md) · Follow a request from the client to a Python step.
 
 | Guide | Use it to |
 | --- | --- |

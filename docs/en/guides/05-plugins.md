@@ -2,11 +2,11 @@
 
 [中文](../../zh/guides/05-plugins.md)
 
-Use `AppSpec.register` for steps specific to one application. To share functionality across applications, publish a Python package that each app can enable by name. This example provides a `ping` tool that returns `pong`.
+Use `AppSpec.register` for application-specific steps. Package shared steps as plugins.
 
 ## 1. Create the package
 
-Create the four files below. Write the plugin’s own three-part version on one line in `VERSION`.
+Write the plugin’s three-part version on one line in `VERSION`.
 
 ```text
 ping-plugin/
@@ -45,7 +45,6 @@ Implement the step in `ping_plugin/__init__.py`.
 ```python
 from flowllm import BaseStep
 
-
 class PingStep(BaseStep):
     async def execute(self):
         self.context.response.answer = "pong"
@@ -69,16 +68,22 @@ application_defaults:
 
 ## 2. Install, inspect, and enable
 
-Use a Python environment with the current FlowLLM installed. From `ping-plugin/`, perform a regular installation so the manifest lands in the installed module directory.
+Install from `ping-plugin/` in the same environment as FlowLLM. A regular install places `plugin.yaml` alongside the module.
 
 ```sh
 pip install .
+```
+
+```sh
 flowllm plugins list
 flowllm plugins inspect ping
+```
+
+```sh
 flowllm start job=ping 'plugins=["ping"]'
 ```
 
-The final command should return `answer` set to `pong`. Omit `plugins` to see `not_found`. To expose the tool through a service, run `flowllm start 'plugins=["ping"]'`. Use `flowllm ping` in another terminal, then `flowllm daemon stop` to finish.
+`ping` returns `pong` when enabled and `not_found` otherwise. To serve it, run `flowllm start 'plugins=["ping"]'`, then `flowllm ping` in another terminal. Stop with `flowllm daemon stop`.
 
 ## 3. Extend and publish
 
@@ -91,6 +96,6 @@ The final command should return `answer` set to `pong`. Omit `plugins` to see `n
 
 Use `plugins list` to inspect installed plugins and `manage_plugins` to see those enabled for the current app. Enabling a plugin imports Python code. Load only trusted packages.
 
-Before publishing, run `python -m build` and install the wheel in a clean environment. Repeat the checks above and verify that it contains `plugin.yaml`. Distribute the wheel through your team’s package release process.
+Build with `python -m build`, install the wheel in a clean environment and repeat the checks above. Verify that the wheel contains `plugin.yaml`.
 
 [Plugin loader source](../../../flowllm/plugin/manager.py) · [Documentation](../index.md)

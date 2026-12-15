@@ -2,23 +2,21 @@
 
 [中文](../../zh/guides/04-embedding.md)
 
-If your Python service already manages its processes and logs, create the application directly. In-process calls require no network connection. The daemon and scheduler stay off by default.
+Embedded calls run in the host process. The daemon and scheduler stay off by default.
 
 ## Call a job directly
 
-Install the [example application](../getting-started/01-quickstart.md) and run this code.
+[Install FlowApp](../getting-started/01-quickstart.md).
 
 ```python
 import asyncio
 import logging
 from flowapp import FlowApp
 
-
 async def main():
     async with FlowApp(logger=logging.getLogger("host")) as app:
         result = await app.call("demo", name="Flow")
         print(result.answer if result.success else result.metadata["error"])
-
 
 asyncio.run(main())
 ```
@@ -27,14 +25,13 @@ The output is `Hello, Flow!`. A long-running host can call `await app.start()` o
 
 ## Reuse resources opened by the host
 
-`borrowed` matches components by type and instance name. The host below lends its memory monitoring component to the built-in `machine_status` tool. The component stays available after the application closes.
+`borrowed` matches components by type and instance name. The host owns the component’s lifecycle.
 
 ```python
 import asyncio
 from flowllm import Application
 from flowllm.components import LocalMachineComponent
 from flowllm.core import Caller
-
 
 async def main():
     machine = LocalMachineComponent()
@@ -52,7 +49,6 @@ async def main():
     finally:
         await machine.close()
 
-
 asyncio.run(main())
 ```
 
@@ -60,12 +56,11 @@ Borrowed instances must already be running and match the type declared by the st
 
 ## Call a tool in another process
 
-Use the clients in `flowllm.components`. Start the service with `flowapp start` before running this example.
+Start the service with `flowapp start`.
 
 ```python
 import asyncio
 from flowllm.components import HttpClient, MCPClient
-
 
 async def main():
     root = "http://127.0.0.1:8080"
@@ -76,7 +71,6 @@ async def main():
             print(await client.call("demo", name="Flow"))
         finally:
             await client.close()
-
 
 asyncio.run(main())
 ```

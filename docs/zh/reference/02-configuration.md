@@ -2,7 +2,7 @@
 
 [English](../../en/reference/02-configuration.md)
 
-通常只需写与默认值不同的字段。把下面的内容保存为 `app.yaml`，运行 `flowapp start config=app.yaml`。客户端用 `flowapp demo config=app.yaml name=Flow` 连接 8090 端口。
+保存为 `app.yaml`。用 `flowapp start config=app.yaml` 启动服务，再用 `flowapp demo config=app.yaml name=Flow` 调用。
 
 ```yaml
 workspace_dir: .flowapp-test
@@ -28,7 +28,7 @@ MCP 工具名变为 `flowapp_demo`。HTTP 路径仍是 `/demo`。用 `flowapp bu
 | [operations.yaml](../../../flowllm/builtin/config/operations.yaml) | 选用 `presets: [operations]` | `manage_jobs`、`machine_status`、`manage_components`、`manage_plugins` |
 | [managed.yaml](../../../flowllm/builtin/config/managed.yaml) | 受管模式自动加载 | `manage_task`、`manage_service` |
 
-仅计算内置 Job，进程内默认 4 个，选用运维预设后 8 个。受管模式分别为 6 个和 10 个。默认远程开放的只有 `version`、`help` 和 `health_check`。
+默认只对外开放 `version`、`help` 和 `health_check`。
 
 [加载器](../../../flowllm/config/loader.py)按以下顺序合并，后面的值优先。字典递归合并，列表整体替换。
 

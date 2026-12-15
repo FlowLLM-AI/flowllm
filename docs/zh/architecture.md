@@ -2,7 +2,7 @@
 
 [English](../en/architecture.md)
 
-[FlowApp](../flowapp/flowapp/__init__.py) 把一段 Python 问候逻辑开放成 `demo` 工具。无论 Agent 通过 MCP 传入 `{"name":"Flow"}`，还是人在终端运行 `flowapp demo name=Flow`，最终执行的都是 `DemoStep.execute()`。
+在 [FlowApp](../flowapp/flowapp/__init__.py) 中，终端命令 `flowapp demo name=Flow` 和 MCP 调用 `demo({"name":"Flow"})` 都会执行 `DemoStep.execute()`。
 
 ![CLI、HTTP 和 MCP 共用 HttpService，进程内 SDK 直接进入 Application。JobManager 调用 demo，DemoStep 生成问候语。](../figure/architecture.svg)
 
@@ -16,9 +16,7 @@
 | Step | 每次调用新建 `DemoStep`，读取名字，省略时使用 `flowllm` |
 | Response | `answer` 保存问候语，`metadata` 包含本次调用的信息 |
 
-一次调用拥有独立的上下文。多个 Step 可共享这次调用的中间结果。返回时，框架补上执行 ID 和耗时。详见[调用接口](reference/01-api.md)。
-
-`flowapp build skill` 会读取同一份配置和参数模型，生成供 Agent 查阅的说明。实际发起调用的是 Agent 选择的客户端。
+同一次调用的 Step 共享上下文。[响应元数据](reference/01-api.md)包含执行 ID 和耗时。
 
 ## 应用从哪里获得能力
 
@@ -35,7 +33,5 @@
 | 在已有程序中调用 | `async with FlowApp() as app` | 宿主管理，默认不开端口、不启动调度器 |
 | 为多个客户端提供服务 | `flowapp start` | Daemon 管理 Worker，Worker 提供 HTTP、MCP 并运行调度器 |
 | 执行需要独立进程的计算 | 应用注册 `BaseTask` 后提交 | Daemon 单独管理任务进程，重启 Worker 时可继续运行 |
-
-**Job 和 Task 怎么选？** 一次查询、流式回答或定时检查，直接使用 Job。计算可能持续数小时，且需要在 Worker 重启后保持执行时，使用独立 Task。后台和定时 Job 仍在 Worker 内执行。
 
 [Step 与组件](guides/01-steps.md) · [进程关系](operations/01-deployment.md) · [文档首页](index.md)

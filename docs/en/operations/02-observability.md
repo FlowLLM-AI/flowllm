@@ -2,7 +2,7 @@
 
 [中文](../../zh/operations/02-observability.md)
 
-Find the worker that received your request, then trace the execution. These examples use `flowllm` to connect to the framework service. For management commands, [enable the relevant jobs and configure access](01-deployment.md).
+[Enable management jobs and configure credentials](01-deployment.md) for the diagnostic commands.
 
 ## Start with three checks
 
@@ -12,7 +12,7 @@ flowllm help
 flowllm daemon status
 ```
 
-The first command checks remote readiness. The second lists tools visible to the current HTTP caller. The third inspects the local workspace. When `FLOWLLM_URL` points to a remote host, run the third command on that host.
+`health_check` and `help` use HTTP. `daemon status` reads the local workspace, so run it on the service host.
 
 | Symptom | Check first | Next step |
 | --- | --- | --- |
@@ -60,16 +60,13 @@ Check `sampled_at` and each section’s `status` and `reason`. Disk and network 
 import asyncio
 from flowllm import Application
 
-
 async def report(event):
     print(event.type, event.origin["execution_id"])
-
 
 async def main():
     async with Application() as app:
         app.events.subscribe("job.succeeded", report)
         await app.call("version")
-
 
 asyncio.run(main())
 ```

@@ -2,7 +2,7 @@
 
 [中文](../../zh/reference/02-configuration.md)
 
-Usually you only need to specify values that differ from the defaults. Save this example as `app.yaml` and run `flowapp start config=app.yaml`. Connect to port 8090 with `flowapp demo config=app.yaml name=Flow`.
+Save as `app.yaml`. Start the service with `flowapp start config=app.yaml` and call it with `flowapp demo config=app.yaml name=Flow`.
 
 ```yaml
 workspace_dir: .flowapp-test
@@ -28,7 +28,7 @@ The MCP tool is now `flowapp_demo`. The HTTP path remains `/demo`. Generate matc
 | [operations.yaml](../../../flowllm/builtin/config/operations.yaml) | Selected with `presets: [operations]` | `manage_jobs`, `machine_status`, `manage_components`, `manage_plugins` |
 | [managed.yaml](../../../flowllm/builtin/config/managed.yaml) | Automatically in managed mode | `manage_task`, `manage_service` |
 
-Counting built-ins only, an embedded instance has four jobs by default and eight with the operations preset. A managed instance has six and ten respectively. Only `version`, `help`, and `health_check` are remotely available by default.
+Only `version`, `help`, and `health_check` are published by default.
 
 The [loader](../../../flowllm/config/loader.py) merges these sources in order. Later values win. Dictionaries merge recursively and lists replace earlier lists in full.
 
