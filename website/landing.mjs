@@ -1,20 +1,29 @@
+import MarkdownIt from 'markdown-it'
 import { icon, codeBlock, repo, escape } from './ui.mjs'
 
 const routes = { cli: 'CLI', mcp: 'MCP', http: 'HTTP', sdk: 'Python SDK' }
 
-// Derive every interface from the same example that readers install from the README.
+// Use the same runnable examples and localized skill excerpts as the guides.
 function greeting(peers, readme) {
-  const install = readme.snippets.find(code => code.startsWith('git clone '))
-  const run = readme.snippets.find(code => code.includes(' start job='))
-  const command = run?.match(/^([\w-]+) start job=([\w-]+) name=Flow$/)
+  const quick = peers.find(p => p.key === 'getting-started/01-quickstart.md')
+  const setup = quick.snippets.find(code => code.startsWith('git clone '))
+  const command = setup?.match(/^([\w-]+) start job=([\w-]+) name=Flow$/m)
   const tool = readme.snippets.find(code => code.includes('(BaseStep):'))
   const step = tool?.match(/class (\w+)\(BaseStep\)/)?.[1]
   const guide = peers.find(p => p.key.startsWith('getting-started/02-'))
-  if (!install || !command || !step || !guide) throw Error('Check the greeting example in ' + readme.file)
+  if (!command || !step || !guide) throw Error('Check the greeting examples in ' + quick.file)
   const [, cli, job] = command
-  const sdk = peers.find(p => p.key === 'reference/01-api.md').snippets.find(code => code.includes(`await app.call("${job}"`))
-  if (!sdk) throw Error('Check the Python SDK example for ' + job)
-  return { cli, job, step, tool, sdk, guide, setup: install + '\n' + run }
+  const api = peers.find(p => p.key === 'reference/01-api.md')
+  const sdk = api.snippets.find(code => code.includes(`await app.call("${job}"`))
+  const response = api.snippets.find(code => code.startsWith('{') && code.includes(`"job": "${job}"`))
+  if (!sdk || !response) throw Error('Check the SDK and response examples in ' + api.file)
+  const { answer } = JSON.parse(response)
+  const skill = peers.find(p => p.key === 'getting-started/03-skill.md')
+  const build = skill.snippets.find(code => code.startsWith(cli + ' build skill'))
+  const excerpt = skill.snippets.find(code => code.startsWith('### `' + cli + ' '))
+  if (!build || !excerpt) throw Error('Check the generated guide in ' + skill.file)
+  const preview = new MarkdownIt().render(excerpt)
+  return { cli, job, step, tool, sdk, guide, setup, answer, build, preview }
 }
 
 export function landing(page, peers, link) {
@@ -22,7 +31,7 @@ export function landing(page, peers, link) {
   const readme = peers.find(p => p.key === 'readme')
   const [intro, detail] = readme.intro.map(escape)
   const demo = greeting(peers, readme)
-  const { cli, job, guide, setup } = demo
+  const { cli, guide, setup, build, preview } = demo
   const quick = link('getting-started/01-quickstart.md')
   const more = (key, label) => `<a class="more" href="${link(key)}">${label} ${icon('arrow')}</a>`
   const cta = `<a class="btn primary" href="${quick}">${t('Get started', '快速开始')}${icon('arrow')}</a>`
@@ -33,7 +42,7 @@ export function landing(page, peers, link) {
     <section class="hero">
       <div class="hero-inner wrap">
         <div class="headline">
-          <a class="version" href="${repo}/blob/main/flowllm/_version.py"><i></i>v${version}<span></span>Python 3.11+ ${icon('next')}</a>
+          <a class="version" href="${repo}/blob/main/flowllm/_version.py"><i></i>v${version}<span></span>Python ${escape(page.python)} ${icon('next')}</a>
           <h1>Flow<span>LLM</span></h1>
           <p class="tagline">${intro.replace('级 Python', '级<br>Python')}</p><p class="detail">${detail}</p>
           <div class="actions">${cta}<a class="btn secondary" href="${repo}">${icon('github')}${t('View on GitHub', '查看 GitHub')}</a></div>
@@ -48,11 +57,12 @@ export function landing(page, peers, link) {
     <section id="examples" class="examples block wrap">
       <div class="reveal">
         <div class="eyebrow">${t('Interfaces', '调用方式')}</div>
-        <h2>${t('One tool.', '一个工具，')} <em>${t('Four interfaces.', '四种调用方式。')}</em></h2>
-        <p>${t('Switch between clients to see how each one calls the same Python code.', '切换调用方式，看看不同客户端如何运行同一段 Python 代码。')}</p>
+        <h2>${t('One app.', '一个应用，')} <em>${t('Four interfaces.', '四种调用方式。')}</em></h2>
+        <p>${t('FlowDemo lists languages and greets people. Try the same greeting through each interface.', 'FlowDemo 可以查询支持的语言，也能用指定语言问候用户。切换入口，看看同一次问候怎么调用。')}</p>
       </div>
       ${examples(t, demo)}
       <div class="example-links">
+        ${more('flowdemo', t('Explore FlowDemo', '查看 FlowDemo 示例'))}
         ${more(guide.key, escape(guide.title))}
         ${more('reference/01-api.md', t('Explore the API', '查看接口文档'))}
       </div>
@@ -61,18 +71,14 @@ export function landing(page, peers, link) {
       <div class="reveal">
         <div class="eyebrow">Agent Skills</div>
         <h2>${t('Generate', '一条命令生成')}<br><em>${t('SKILL.md', 'SKILL.md')}</em></h2>
-        <p>${t('Turn your tool definitions into a guide with commands, arguments and examples. Choose English or Chinese and regenerate it whenever the tools change.', 'FlowLLM 根据工具定义生成使用说明，列出命令、参数和调用示例。可以选择中文或英文，工具有变化时重新生成即可。')}</p>
-        ${codeBlock(cli + ' build skill' + t('', ' language=zh'), 'sh', t, '')}
+        <p>${t('Generate one guide for your app with CLI examples, arguments and the MCP tools you publish. Choose English or Chinese.', 'FlowLLM 根据应用配置生成一份中文或英文指南，列出 CLI 命令、示例参数和已发布的 MCP 工具。')}</p>
+        ${codeBlock(build, 'sh', t, '')}
         ${more('getting-started/03-skill.md', t('Generate an agent skill', '查看 Skill 生成指南'))}
       </div>
       <div class="sheets reveal">
-        <div class="paper"><div class="paper-title">${icon('file')} SKILL.md</div>
-          <div class="paper-code">${cli} ${job} name=Flow</div>
-          <p>${t('Greet a person by name.', '按姓名问候用户。')}</p>
-          <table><thead><tr><th>${t('Argument', '参数')}</th><th>${t('Type', '类型')}</th><th>${t('Default', '默认值')}</th></tr></thead>
-          <tbody><tr><td>name</td><td>string</td><td>"flowllm"</td></tr></tbody></table>
-          <div class="mapping">${icon('mcp')} MCP · ${job}</div>
-          <code>{"name": <b>"Flow"</b>}</code>
+        <div class="paper">
+          <div class="paper-title">${icon('file')} skills/${cli}/SKILL.md</div>
+          ${preview}
         </div>
       </div>
     </div></section>
@@ -93,15 +99,16 @@ export function landing(page, peers, link) {
     <section class="finale block">
       <div class="reveal wrap">
         <img src="${root}assets/mark.svg" width="86" height="82" alt="">
-        <h2>${t('Build your first tool.', '开始开发第一个工具。')}</h2>
-        <p>${t('Try the greeting example on your machine. All you need is Python 3.11 or later on Linux or macOS.', '在 Linux 或 macOS 上用 Python 3.11 或更高版本运行示例，无需模型 API Key。')}</p>
-        ${codeBlock(setup, 'sh', t, t('Quickstart', '快速开始'))}
+        <h2>${t('Build your first app.', '开始开发第一个应用。')}</h2>
+        <p>${t('Run FlowDemo on Linux or macOS with', '在 Linux 或 macOS 上运行 FlowDemo，使用')} Python ${escape(page.python)}${t('.', '。')}</p>
+        ${codeBlock(setup, 'sh', t, t('Install and run', '安装并运行'))}
+        <div class="answer">${icon('check')}${escape(demo.answer)}</div>
         <div class="actions">${cta}${more('readme', t('Read the README', '阅读 README'))}</div>
       </div>
     </section></main>`
 }
 
-function examples(t, { cli, job, tool, sdk }) {
+function examples(t, { cli, job, tool, sdk, answer }) {
   const start = t('Start the service with ', '先启动服务 ') + `<code>${cli} start</code>`
   const samples = {
     cli: ['sh', `${cli} ${job} name=Flow`, start],
@@ -113,25 +120,25 @@ function examples(t, { cli, job, tool, sdk }) {
     <div class="switcher" role="group" aria-label="${t('Interface', '调用方式')}">
       ${Object.entries(routes).map(([id, name]) => `<button type="button" data-demo="${id}" aria-pressed="${id === 'cli'}">${icon(id)}${name}</button>`).join('')}
     </div>
-    <div class="editor"><div>${codeBlock(tool, 'python', t, cli + '/__init__.py')}</div>
+    <div class="editor"><div>${codeBlock(tool, 'python', t, cli + '/greetings.py')}</div>
       <div aria-live="polite">${Object.entries(samples).map(([id, [lang, code, hint]]) => `
         <div data-panel="${id}" ${id === 'cli' ? '' : 'hidden'}>
         ${codeBlock(code, lang, t, routes[id])}<small>${hint}</small>
-        <div class="answer">${icon('check')} Hello, Flow!</div></div>`).join('')}</div>
+        <div class="answer">${icon('check')} ${escape(answer)}</div></div>`).join('')}</div>
     </div>
   </div>`
 }
 
-function trace(t, more, { job, step }) {
+function trace(t, more, { job, step, answer }) {
   const steps = [
     ['Service', 'POST /' + job, t('The HTTP service checks who can call this tool. CLI and MCP use the same service. The embedded SDK starts at the application.', 'HTTP 服务检查调用者身份和权限。CLI 和 MCP 共用这层服务，内嵌 SDK 直接调用应用。')],
-    ['Job', job, t('The application finds the job, checks the name argument and runs the configured steps in order.', '应用找到任务，检查 name 参数，再按配置依次执行各个步骤。')],
-    ['Step', step + '.execute()', t('Each call gets its own context. The step reads the name and writes the greeting to the response.', '每次调用都有独立的上下文。步骤读取名字，把问候语写入响应。')],
-    ['Response', 'Hello, Flow!', t('The caller receives the greeting in answer, along with the execution ID and duration in metadata.', '调用方收到 answer 中的问候语，还能在 metadata 中查看执行 ID 和耗时。')],
+    ['Job', job, t('The application finds the job, validates the name and language and runs the configured steps in order.', '应用找到任务，校验 name 和 language，再按配置依次执行各个步骤。')],
+    ['Step', step + '.execute()', t('Each call gets its own context. The step asks the shared Greeter component for a greeting.', '每次调用都有独立的上下文。Step 调用共享的 Greeter 组件生成问候语。')],
+    ['Response', escape(answer), t('The caller receives the greeting in answer, along with the execution ID and duration in metadata.', '调用方收到 answer 中的问候语，还能在 metadata 中查看执行 ID 和耗时。')],
   ]
   return `<section class="trace wrap split block">
     <div class="sticky"><div class="eyebrow">${t('Architecture', '框架架构')}</div>
-      <h2>${t('Inside', '一次请求')}<br><em>${t('a tool call.', '如何执行？')}</em></h2>
+      <h2>${t('Inside', '一次请求')}<br><em>${t('a request.', '如何执行？')}</em></h2>
       <p>${t('Follow a greeting from an HTTP request to the answer.', '跟随一次 HTTP 调用，看看问候语是怎样生成的。')}</p>
       ${more('architecture.md', t('Explore the architecture', '了解架构'))}
     </div>

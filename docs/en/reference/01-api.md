@@ -2,7 +2,7 @@
 
 [中文](../../zh/reference/01-api.md)
 
-Start [FlowApp](../getting-started/02-first-tool.md) with `flowapp start` for remote calls. The SDK runs in process.
+Start [FlowDemo](../getting-started/02-first-app.md) with `flowdemo start` for remote calls. The SDK runs in process.
 
 | Job type | Remote CLI | HTTP | MCP | Embedded SDK |
 | --- | --- | --- | --- | --- |
@@ -16,20 +16,21 @@ Remote calls require [publication and caller access](02-configuration.md).
 ## CLI
 
 ```sh
-flowapp help name=demo
-flowapp demo name=Flow
+flowdemo help name=greet
+flowdemo languages
+flowdemo greet name=Flow
 ```
 
 The CLI parses each `key=value` value as JSON and keeps it as a string if parsing fails. Use dots for nested fields. Shell-quote lists, objects, and arguments containing spaces, as in `'sections=["cpu","memory"]'`. To pass digits as a string, use `'name="123"'`.
 
 | Command | Where it runs |
 | --- | --- |
-| `flowapp start` | Start a local managed service |
-| `flowapp start job=demo name=Flow` | Run one local job in a fresh instance |
-| `flowapp build skill` | Call `build_skill` locally and write the file |
-| `flowapp plugins list`, `flowapp plugins inspect NAME` | Read plugins in the current Python environment |
-| `flowapp daemon status`, `restart`, `stop` | Contact the daemon through the local workspace. Restart requires `request_key` |
-| `flowapp demo name=Flow` | Send the job name and arguments to the HTTP service |
+| `flowdemo start` | Start a local managed service |
+| `flowdemo start job=greet name=Flow` | Run one local job in a fresh instance |
+| `flowdemo build skill` | Call `build_skill` locally and write the file |
+| `flowdemo plugins list`, `flowdemo plugins inspect NAME` | Read plugins in the current Python environment |
+| `flowdemo daemon status`, `restart`, `stop` | Contact the daemon through the local workspace. Restart requires `request_key` |
+| `flowdemo greet name=Flow` | Send the job name and arguments to the HTTP service |
 
 `config` selects a YAML file. For remote calls the CLI reads connection settings from it. For `start job=...`, application settings such as `service` and `jobs` configure the local app. The remaining fields go to the job. Use HTTP or the SDK for arguments that conflict with CLI options.
 
@@ -38,10 +39,10 @@ Regular calls return JSON. The CLI exits with code 1 on `success=false`. Streami
 ## HTTP
 
 ```sh
-curl --json '{"name":"Flow"}' http://127.0.0.1:8080/demo
+curl --json '{"name":"Flow"}' http://127.0.0.1:8080/greet
 ```
 
-Send `POST /<job_name>` with a JSON object. An empty body is equivalent to `{}`. With authentication enabled, add `Authorization: Bearer <token>`. A Python `Request` model trims strings and rejects unknown fields by default. Jobs like `demo` that declare `parameters` in YAML use JSON Schema instead. They preserve whitespace and reject extra fields unless the schema allows them.
+Send `POST /<job_name>` with a JSON object. An empty body is equivalent to `{}`. With authentication enabled, add `Authorization: Bearer <token>`. A Python `Request` model trims strings and rejects unknown fields by default. `greet` uses [GreetRequest](../../../flowdemo/flowdemo/greetings.py). Jobs that declare YAML `parameters` use JSON Schema. They preserve whitespace and reject extra fields unless the schema allows them.
 
 ### Response fields
 
@@ -55,14 +56,14 @@ Send `POST /<job_name>` with a JSON object. An empty body is equivalent to `{}`.
 A successful ordinary request returns HTTP 200. An accepted service restart returns 202. Check readiness separately for the new worker.
 
 <details>
-<summary>Full response for <code>demo</code></summary>
+<summary>Full response for <code>greet</code></summary>
 
 ```json
 {
   "success": true,
   "answer": "Hello, Flow!",
   "metadata": {
-    "job": "demo",
+    "job": "greet",
     "worker_id": "ab4cda5df9764129acfa1d0b12f70cfa",
     "execution_id": "9433cacb913c42cb9ba688af8626992b",
     "request_id": "45135da637db4e18bbcc243619f69d95",
@@ -90,7 +91,7 @@ During idle periods, the server may send `: ping`. Once streaming starts, errors
 
 ## MCP
 
-FlowApp exposes only `demo` over Streamable HTTP at `/mcp`.
+FlowDemo exposes `greet` and `languages` over Streamable HTTP at `/mcp`.
 
 ```python
 import asyncio
@@ -99,7 +100,7 @@ from fastmcp import Client
 async def main():
     async with Client("http://127.0.0.1:8080/mcp") as client:
         print([tool.name for tool in await client.list_tools()])
-        result = await client.call_tool("demo", {"name": "Flow"})
+        result = await client.call_tool("greet", {"name": "Flow"})
         print(result.structured_content["answer"])
 
 asyncio.run(main())
@@ -111,11 +112,11 @@ The tool name is `service.mcp.prefix` followed directly by the original job name
 
 ```python
 import asyncio
-from flowapp import FlowApp
+from flowdemo import FlowDemo
 
 async def main():
-    async with FlowApp() as app:
-        result = await app.call("demo", name="Flow")
+    async with FlowDemo() as app:
+        result = await app.call("greet", name="Flow")
         print(result.answer if result.success else result.metadata["error"])
 
 asyncio.run(main())

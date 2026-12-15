@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="389" viewBox="0 0 1000 389"
      role="img" aria-labelledby="title desc" text-anchor="middle">
-  <title id="title">How FlowApp generates SKILL.md</title>
-  <desc id="desc">The command flowapp build skill reads the active app configuration, input schemas, and matching template. It writes skills/flowapp/SKILL.md locally. The agent still needs access to a tool interface.</desc>
+  <title id="title">How FlowDemo generates SKILL.md</title>
+  <desc id="desc">The command flowdemo build skill reads the public jobs, arguments and examples from the app and uses the built-in template. It writes skills/flowdemo/SKILL.md locally. The agent still needs access to a tool interface.</desc>
   <defs>
     <style>
       :root {
@@ -49,25 +49,25 @@
   <rect x="1" y="1" width="998" height="387" rx="24" fill="var(--bg)" stroke="var(--edge)" stroke-width="1.5"/>
   <g class="detail">
     <rect x="26" y="26" width="313" height="269" rx="17" class="paper"/>
-    <text x="49" y="61" class="tag blue" text-anchor="start">APPLICATION</text>
+    <text x="49" y="61" class="tag blue" text-anchor="start">FLOWDEMO</text>
     <rect x="48" y="84" width="43" height="43" rx="12" class="sky"/>
     <g class="ico blue" transform="translate(57.5 93.5) scale(0.958)">
       <path d="M3 5h5m5 0h8M3 12h10m5 0h3M3 19h2m5 0h11M8 3v4h5V3ZM13 10v4h5v-4ZM5 17v4h5v-4Z"/>
     </g>
-    <text x="108" y="104" class="bold" text-anchor="start">Job settings</text>
-    <text x="108" y="129" class="note" text-anchor="start">Name and interfaces</text>
+    <text x="108" y="104" class="bold" text-anchor="start">Public jobs</text>
+    <text x="108" y="129" class="note" text-anchor="start">greet · languages</text>
     <rect x="48" y="156" width="43" height="43" rx="12" class="sky"/>
     <g class="ico blue" transform="translate(57.5 165.5) scale(0.958)">
       <path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/>
     </g>
-    <text x="108" y="176" class="bold" text-anchor="start">Input schema</text>
-    <text x="108" y="201" class="note" text-anchor="start">Arguments and types</text>
+    <text x="108" y="176" class="bold" text-anchor="start">Parameters</text>
+    <text x="108" y="201" class="note" text-anchor="start">name · language</text>
     <rect x="48" y="228" width="43" height="43" rx="12" class="sky"/>
     <g class="ico blue" transform="translate(57.5 237.5) scale(0.958)">
       <path d="M14 2H5a1 1 0 0 0-1 1v18a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V8ZM14 2v6h6M8 12h8M8 16h6"/>
     </g>
-    <text x="108" y="248" class="bold" text-anchor="start">Skill template</text>
-    <text x="108" y="273" class="note" text-anchor="start">Examples by version</text>
+    <text x="108" y="248" class="bold" text-anchor="start">Example input</text>
+    <text x="108" y="273" class="note" text-anchor="start">name=Flow</text>
     <!-- Build locally, without an HTTP worker. -->
     <circle cx="485" cy="103" r="31" class="lilac"/>
     <g class="ico purple" transform="translate(468.5 86.5) scale(1.375)">
@@ -75,36 +75,36 @@
     </g>
     <path class="wire" d="M339 165H621" marker-end="url(#arrow)"/>
     <rect x="362" y="141" width="241" height="48" rx="11" class="lilac" stroke="var(--purple)" stroke-opacity=".25"/>
-    <text x="482" y="171" class="mono strong purple">flowapp build skill</text>
-    <text x="485" y="221" class="note">Runs offline</text>
-    <!-- An excerpt of the generated English document. -->
+    <text x="482" y="171" class="mono strong purple">flowdemo build skill</text>
+    <text x="485" y="221" class="note">Built-in template</text>
+    <!-- One guide describes both jobs. -->
     <path d="M648 26H907L974 92V277Q974 295 956 295H648Q630 295 630 277V44Q630 26 648 26Z" class="paper"/>
     <path d="M907 26V76Q907 92 923 92H974Z" class="mint" stroke="var(--edge)" stroke-width="1.5"/>
     <g class="ico teal" transform="translate(656.5 48.5) scale(1.125)">
       <path d="M14 2H5a1 1 0 0 0-1 1v18a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V8ZM14 2v6h6M8 12h8M8 16h6"/>
     </g>
     <text x="696" y="70" class="heading" text-anchor="start">SKILL.md</text>
-    <text x="655" y="110" class="mono muted" text-anchor="start">skills/flowapp/SKILL.md</text>
+    <text x="655" y="110" class="mono muted" text-anchor="start">skills/flowdemo/SKILL.md</text>
     <path class="rule" d="M654 128L948 128"/>
-    <text x="655" y="163" class="mono strong teal" text-anchor="start">demo</text>
-    <text x="655" y="195" class="note" text-anchor="start">Greet a person by name.</text>
-    <text x="655" y="230" class="mono" text-anchor="start">name?: string</text>
-    <text x="655" y="266" class="mono strong teal" text-anchor="start">flowapp demo name=Flow</text>
+    <text x="655" y="163" class="mono strong teal" text-anchor="start">flowdemo greet name=Flow</text>
+    <text x="655" y="195" class="note" text-anchor="start">name · language</text>
+    <text x="655" y="230" class="mono strong teal" text-anchor="start">flowdemo languages</text>
+    <text x="655" y="266" class="note" text-anchor="start">List language codes</text>
     <rect x="26" y="316" width="948" height="51" rx="13" class="mint"/>
     <g class="ico teal" transform="translate(107 330) scale(0.917)">
       <path d="M21 8a6 6 0 1 1-12 0 6 6 0 1 1 12 0ZM11 12l-9 9h5v-3h3v-3h3M16.5 6.5h.1"/>
     </g>
-    <text x="151" y="348" class="body teal" text-anchor="start" style="font-weight:600">Give the agent access separately via CLI, MCP, HTTP, or the Python SDK.</text>
+    <text x="151" y="348" class="body teal" text-anchor="start" style="font-weight:600">Give the agent access to the CLI or connect it to MCP.</text>
   </g>
   <!-- Keep the main idea readable when embedded in a narrow column. -->
   <g class="compact" display="none">
-    <text x="500" y="63" class="big purple">flowapp build skill</text>
+    <text x="500" y="63" class="big purple">flowdemo build skill</text>
     <rect x="30" y="117" width="290" height="80" rx="17" class="sky"/>
-    <text x="175" y="168" class="big blue">Job settings</text>
+    <text x="175" y="168" class="big blue">Public jobs</text>
     <rect x="355" y="117" width="290" height="80" rx="17" class="sky"/>
     <text x="500" y="168" class="big blue">Inputs</text>
     <rect x="680" y="117" width="290" height="80" rx="17" class="sky"/>
-    <text x="825" y="168" class="big blue">Template</text>
+    <text x="825" y="168" class="big blue">Example</text>
     <path class="wire" d="M175 197V249" marker-end="url(#arrow)"/>
     <path class="wire" d="M500 197V249" marker-end="url(#arrow)"/>
     <path class="wire" d="M825 197V249" marker-end="url(#arrow)"/>
@@ -112,6 +112,6 @@
     <g class="ico teal" transform="translate(203.5 288.5) scale(1.958)">
       <path d="M14 2H5a1 1 0 0 0-1 1v18a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V8ZM14 2v6h6M8 12h8M8 16h6"/>
     </g>
-    <text x="530" y="323" class="big teal">skills/flowapp/SKILL.md</text>
+    <text x="530" y="323" class="big teal">skills/flowdemo/SKILL.md</text>
   </g>
 </svg>

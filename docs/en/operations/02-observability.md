@@ -2,7 +2,7 @@
 
 [中文](../../zh/operations/02-observability.md)
 
-[Enable management jobs and configure credentials](01-deployment.md) for the diagnostic commands.
+Use the command for the application you started. The examples below use `flowllm`. For FlowDemo, try `flowdemo health_check` and `flowdemo help name=greet`. [Enable management jobs and configure credentials](01-deployment.md) for the administrative commands.
 
 ## Start with three checks
 

@@ -40,5 +40,5 @@ export function codeBlock(source, lang, t, label = lang) {
   return `<div class="code-block">
     <div class="code-head">${escape(label)}<button type="button" class="copy-code" aria-label="${copy}" title="${copy}">
       ${icon('copy')}${icon('check')}</button></div>
-    <pre><code>${html}</code></pre></div>`
+    <pre><code data-language="${escape(lang)}">${html}</code></pre></div>`
 }

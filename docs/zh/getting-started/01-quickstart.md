@@ -2,62 +2,43 @@
 
 [English](../../en/getting-started/01-quickstart.md)
 
-## 1. 安装 FlowLLM 和 FlowApp
+## 1. 安装并运行 FlowDemo
 
-支持 Linux 和 macOS，需 Python 3.11+。
+在 Linux 或 macOS 上用 Python 3.11 及以上版本运行，无需 API Key。
 
 ```sh
 git clone https://github.com/FlowLLM-AI/flowllm.git
 cd flowllm
-pip install -e . -e ./docs/flowapp
+pip install -e . -e ./flowdemo
+
+flowdemo start job=greet name=Flow
 ```
 
-只装框架用 `pip install -e .`，后续工具教程还需要 [FlowApp 示例](../../flowapp/)。
+`answer` 应为 `Hello, Flow!`。[查看完整响应](../reference/01-api.md#响应字段)
 
-## 2. 在终端 A 启动服务
+## 2. 启动应用服务
+
+`start job=...` 执行一次后退出。要多次调用，在第一个终端中启动服务。
 
 ```sh
-flowllm start
+flowdemo start
 ```
 
-HTTP 和 MCP 共用 `http://127.0.0.1:8080`，MCP 路径为 `/mcp`。令牌配置见[部署指南](../operations/01-deployment.md)。
-
-## 3. 在终端 B 检查服务状态
+在另一个终端中查询支持的语言，再用中文问候。
 
 ```sh
-flowllm health_check
+flowdemo languages
+flowdemo greet name=Flow language=zh
 ```
 
-```jsonc
-{
-  "success": true,
-  "answer": {
-    "alive": true,
-    "ready": true,
-    "worker_id": "03e1129d1bb346a4bc74abd79bebe853"
-  },
-  "metadata": { /* ... */ }
-}
-```
+两次调用的 `answer` 分别是 `["en", "zh"]` 和 `"你好，Flow！"`。用 `flowdemo health_check` 检查服务是否就绪。HTTP 和 MCP 共用 `http://127.0.0.1:8080`。[Python SDK](../reference/01-api.md#python-sdk) 可以直接在当前进程中运行同一个应用。
 
-`alive` 表示 Worker 在运行，`ready` 表示可以接收业务请求。
-
-### 通过 HTTP 检查（默认本机配置）
+## 3. 生成 Agent 使用指南
 
 ```sh
-curl -sS -X POST http://127.0.0.1:8080/health_check
+flowdemo build skill language=zh
 ```
 
-CLI 与 HTTP 返回的 `answer.worker_id` 应一致。`flowllm start job=health_check` 检查的是新实例。
+打开 `skills/flowdemo/SKILL.md` 查看命令和 MCP 工具。在启动服务的目录中运行 `flowdemo daemon stop` 停止服务。
 
-## 4. 停止服务
-
-在启动服务的目录执行。
-
-```sh
-flowllm daemon stop
-```
-
-`FLOWLLM_URL` 指定 CLI 调用的远程服务。`daemon stop` 只管理本地工作区。
-
-下一步 → [开发第一个工具](02-first-tool.md) · [文档首页](../index.md)
+下一步 → [开发第一个应用](02-first-app.md) · [文档首页](../index.md)

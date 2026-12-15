@@ -2,53 +2,17 @@
 
 [中文](../../zh/guides/01-steps.md)
 
-Use a component to share logic or clients across [steps](../getting-started/02-first-tool.md).
+## 1. Share a component across jobs
 
-## 1. Share the greeting logic
-
-In [FlowApp](../../flowapp/flowapp/__init__.py), replace `DemoStep` and `register`. `DemoRequest` now defines the inputs and defaults.
-
-```python
-from flowllm import BaseComponent, BaseStep, Ref, Request
-from pydantic import Field
-
-class Greeter(BaseComponent):
-    component_type = "greeter"
-
-    def greet(self, name: str) -> str:
-        return f"Hello, {name}!"
-
-class DemoRequest(Request):
-    name: str = Field(default="flowllm", min_length=1)
-
-class DemoStep(BaseStep):
-    input_model = DemoRequest
-    greeter = Ref(Greeter)
-
-    async def execute(self):
-        ctx = self.context
-        ctx.response.answer = self.greeter.greet(ctx.request.name)
-
-def register(registry):
-    registry.register("greeter", "local", Greeter)
-    registry.register("step", "demo_step", DemoStep)
-```
-
-Replace the entire `jobs` section of the [configuration](../../flowapp/flowapp/default.yaml) with the following block, removing the original `parameters`. Here `greeter` is the component type, `local` is the implementation, and `default` is the instance name.
+In [FlowDemo](../getting-started/02-first-app.md), `GreetStep` and `LanguagesStep` both declare `greeter = Ref(Greeter)`. The [app](../../../flowdemo/flowdemo/__init__.py) registers `Greeter` under the component type `greeter` and backend `local`.
 
 ```yaml
 components:
   greeter:
     default: {backend: local}
-jobs:
-  demo:
-    description: Greet a person by name.
-    enable_serve: true
-    steps:
-      - {backend: demo_step, greeter: default}
 ```
 
-`Ref(Greeter)` resolves `greeter: default` to a component instance. Each execution creates a new `DemoStep` that uses the same running component.
+Both jobs select `greeter: default` in [default.yaml](../../../flowdemo/flowdemo/default.yaml). FlowLLM starts this component once per app instance and gives each step its own execution context.
 
 ## 2. Pass data between steps
 
@@ -56,7 +20,7 @@ jobs:
 
 ![Normalize turns ada into Ada and lin into Lin in separate contexts. Each Welcome step reads its own value and calls the shared Greeter.](../../figure/steps.svg)
 
-Define both steps in the same module as `Greeter`.
+Add these steps to [greetings.py](../../../flowdemo/flowdemo/greetings.py).
 
 ```python
 class Normalize(BaseStep):
@@ -72,7 +36,7 @@ class Welcome(BaseStep):
         ctx.response.answer = self.greeter.greet(ctx.values["person"])
 ```
 
-Append to `register(registry)`.
+Import `Normalize` and `Welcome` from `.greetings` in [`__init__.py`](../../../flowdemo/flowdemo/__init__.py), then append these lines to `register(registry)`.
 
 ```python
 registry.register("step", "normalize", Normalize)
@@ -93,7 +57,7 @@ jobs:
       - {backend: welcome, greeter: default}
 ```
 
-Run `flowapp start job=welcome name=ada` and expect `Hello, Ada!`. If a single step already declares `input_model`, omit `parameters` on that job.
+Run `flowdemo start job=welcome name=ada` and expect `Hello, Ada!`. If a single step already declares `input_model`, omit `parameters` on that job.
 
 | Context field | Purpose |
 | --- | --- |

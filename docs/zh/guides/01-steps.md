@@ -2,53 +2,17 @@
 
 [English](../../en/guides/01-steps.md)
 
-多个 [Step](../getting-started/02-first-tool.md) 可以通过组件共用业务逻辑或客户端。
+## 1. 在不同 Job 中共用组件
 
-## 1. 把问候逻辑交给组件
-
-替换 [FlowApp](../../flowapp/flowapp/__init__.py) 中的 `DemoStep` 和 `register`，改由 `DemoRequest` 定义输入参数和默认值。
-
-```python
-from flowllm import BaseComponent, BaseStep, Ref, Request
-from pydantic import Field
-
-class Greeter(BaseComponent):
-    component_type = "greeter"
-
-    def greet(self, name: str) -> str:
-        return f"Hello, {name}!"
-
-class DemoRequest(Request):
-    name: str = Field(default="flowllm", min_length=1)
-
-class DemoStep(BaseStep):
-    input_model = DemoRequest
-    greeter = Ref(Greeter)
-
-    async def execute(self):
-        ctx = self.context
-        ctx.response.answer = self.greeter.greet(ctx.request.name)
-
-def register(registry):
-    registry.register("greeter", "local", Greeter)
-    registry.register("step", "demo_step", DemoStep)
-```
-
-把[配置文件](../../flowapp/flowapp/default.yaml)中的 `jobs` 整段替换为以下内容，移除原来的 `parameters`。`greeter` 是组件类型，`local` 是实现名称，`default` 是实例名。
+[FlowDemo](../getting-started/02-first-app.md) 的 `GreetStep` 和 `LanguagesStep` 都声明了 `greeter = Ref(Greeter)`。[应用](../../../flowdemo/flowdemo/__init__.py) 将 `Greeter` 注册为 `greeter` 类型的 `local` 实现。
 
 ```yaml
 components:
   greeter:
     default: {backend: local}
-jobs:
-  demo:
-    description: Greet a person by name.
-    enable_serve: true
-    steps:
-      - {backend: demo_step, greeter: default}
 ```
 
-`Ref(Greeter)` 把配置中的 `greeter: default` 解析为组件对象。每次执行都会创建新的 `DemoStep`，它们拿到同一个已启动的组件。
+两个 Job 在 [default.yaml](../../../flowdemo/flowdemo/default.yaml) 中都选择 `greeter: default`。每个应用实例只启动一次该组件，每次调用都有独立的执行上下文。
 
 ## 2. 在多个 Step 之间传递数据
 
@@ -56,7 +20,7 @@ jobs:
 
 ![Normalize 分别把 ada 和 lin 转成 Ada 和 Lin。每次调用的 Welcome 都从自己的上下文读取名字，交给共享的 Greeter 生成问候语。](../../figure/steps.svg)
 
-将 `Normalize` 和 `Welcome` 放在 `Greeter` 所在模块。
+在 [greetings.py](../../../flowdemo/flowdemo/greetings.py) 中增加下面两个 Step。
 
 ```python
 class Normalize(BaseStep):
@@ -72,7 +36,7 @@ class Welcome(BaseStep):
         ctx.response.answer = self.greeter.greet(ctx.values["person"])
 ```
 
-在 `register(registry)` 末尾追加注册代码。
+在 [`__init__.py`](../../../flowdemo/flowdemo/__init__.py) 中从 `.greetings` 导入 `Normalize` 和 `Welcome`，在 `register(registry)` 末尾追加以下两行。
 
 ```python
 registry.register("step", "normalize", Normalize)
@@ -93,7 +57,7 @@ jobs:
       - {backend: welcome, greeter: default}
 ```
 
-运行 `flowapp start job=welcome name=ada` 应得到 `Hello, Ada!`。单 Step 已声明 `input_model` 时，不能再给同一个 Job 设置 `parameters`。
+运行 `flowdemo start job=welcome name=ada` 应得到 `Hello, Ada!`。单 Step 已声明 `input_model` 时，不能再给同一个 Job 设置 `parameters`。
 
 | 上下文字段 | 用法 |
 | --- | --- |

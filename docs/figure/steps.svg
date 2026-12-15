@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="348" viewBox="0 0 1000 348"
      role="img" aria-labelledby="title desc" text-anchor="middle">
-  <title id="title">Two calls share one Greeter</title>
-  <desc id="desc">Each call creates a Normalize step and a Welcome step. The name is passed in context.values as person. Each Welcome uses the same Greeter instance. Ada and Lin get separate answers.</desc>
+  <title id="title">Two requests share FlowDemo’s Greeter component</title>
+  <desc id="desc">The welcome example extends FlowDemo. Each call creates a Normalize step and a Welcome step. The name is passed in context.values as person. Each Welcome uses the same Greeter instance. Ada and Lin get separate answers.</desc>
   <defs>
     <style>
       :root {
@@ -89,7 +89,7 @@
     <g class="ico teal" transform="translate(546 173) scale(1.083)">
       <path d="M12 2 2 7v10l10 5 10-5V7ZM2 7l10 5 10-5M12 12v10M7 4.5l10 5"/>
     </g>
-    <text x="586" y="182" class="bold teal" text-anchor="start">Shared Greeter</text>
+    <text x="586" y="182" class="bold teal" text-anchor="start">One shared Greeter</text>
     <text x="586" y="204" class="mono small teal" text-anchor="start">greeter: default</text>
     <path class="wire dash" d="M673 157V130" marker-end="url(#arrow)"/>
     <path class="wire dash" d="M673 216V243" marker-end="url(#arrow)"/>
@@ -117,6 +117,6 @@
     <rect x="684" y="158" width="289" height="80" rx="17" class="lilac"/>
     <text x="828.5" y="209" class="big purple">Hello, Lin!</text>
     <rect x="29" y="266" width="944" height="60" rx="15" class="mint"/>
-    <text x="500" y="307" class="big teal">Both calls share one Greeter</text>
+    <text x="500" y="307" class="big teal">FlowDemo shares one Greeter</text>
   </g>
 </svg>

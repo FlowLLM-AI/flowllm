@@ -65,7 +65,8 @@ kbd,dialog form button { font:12px Geist,sans-serif; padding:2px 6px; border-rad
 .tools .menu-button,#drawer,[data-theme=dark] .sun,[data-theme=light] .moon,.menu-button[aria-expanded=false] .close,.menu-button[aria-expanded=true] .menu { display:none }
 footer { border-top:1px solid var(--border) }
 footer>div { padding-block:36px; gap:24px; font-size:14px; flex-wrap:wrap; color:var(--muted) }
-footer span { margin-right:auto }
+footer span { margin-right:auto; text-wrap:balance }
+footer span a { white-space:nowrap }
 footer .brand { font-size:20px; color:var(--ink) }
 footer .icon,.source .icon { width:14px }
 html:has(dialog[open]),html:has(#drawer:not([hidden])) { overflow:hidden }
@@ -115,8 +116,9 @@ pre { overflow:auto; padding:19px; font:14px/1.8 var(--mono); tab-size:4; color:
   #drawer nav:first-child a { padding:11px 12px; background:var(--hover); border-radius:8px }
   #drawer nav:first-child svg { width:14px }
   footer>div { gap:14px; padding:28px 6%; font-size:13px }
-  footer span { width:calc(100% - 150px) }
+  footer span { width:100%; line-height:1.6 }
   pre { font-size:12.5px; padding:15px }
+  pre code[data-language=sh] { white-space:pre-wrap; overflow-wrap:anywhere }
 }
 @media(max-width:380px) {
   .tools,.nav-inner { gap:12px }

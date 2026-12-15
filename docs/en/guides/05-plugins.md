@@ -2,7 +2,7 @@
 
 [中文](../../zh/guides/05-plugins.md)
 
-Use `AppSpec.register` for application-specific steps. Package shared steps as plugins.
+[FlowDemo](../../../flowdemo/flowdemo/__init__.py) registers its own steps with `AppSpec.register`. To share steps across applications, package them as a plugin. Each application chooses which plugins to load.
 
 ## 1. Create the package
 

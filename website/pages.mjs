@@ -69,7 +69,7 @@ export function renderPage(page, peers, other) {
     if (!target) throw Error('Missing page ' + key)
     return root + (target.url || './')
   }
-  const title = file ? escape(page.title) + ' · FlowLLM' : 'FlowLLM — ' + t('Python tools for AI agents', '面向 AI Agent 的 Python 工具开发框架')
+  const title = file ? escape(page.title) + ' · FlowLLM' : 'FlowLLM — ' + t('Build agent-ready Python applications', '面向 AI Agent 的 Python 应用开发框架')
   const description = page.search?.[0].text.trim().slice(0, 175) || peers.find(p => p.key === 'readme').search[0].text
   return `<!doctype html>
 <html lang="${lang === 'zh' ? 'zh-CN' : 'en'}" data-root="${root}" data-tab="${page.tab}" data-theme="light">
@@ -77,6 +77,7 @@ export function renderPage(page, peers, other) {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${title}</title>
+  <meta name="author" content="${escape(page.author)}">
   <meta name="description" content="${escape(description)}">
   <link rel="icon" type="image/svg+xml" href="${root}assets/mark.svg">
   <link rel="alternate" hreflang="${other.lang}" href="${root}${other.url || './'}">
@@ -91,8 +92,8 @@ export function renderPage(page, peers, other) {
   ${navigation(page, peers, other, link)}
   ${file ? reader(page, peers.filter(p => p.tab === page.tab)) : landing(page, peers, link)}
   <footer><div><a class="brand" href="${link('home')}"><img src="${root}assets/mark.svg" width="27" height="26" alt="">FlowLLM</a>
-    <span>v${page.version} · <a href="${repo}/blob/main/LICENSE">Apache 2.0</a></span>
-    <a href="${link('index.md')}">${t('Docs', '文档')}</a><a href="${link('readme')}">README</a>
+    <span>${escape(page.author)} · <a href="${repo}/blob/main/LICENSE">Apache 2.0</a></span>
+    <a href="${link('index.md')}">${t('Docs', '文档')}</a><a href="${link('flowdemo')}">FlowDemo</a><a href="${link('readme')}">README</a>
     <a href="${link('contributing.md')}">${t('Contributing', '参与贡献')}</a><a href="${repo}">GitHub ${icon('external')}</a>
   </div></footer>
 </body></html>\n`

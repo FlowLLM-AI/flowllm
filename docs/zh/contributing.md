@@ -2,16 +2,15 @@
 
 [English](../en/contributing.md)
 
-修改工具参数时，同步检查请求模型、`help`、MCP 工具列表、生成的 Skill 和示例。
+修改应用的输入参数时，同步检查请求模型、`help`、MCP 工具列表、生成的 Skill 和示例。
 
 ## 准备环境
 
 在 Linux 或 macOS 上使用 Python 3.11+，从仓库根目录执行。
 
 ```sh
-pip install -e '.[dev]' -e ./docs/flowapp
+pip install -e '.[dev]' -e ./flowdemo
 pip check
-
 ```
 
 ## 源码地图
@@ -25,11 +24,11 @@ pip check
 | [config](../../flowllm/config/) / [schema](../../flowllm/schema/) | 参数解析、配置加载和请求模型 |
 | [builtin](../../flowllm/builtin/) / [plugin](../../flowllm/plugin/) | 内置注册、预设、Skill 语言资源和插件发现 |
 | [daemon](../../flowllm/daemon/) / [task](../../flowllm/task/) | 工作区、Worker、任务队列、存储与子进程 |
-| [示例](../flowapp/) / [测试](../../tests/) | 可安装的 FlowApp、单元测试与跨进程验证 |
+| [示例](../../flowdemo/) / [测试](../../tests/) | 可安装的 FlowDemo、单元测试与跨进程验证 |
 
-## 增加一个内置工具
+## 增加一个内置 Job
 
-1. 先考虑在自己的应用里[注册 Step](getting-started/02-first-tool.md)。框架通用能力才放入内置目录。
+1. 先考虑在自己的应用里[注册 Step](getting-started/02-first-app.md)。框架通用能力才放入内置目录。
 2. 在 `steps/system/` 或 `steps/management/` 定义 Step。用输入模型描述参数，相关管理操作共用一个带 `action` 的 Job。
 3. 需要共享资源时实现 [BaseComponent](../../flowllm/core/component.py)，组件间用 `bind()`，Step 用 `Ref`。
 4. 更新相关包的 `__all__` 和[注册表](../../flowllm/builtin/__init__.py)，在[预设](../../flowllm/builtin/config/)配置 Job。审查默认可见性、角色限制和输出。
@@ -38,7 +37,7 @@ pip check
 ## 检查与测试
 
 ```sh
-python -m pytest tests/unit/test_build_skill.py tests/integration/test_flowapp.py -q
+python -m pytest tests/unit/test_build_skill.py tests/integration/test_flowdemo.py -q
 pre-commit run --all-files
 python -m pyright
 python -m pytest tests -q --cov
@@ -52,7 +51,7 @@ python -m pytest tests -q --cov
 
 示例应能直接运行，参数定义放在[参考文档](reference/01-api.md)。移动页面时同步更新中英文 README 和[文档首页](index.md)。
 
-用 `flowapp build skill` 检查 `skills/flowapp/SKILL.md`，再用 `flowapp build skill language=zh` 检查同一份文件的中文版本。调整格式时修改[共用模板](../../flowllm/builtin/skill/SKILL.md.tmpl)，修改业务提示时编辑[应用配置](../flowapp/flowapp/default.yaml)。框架仓库不提交生成的 Skill。
+用 `flowdemo build skill` 检查 `skills/flowdemo/SKILL.md`，再用 `flowdemo build skill language=zh` 检查同一份文件的中文版本。调整格式时修改[共用模板](../../flowllm/builtin/skill/SKILL.md.tmpl)，修改业务提示时编辑[应用配置](../../flowdemo/flowdemo/default.yaml)。框架仓库不提交生成的 Skill。
 
 ### 预览 GitHub Pages
 
@@ -84,6 +83,6 @@ python -m twine check --strict dist/*
 
 [测试工作流](../../.github/workflows/unittest.yml)覆盖 Python 3.11、3.12 和 3.13。用 `--cov` 跑完整测试，检查 [pyproject.toml](../../pyproject.toml) 中设置的 70% 覆盖率门槛。发布前在干净环境安装构建出的 wheel，在仓库外验证 CLI、预设、Skill 资源和四种调用入口。
 
-发布前核对标签与 `flowllm.__version__`，并检查[发布工作流](../../.github/workflows/python-publish.yml)。GitHub 预发布也可能触发 PyPI 上传。
+发布前核对标签与 `flowllm.__version__`，并检查[发布工作流](../../.github/workflows/python-publish.yml)。检查通过后，工作流会将测试过的 wheel 和源码包附到 GitHub Release。预发布只上传到 GitHub，正式发布还会将同一批文件上传到 PyPI。
 
 [文档首页](index.md) · [项目首页](../../README_ZH.md)

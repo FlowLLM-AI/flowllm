@@ -1,6 +1,8 @@
-# 内置工具与参数
+# 内置 Job 与参数
 
 [English](../../en/reference/03-builtin-jobs.md)
+
+每个应用都可以在业务 Job 之外使用内置 Job。例如，`flowdemo help name=greet` 查询问候功能的参数，`flowdemo build skill` 生成 FlowDemo 的使用指南。下文以框架内置的 `flowllm` 应用为例。
 
 10 个内置 Job 都使用 `base` 后端，由[预设](02-configuration.md)决定加载范围。用 `flowllm help` 查看当前身份可用的 HTTP 工具，用 `flowllm help name=manage_jobs` 查看已开放工具的参数。
 

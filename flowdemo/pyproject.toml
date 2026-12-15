@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "flowdemo"
+dynamic = ["version"]
+description = "A bilingual greeting application built with FlowLLM."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["flowllm>=0.4,<0.5", "pydantic>=2.10,<3"]
+classifiers = ["Private :: Do Not Upload"]
+
+[project.scripts]
+flowdemo = "flowdemo:main"
+
+[tool.setuptools]
+# Keep the importable package ahead of the repository's flowdemo directory in editable installs.
+package-dir = {"" = "."}
+packages = ["flowdemo"]
+
+[tool.setuptools.dynamic]
+version = {attr = "flowdemo._version.__version__"}
+
+[tool.setuptools.package-data]
+flowdemo = ["default.yaml"]

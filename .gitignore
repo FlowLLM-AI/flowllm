@@ -23,6 +23,7 @@ __pycache__/
 .ruff_cache/
 .mypy_cache/
 .coverage
+.coverage.*
 coverage.xml
 htmlcov/
 
@@ -44,8 +45,8 @@ temp*/
 
 # FlowLLM runtime data
 .flowllm/
-.flowapp/
-.flowapp-test/
+.flowdemo/
+.flowdemo-test/
 .sample/
 vault/
 *.db

@@ -2,6 +2,8 @@
 
 [中文](../../zh/reference/03-builtin-jobs.md)
 
+Applications inherit the built-in jobs alongside their own. For example, `flowdemo help name=greet` inspects FlowDemo’s job and `flowdemo build skill` generates a guide for that app. The commands below use the built-in `flowllm` application.
+
 The 10 built-in jobs use the `base` backend. [Presets](02-configuration.md) determine which jobs load. `flowllm help` lists the HTTP tools visible to the caller. `flowllm help name=manage_jobs` shows the parameters of a published tool.
 
 | Job | Step | Source | Remote by default | Purpose |

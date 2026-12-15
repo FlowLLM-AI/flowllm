@@ -2,7 +2,7 @@
 
 [中文](../../zh/operations/01-deployment.md)
 
-Each workspace has one daemon supervising the service worker and task processes.
+Run `flowdemo start` to serve FlowDemo, or `flowllm start` for the built-in application used below. Each workspace has one daemon supervising the service worker and independent tasks. Stop any app already using port 8080 before starting another.
 
 ![ServiceManager replaces the worker while TaskManager keeps the running task under the same task ID and PID.](../../figure/runtime.svg)
 

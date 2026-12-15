@@ -2,7 +2,7 @@
 
 [中文](../../zh/guides/03-tasks.md)
 
-The daemon runs each task in a separate process so it can continue across worker restarts.
+Use a task when the application should return an ID immediately and keep working in a separate process. The daemon supervises that process, so a worker restart can leave the computation running.
 
 ## 1. Run the counter example
 

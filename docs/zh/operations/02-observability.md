@@ -2,7 +2,7 @@
 
 [English](../../en/operations/02-observability.md)
 
-诊断命令需要[开启管理工具并配置凭证](01-deployment.md)。
+使用启动应用时的命令名。下文以 `flowllm` 为例。排查 FlowDemo 时，先运行 `flowdemo health_check` 和 `flowdemo help name=greet`。管理命令需要[开启管理功能并配置凭证](01-deployment.md)。
 
 ## 先做三项检查
 

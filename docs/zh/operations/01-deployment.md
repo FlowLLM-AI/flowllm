@@ -2,7 +2,7 @@
 
 [English](../../en/operations/01-deployment.md)
 
-每个工作区由一个 Daemon 管理服务 Worker 和各个任务进程。
+`flowdemo start` 启动示例应用。下文用 `flowllm start` 启动框架内置应用。每个工作区有一个 Daemon，负责管理服务 Worker 和独立任务。切换应用前先释放 8080 端口。
 
 ![Daemon 通过 ServiceManager 更换 Worker。TaskManager 管理的任务继续运行，任务 ID 和进程 PID 保持不变。](../../figure/runtime.svg)
 

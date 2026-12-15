@@ -69,6 +69,21 @@ test('both homepages, READMEs and documentation indexes ship with working links 
   }
 })
 
+test('quickstarts keep setup and first call together and link to an expandable API example', () => {
+  for (const [lang, prefix] of [['en', ''], ['zh', 'zh/']]) {
+    for (const path of [prefix + 'readme/', 'docs/' + lang + '/getting-started/01-quickstart/']) {
+      const section = read(path + 'index.html').split('<h2 ').find(part => part.includes('flowllm.git'))
+      assert.ok(section, path)
+      assert.equal(section.match(/<pre>/g)?.length, 1, path)
+      assert.match(section, /flowdemo start job=greet name=Flow/)
+      assert.match(section, /Hello, Flow!/)
+      assert.match(section, /reference\/01-api\/#/)
+    }
+    const api = read('docs/' + lang + '/reference/01-api/index.html')
+    assert.match(api, /<details>\s*<summary>.*<\/summary>\s*<div class="code-block">/)
+  }
+})
+
 test('language switches are reciprocal and stay in the same tab', () => {
   for (const page of pages.values()) {
     const other = pages.get(page.translation)

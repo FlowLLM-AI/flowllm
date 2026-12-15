@@ -1,19 +1,22 @@
-description: "当用户要求运行或查看 $app 的以下任务时使用此技能：$names。"
-connect: "## 接入方式"
-service: '使用已运行的服务。本地部署时，由操作者用与生成指南相同的配置执行 `$app start`。'
-mcp: '- **MCP** — 通过 Streamable HTTP 连接 `$url$path`，调用下方列出的工具。参数传 JSON 对象，无参数时传 `{}`。'
-cli: '- **CLI** — 执行 `$app JOB key=value`，将 `FLOWLLM_URL` 设为 `$url` 或实际部署地址。没有参数时省略 `key=value`。'
-sdk: '- **Python SDK** — 在应用上下文中使用 `await app.call("JOB", **args)`，流式任务用 `app.stream("JOB", **args)` 异步迭代。'
-guide: |
-  每个 Job 只选一个列出的入口，遵守宿主授权范围。
-  先确认 `success` 再读取 `answer`，失败时查看 `metadata.error`。
-  改变状态前确认用户意图，结果中不要包含凭证。
-  参数后的 `?` 表示可选。
-automatic: 自动运行，请勿直接调用。
-auth: 远程调用需要授权。
-managed: 仅适用于受管服务。
-none: 无参数。
-unavailable: 没有可用动作。
+description: "使用 $app 调用可用工具并检查执行结果。"
+quick: CLI 快速开始
+service: '使用已运行的服务 `$url`，也可以通过 `FLOWLLM_URL` 指定部署地址。在本地部署时，使用相同配置运行 `$app start`。'
+cli: '执行 `$app JOB key=value`，无参数时省略 `key=value`。'
+help: '用 `$app help name=JOB` 查看命令的详细参数。'
+result: '先检查 `success`，成功时读取 `answer`，失败时查看 `metadata.error`。改变状态前确认用户意图，避免泄露凭证。'
+tools: 可用工具
+actions: "| 动作 | 必填参数 | 可选参数 |"
+parameters: "| 参数 | 类型 | 必填 | 默认值 |"
+required: 是
+optional: 否
+auth: 需要授权。
+stream: '逐条读取事件，直到收到 `[DONE]`。'
+mcp: MCP 接入
+endpoint: '通过 Streamable HTTP 连接 `$url$path`。'
+published: '已配置的工具（以实际授权为准）包括 $names。'
+mapping: '只调用客户端可见的工具。将 CLI 的键值参数转换为 JSON 对象，保留参数类型。无参数时传 `{}`。'
+equivalent: '例如，`$command` 等价于调用 `$tool`，传入 `$args`。'
+
 jobs:
   version: 查看应用版本。
   help: 查看 Job 输入参数，传入 name 可查询单个 Job。

@@ -5,7 +5,7 @@ from typing import Any, Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from croniter import croniter
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator, model_validator
 
 Language = Literal["en", "zh"]
 
@@ -58,6 +58,8 @@ class ServiceConfig(Settings):
 
 class SkillConfig(Settings):
     language: Language = "en"
+    description: str = ""
+    examples: dict[str, dict[str, JsonValue]] = Field(default_factory=dict)
     templates: dict[str, dict[Language, str]] = Field(default_factory=dict)
 
 

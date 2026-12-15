@@ -2,14 +2,16 @@
 
 [中文](../zh/index.md)
 
-## Get started
+Build a Python application once and call it through CLI, MCP, HTTP, or the Python SDK. Generate `SKILL.md` from your application to give an agent commands and examples.
 
-| Goal | Guide | What you’ll do |
-| --- | --- | --- |
-| Try FlowLLM | [Quickstart](getting-started/01-quickstart.md) | Check that the service is ready |
-| Write a tool | [Build your first tool](getting-started/02-first-tool.md) | Run and customize the `demo` greeting tool |
-| Give an agent instructions | [Generate an agent skill](getting-started/03-skill.md) | Create `SKILL.md` in English or Chinese |
-| Use a tool from an agent | [Connect an agent](getting-started/04-agent.md) | Get `Hello, Flow!` via CLI or MCP |
+## Get started with FlowDemo
+
+| Guide | What you’ll do |
+| --- | --- |
+| [Quickstart](getting-started/01-quickstart.md) | Install FlowDemo and run a greeting locally |
+| [Build your first app](getting-started/02-first-app.md) | Connect two jobs to a shared component and publish them |
+| [Generate an agent skill](getting-started/03-skill.md) | Create an English or Chinese guide for your application |
+| [Connect an agent](getting-started/04-agent.md) | Ask an agent to discover the available languages and greet someone |
 
 ## Build an application
 
@@ -33,4 +35,4 @@
 | [Deployment and service management](operations/01-deployment.md) | Workspaces, authentication, draining, restarts, and shutdown |
 | [Monitoring and troubleshooting](operations/02-observability.md) | Readiness, resources, logs, events, and diagnosis |
 
-[Project home](../../README.md) · [Contributing](contributing.md) · [FlowApp source](../flowapp/)
+[Project home](../../README.md) · [Contributing](contributing.md) · [FlowDemo source](../../flowdemo/)

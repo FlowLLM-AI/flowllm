@@ -3,8 +3,8 @@
 </h1>
 
 <p align="center">
-  <strong>A lightweight Python framework for building AI agent tools.</strong><br>
-  Build once, call via CLI, MCP, HTTP, or the Python SDK.
+  <strong>A lightweight Python framework for building agent-ready applications.</strong><br>
+  Build once. Call via CLI, MCP, HTTP, or the Python SDK.
 </p>
 
 <p align="center">
@@ -24,69 +24,66 @@
 
 ## 🧠 What is FlowLLM?
 
-FlowLLM uses a single input schema to validate tool calls, describe MCP tools, and generate **`SKILL.md`** for agents.
+FlowLLM helps you build and run Python applications that AI agents can use. Implement each capability once, expose it through CLI, MCP, HTTP, or the Python SDK, and generate **`SKILL.md`** with one command to show agents how to use your app.
 
-<img src="https://raw.githubusercontent.com/flowllm-ai/flowllm/main/docs/figure/flowllm-design-animated.svg" width="100%" alt="An agent follows the generated SKILL.md to call demo with the name Flow through one of four interfaces. Each returns Hello, Flow!">
+<img src="https://raw.githubusercontent.com/flowllm-ai/flowllm/main/docs/figure/flowllm-design-animated.svg" width="100%" alt="FlowDemo exposes one greeting through CLI, MCP, HTTP and the Python SDK. Its generated SKILL.md guides the agent.">
 
-| Feature | What you can do |
+| Capability | What you can do |
 | --- | --- |
-| Shared tools | Call the same Python logic from a script, an agent, or an existing application |
-| Agent skills | Generate tool names, arguments and available interfaces, with English or Chinese examples for each app version |
-| Components | Reuse clients and connections across calls and close them in reverse dependency order |
-| Jobs | Handle requests, stream results, run a background loop, or schedule work with cron |
-| Tasks | Track a long computation in its own process across worker restarts |
+| Application development | Combine Python steps into jobs that share clients, connections, and configuration |
+| Four interfaces | Call the same job from an agent, a shell, or another application |
+| Agent skills | Generate one guide per application with command examples, arguments, and MCP tools |
+| Scheduling | Respond to requests, stream results, run background loops, or schedule jobs with cron |
+| Independent tasks | Track long-running work across service worker restarts |
 
 ## 🚀 Quickstart
+
+Try FlowDemo locally with Python 3.11+ on Linux or macOS. No API key is needed.
 
 ```sh
 git clone https://github.com/FlowLLM-AI/flowllm.git
 cd flowllm
-pip install -e . -e ./docs/flowapp
+pip install -e . -e ./flowdemo
+
+flowdemo start job=greet name=Flow
 ```
 
-```sh
-flowapp start job=demo name=Flow
-```
+Look for `Hello, Flow!` in the `answer` field. [View the full response](https://github.com/FlowLLM-AI/flowllm/blob/main/docs/en/reference/01-api.md#response-fields)
 
-```jsonc
-{
-  "success": true,
-  "answer": "Hello, Flow!",
-  "metadata": { /* ... */ }
-}
-```
+## 🛠️ Build your first app
 
-## 🛠️ Build your first tool
-
-[FlowApp](https://github.com/flowllm-ai/flowllm/tree/main/docs/flowapp) implements `demo` in [`DemoStep`](https://github.com/flowllm-ai/flowllm/blob/main/docs/flowapp/flowapp/__init__.py).
+[FlowDemo](https://github.com/flowllm-ai/flowllm/tree/main/flowdemo/) has two jobs. `languages` lists the supported language codes and `greet` uses one to greet a person. Both share the same [`Greeter` component](https://github.com/flowllm-ai/flowllm/blob/main/flowdemo/flowdemo/greetings.py).
 
 ```python
-class DemoStep(BaseStep):
+class GreetStep(BaseStep):
+    input_model = GreetRequest
+    greeter = Ref(Greeter)
+
     async def execute(self):
-        name = self.context.arguments.get("name", "flowllm")
-        self.context.response.answer = f"Hello, {name}!"
+        ctx = self.context
+        ctx.response.answer = self.greeter.greet(ctx.request.name, ctx.request.language)
 ```
 
-[`default.yaml`](https://github.com/flowllm-ai/flowllm/blob/main/docs/flowapp/flowapp/default.yaml) exposes `demo` with one optional string, `name`. Run `flowapp start` for CLI, MCP, and HTTP. The SDK runs in process.
+[FlowDemo’s configuration](https://github.com/flowllm-ai/flowllm/blob/main/flowdemo/flowdemo/default.yaml) publishes both jobs. Run `flowdemo start` in a separate terminal for CLI, MCP, and HTTP. The Python SDK runs in process.
 
-| Interface | Call the same `demo` job |
+| Interface | Call the same `greet` job |
 | --- | --- |
-| CLI | `flowapp demo name=Flow` |
-| MCP | Connect to `http://127.0.0.1:8080/mcp` over Streamable HTTP. Call `demo` with `{"name":"Flow"}`. |
-| HTTP | `curl --json '{"name":"Flow"}' http://127.0.0.1:8080/demo` |
-| Python SDK | `await app.call("demo", name="Flow")` inside [`async with FlowApp() as app`](https://github.com/flowllm-ai/flowllm/blob/main/docs/en/reference/01-api.md#python-sdk) |
+| CLI | `flowdemo greet name=Flow` |
+| MCP | Connect to `http://127.0.0.1:8080/mcp` over Streamable HTTP. Call `greet` with `{"name":"Flow"}`. |
+| HTTP | `curl --json '{"name":"Flow"}' http://127.0.0.1:8080/greet` |
+| Python SDK | `await app.call("greet", name="Flow")` inside [`async with FlowDemo() as app`](https://github.com/flowllm-ai/flowllm/blob/main/docs/en/reference/01-api.md#python-sdk) |
 
 ## 🤖 Generate an agent skill
 
 ```sh
-flowapp build skill
+flowdemo build skill
 ```
 
-The [template](https://github.com/flowllm-ai/flowllm/blob/main/flowllm/builtin/skill/SKILL.md.tmpl) and job definitions generate `skills/flowapp/SKILL.md`. Add `language=zh` for Chinese.
+Copy `skills/flowdemo/` to your agent’s skills directory. The generated `SKILL.md` includes the CLI commands and their MCP equivalents. Give the agent CLI or MCP access and try this request.
 
-Copy `skills/flowapp/` to your agent’s skills directory and enable CLI or MCP access. Ask the agent to **greet Flow using FlowApp**.
+> Use FlowDemo to list the supported languages, then greet Flow in Chinese.
 
-Stop the service with `flowapp daemon stop`.
+The agent can call `languages`, then `greet` with `name=Flow language=zh` to get `你好，Flow！`. Stop the service with `flowdemo daemon stop`.
 
 ## 📚 Documentation
 
@@ -94,7 +91,7 @@ Stop the service with `flowapp daemon stop`.
 
 | Goal | Guides |
 | --- | --- |
-| Get started | [Quickstart](https://github.com/flowllm-ai/flowllm/blob/main/docs/en/getting-started/01-quickstart.md) · [First tool](https://github.com/flowllm-ai/flowllm/blob/main/docs/en/getting-started/02-first-tool.md) · [Skills](https://github.com/flowllm-ai/flowllm/blob/main/docs/en/getting-started/03-skill.md) · [Agent setup](https://github.com/flowllm-ai/flowllm/blob/main/docs/en/getting-started/04-agent.md) |
+| Get started | [Quickstart](https://github.com/flowllm-ai/flowllm/blob/main/docs/en/getting-started/01-quickstart.md) · [First app](https://github.com/flowllm-ai/flowllm/blob/main/docs/en/getting-started/02-first-app.md) · [Skills](https://github.com/flowllm-ai/flowllm/blob/main/docs/en/getting-started/03-skill.md) · [Agent setup](https://github.com/flowllm-ai/flowllm/blob/main/docs/en/getting-started/04-agent.md) |
 | Build an application | [Architecture](https://github.com/flowllm-ai/flowllm/blob/main/docs/en/architecture.md) · [Steps and components](https://github.com/flowllm-ai/flowllm/blob/main/docs/en/guides/01-steps.md) · [Jobs](https://github.com/flowllm-ai/flowllm/blob/main/docs/en/guides/02-jobs.md) · [Tasks](https://github.com/flowllm-ai/flowllm/blob/main/docs/en/guides/03-tasks.md) |
 | Integrate | [Embedding](https://github.com/flowllm-ai/flowllm/blob/main/docs/en/guides/04-embedding.md) · [Plugins](https://github.com/flowllm-ai/flowllm/blob/main/docs/en/guides/05-plugins.md) |
 | Look up parameters | [Interfaces](https://github.com/flowllm-ai/flowllm/blob/main/docs/en/reference/01-api.md) · [Configuration](https://github.com/flowllm-ai/flowllm/blob/main/docs/en/reference/02-configuration.md) · [Built-in jobs](https://github.com/flowllm-ai/flowllm/blob/main/docs/en/reference/03-builtin-jobs.md) |

@@ -2,23 +2,23 @@
 
 [English](../../en/reference/02-configuration.md)
 
-保存为 `app.yaml`。用 `flowapp start config=app.yaml` 启动服务，再用 `flowapp demo config=app.yaml name=Flow` 调用。
+保存为 `app.yaml`。用 `flowdemo start config=app.yaml` 启动服务，再用 `flowdemo greet config=app.yaml name=Flow` 调用。
 
 ```yaml
-workspace_dir: .flowapp-test
+workspace_dir: .flowdemo-test
 service:
   port: 8090
   mcp:
-    prefix: flowapp_
-    jobs: [demo]
+    prefix: flowdemo_
+    jobs: [greet]
 skill:
   language: zh
 jobs:
-  demo:
+  greet:
     enable_serve: true
 ```
 
-MCP 工具名变为 `flowapp_demo`。HTTP 路径仍是 `/demo`。用 `flowapp build skill config=app.yaml` 生成对应说明。结束时运行 `flowapp daemon stop config=app.yaml`。
+这份配置只向 MCP 发布 `flowdemo_greet`。HTTP 仍可访问 `/greet` 和 `/languages`。用 `flowdemo build skill config=app.yaml` 生成对应说明。结束时运行 `flowdemo daemon stop config=app.yaml`。
 
 ## 配置从哪里来
 
@@ -28,7 +28,7 @@ MCP 工具名变为 `flowapp_demo`。HTTP 路径仍是 `/demo`。用 `flowapp bu
 | [operations.yaml](../../../flowllm/builtin/config/operations.yaml) | 选用 `presets: [operations]` | `manage_jobs`、`machine_status`、`manage_components`、`manage_plugins` |
 | [managed.yaml](../../../flowllm/builtin/config/managed.yaml) | 受管模式自动加载 | `manage_task`、`manage_service` |
 
-默认只对外开放 `version`、`help` 和 `health_check`。
+内置 Job 默认只对外开放 `version`、`help` 和 `health_check`。
 
 [加载器](../../../flowllm/config/loader.py)按以下顺序合并，后面的值优先。字典递归合并，列表整体替换。
 
@@ -50,6 +50,8 @@ MCP 工具名变为 `flowapp_demo`。HTTP 路径仍是 `/demo`。用 `flowapp bu
 | `timezone` | `UTC` | Cron 使用的时区，如 `Asia/Shanghai` |
 | `job_history_limit` | `100` | 每个 Job 保留的已结束记录数，0 表示不保留 |
 | `skill.language` | `en` | 可选 `en` 或 `zh` |
+| `skill.description` | 空字符串 | 应用用途与触发场景。中文描述放在应用语言文件的 `description` 中 |
+| `skill.examples` | `{}` | 按 Job 原名配置 JSON 示例参数。CLI 和 MCP 共用，生成时只校验参数 |
 | `skill.templates` | `{}` | 按应用版本和语言组织的引言。包内翻译由 Python 侧 `AppSpec.skill_locales` 指定，见[生成 Skill](../getting-started/03-skill.md) |
 | `components` | `{}` | 按组件类型、实例名配置 `backend` 和构造参数 |
 | `jobs` | 由预设合并 | 按原始 Job 名配置下表字段 |
@@ -108,4 +110,4 @@ Job 名以英文字母开头，后续可用英文字母、数字和下划线。�
 | `logging.max_file_mb` / `logging.backup_count` | 50 / 5 | 单文件大小限制与应用日志轮转份数 |
 | `logging.total_limit_mb` / `logging.task_retention_days` | 1024 / 7 | 日志总量清理阈值与任务日志保留天数 |
 
-[配置模型与校验](../../../flowllm/schema/config.py) · [内置工具与参数](03-builtin-jobs.md) · [文档首页](../index.md)
+[配置模型与校验](../../../flowllm/schema/config.py) · [内置 Job 与参数](03-builtin-jobs.md) · [文档首页](../index.md)

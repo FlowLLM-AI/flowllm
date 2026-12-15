@@ -2,14 +2,16 @@
 
 [English](../en/index.md)
 
-## 从你的任务开始
+用 Python 开发一次应用，通过 CLI、MCP、HTTP 或 Python SDK 调用。根据应用配置一键生成 `SKILL.md`，让 Agent 了解命令、参数和示例。
 
-| 我想… | 从这里开始 | 完成后可以… |
-| --- | --- | --- |
-| 第一次运行 FlowLLM | [快速开始](getting-started/01-quickstart.md) | 确认服务已就绪 |
-| 写一个自己的工具 | [开发第一个工具](getting-started/02-first-tool.md) | 运行和修改问候工具 `demo` |
-| 给 Agent 生成使用说明 | [生成 Skill](getting-started/03-skill.md) | 生成中文或英文 `SKILL.md` |
-| 在 Agent 中调用工具 | [接入 Agent](getting-started/04-agent.md) | 通过 CLI 或 MCP 得到 `Hello, Flow!` |
+## 从 FlowDemo 开始
+
+| 指南 | 你将学会 |
+| --- | --- |
+| [快速开始](getting-started/01-quickstart.md) | 安装 FlowDemo，在本地运行一次问候 |
+| [开发第一个应用](getting-started/02-first-app.md) | 让两个 Job 共用一个组件，并对外提供服务 |
+| [生成 Skill](getting-started/03-skill.md) | 为应用生成中文或英文使用指南 |
+| [接入 Agent](getting-started/04-agent.md) | 让 Agent 查询可用语言，再选择语言问候用户 |
 
 ## 开发应用
 
@@ -29,8 +31,8 @@
 | --- | --- |
 | [调用接口](reference/01-api.md) | 四种入口、返回值、SSE、错误码 |
 | [配置参考](reference/02-configuration.md) | 预设、覆盖顺序、环境变量、角色和权限 |
-| [内置工具与参数](reference/03-builtin-jobs.md) | 10 个内置 Job、对应 Step、32 个管理动作 |
+| [内置 Job 与参数](reference/03-builtin-jobs.md) | 10 个内置 Job、对应 Step、32 个管理动作 |
 | [部署与服务管理](operations/01-deployment.md) | 工作区、鉴权、排空、重启、停止 |
 | [监控与问题排查](operations/02-observability.md) | 就绪检查、资源、日志、事件与故障定位 |
 
-[项目首页](../../README_ZH.md) · [开发与贡献](contributing.md) · [FlowApp 示例源码](../flowapp/)
+[项目首页](../../README_ZH.md) · [开发与贡献](contributing.md) · [FlowDemo 示例源码](../../flowdemo/)

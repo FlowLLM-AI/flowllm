@@ -1,15 +1,18 @@
-"""Render one agent skill from the caller's job and input contracts."""
+"""Generate one CLI guide with a compact MCP mapping for the same visible jobs."""
 
 import json
 import re
+import shlex
 from dataclasses import replace
 from importlib.resources import files
 from string import Template
 
-from ...config import Language, resource
-from ...core.scope import MANAGEMENT, visible
-from ...schema import Request
+from ...config import Language, parse, resource
+from ...core.scope import MANAGEMENT
+from ...schema import FlowError, Request
 from .. import BaseStep
+
+SYSTEM = MANAGEMENT | {"version", "help", "health_check", "build_skill"}
 
 
 class BuildSkill(Request):
@@ -20,96 +23,148 @@ def field_type(field):
     if not isinstance(field, dict):
         return "any"
     if "enum" in field:
-        return " | ".join(map(str, field["enum"]))
+        return " / ".join(map(str, field["enum"]))
     if "anyOf" in field:
-        options = [
-            field_type(f) for f in field["anyOf"] if not isinstance(f, dict) or f.get("type") != "null"
-        ]
-        return " | ".join(options) or "null"
+        return " / ".join(t for t in map(field_type, field["anyOf"]) if t != "null") or "null"
     if field.get("type") == "array":
         return field_type(field.get("items", {})) + "[]"
     kind = field.get("type", "object")
-    return " | ".join(kind) if isinstance(kind, list) else kind
+    return " / ".join(kind) if isinstance(kind, list) else kind
 
 
-def arguments(schema, labels):
-    for branch in schema.get("oneOf", [schema]):
-        if not isinstance(branch, dict):
-            continue
-        required = branch.get("required", [])
-        fields = []
-        for key, field in branch.get("properties", {}).items():
-            if key == "action" and isinstance(field, dict) and "const" in field:
-                fields.append(f"{key}={field['const']}")
-            else:
-                fields.append(f"{key}{'' if key in required else '?'}: {field_type(field)}")
-        yield "- " + ("`" + ", ".join(fields) + "`" if fields else labels["none"])
-    if schema.get("oneOf") == []:
-        yield "- " + labels["unavailable"]
+def sensitive(key, field, value=None, *, root=None, seen=frozenset()):
+    """Check the supplied values before rendering either CLI or MCP examples."""
+    if re.search("password|token|secret|api[_-]?key|credential", key, re.I):
+        return True
+    field = field if isinstance(field, dict) else {}
+    if field.get("writeOnly"):
+        return True
+    if id(field) in seen:
+        return False
+    if root is None:
+        root = field
+    # Pydantic uses local definitions for nested request models.
+    ref = field.get("$ref", "")
+    branches = [branch for kind in ("anyOf", "oneOf", "allOf") for branch in field.get(kind, [])]
+    if ref.startswith("#/$defs/"):
+        branches.append(root.get("$defs", {}).get(ref.removeprefix("#/$defs/")))
+    if any(sensitive(key, branch, value, root=root, seen=seen | {id(field)}) for branch in branches):
+        return True
+    if isinstance(value, dict):
+        fields = field.get("properties", {})
+        return any(
+            sensitive(k, fields.get(k, field.get("additionalProperties")), v, root=root)
+            for k, v in value.items()
+        )
+    if isinstance(value, list):
+        return any(sensitive("", field.get("items"), item, root=root) for item in value)
+    return False
 
 
-def interfaces(app, caller, job, labels):
-    cfg, name = job.config, job.name
-    if cfg.backend in {"cron", "background"}:
-        return [labels["automatic"]]
-    paths = []
-    managed = name in {"manage_task", "manage_service"}
-    if caller.protocol == "sdk":
-        paths.append(labels["managed"] if managed else "Python SDK")
-        if name == "build_skill" and caller.rules is None:
-            paths.append(f"CLI `{app.spec.app_name} build skill`")
-    remote = visible(app, replace(caller, protocol="http"), job)
-    if caller.protocol != "mcp" and remote:
-        paths.extend([f"CLI `{app.spec.app_name} {name}`", f"HTTP `POST /{name}`"])
-    if visible(app, replace(caller, protocol="mcp"), job):
-        paths.append(f"MCP `{app.config.service.mcp.tool_name(name)}`")
-    if remote and (cfg.requires_auth or name in MANAGEMENT):
-        paths.append(labels["auth"])
-    return paths
-
-
-def connection(app, caller, labels):
-    # A deployed client may use a proxy. Only local builds describe the configured listener.
-    if caller.protocol != "sdk" or caller.rules is not None:
+def default_value(key, field, local):
+    if not local or not isinstance(field, dict) or sensitive(key, field):
         return ""
-    svc = app.config.service
-    host: str = svc.host
-    host = {"0.0.0.0": "127.0.0.1", "::": "::1"}.get(host, host)
-    if ":" in host and not host.startswith("["):
-        host = f"[{host}]"
-    lines = []
-    if app.job_manager.public(replace(caller, protocol="http")):
-        lines.append(labels["service"] + "\n")
-        if app.job_manager.public(replace(caller, protocol="mcp")):
-            lines.append(labels["mcp"])
-        lines.append(labels["cli"])
-    lines.append(labels["sdk"])
-    text = labels["connect"] + "\n\n" + "\n".join(lines)
-    return Template(text).substitute(
-        app=app.spec.app_name, url=f"http://{host}:{svc.port}", path=svc.mcp.path
-    )
-
-
-def introduction(app, caller, language, locale):
-    if caller.protocol != "sdk" or caller.rules is not None:
+    value = field.get("default")
+    if value is None or isinstance(value, (dict, list)):
         return ""
+    return json.dumps(value, ensure_ascii=False).replace("|", r"\|").replace("`", r"\u0060")
 
+
+def fields(branch, local):
+    for key, field in branch.get("properties", {}).items():
+        kind = field_type(field).replace("|", r"\|")
+        yield key, kind, key in branch.get("required", []), default_value(key, field, local)
+
+
+def parameters(schema, labels, local):
+    """Keep each action and its required arguments on a single row."""
+    branches = [b for b in schema.get("oneOf", [schema]) if isinstance(b, dict) and b.get("properties")]
+    actions = [b["properties"].get("action") for b in branches]
+    if branches and all(isinstance(a, dict) and "const" in a for a in actions):
+        rows = [labels["actions"], "|---|---|---|"]
+        for branch, action in zip(branches, actions, strict=True):
+            required, optional = [], []
+            for key, kind, needed, default in fields(branch, local):
+                if key == "action":
+                    continue
+                value = f"={default}" if default else ""
+                (required if needed else optional).append(f"`{key}{value}` ({kind})")
+            rows.append(
+                f"| `action={action['const']}` | {', '.join(required) or '—'} | {', '.join(optional) or '—'} |"
+            )
+        yield "\n".join(rows)
+        return
+    for branch in branches:
+        rows = [labels["parameters"], "|---|---|---|---|"]
+        for key, kind, needed, default in fields(branch, local):
+            flag = labels["required" if needed else "optional"]
+            cell = f"`{default}`" if default else "—"
+            rows.append(f"| `{key}` | {kind} | {flag} | {cell} |")
+        yield "\n".join(rows)
+
+
+def argument(key, value):
+    # The CLI decodes JSON first. Strings such as "123" must keep their quotes.
+    raw = json.dumps(value, ensure_ascii=False, separators=(",", ":"))
+    if isinstance(value, str) and parse([f"{key}={value}"]) == {key: value}:
+        raw = value
+    return f"{key}={raw}"
+
+
+def command(app, job, caller, args):
+    name = f"{app.spec.app_name} {job.name}"
+    if args is None:
+        return name
+    if sensitive("", job.schema(caller), args):
+        raise FlowError("invalid_example", job.name)
+    # Validate examples without invoking the job or its providers.
+    job.prepare_call(args, caller)
+    tokens = [argument(k, v) for k, v in args.items()]
+    if "config" in args or parse(tokens) != args:
+        raise FlowError("invalid_example", job.name)
+    return shlex.join([app.spec.app_name, job.name, *tokens])
+
+
+def introduction(app, language, locale, commands):
     def select(templates, default=None):
         return templates.get(app.spec.version, templates.get("$version", default))
 
     templates = select(app.config.skill.templates, {})
     localized = select(locale.get("templates", {}))
     template = Template(templates.get(language) or localized or templates.get("en", ""))
-    # An example is useful only while all the commands it mentions are published.
-    commands = app.job_manager.public(replace(caller, protocol="http"))
     values = {"app": app.spec.app_name, "version": app.spec.version}
-    for key in template.get_identifiers():
-        if key.startswith("cli_"):
-            job = key.removeprefix("cli_")
-            if job not in commands:
-                return ""
-            values[key] = f"{app.spec.app_name} {job}"
+    values.update({f"cli_{name}": cmd for name, cmd in commands.items()})
+    if any(k.startswith("cli_") and k not in values for k in template.get_identifiers()):
+        return ""
     return template.safe_substitute(values).strip()
+
+
+def service_url(service):
+    host: str = service.host
+    host = {"0.0.0.0": "127.0.0.1", "::": "::1"}.get(host, host)
+    if ":" in host and not host.startswith("["):
+        host = f"[{host}]"
+    return f"http://{host}:{service.port}"
+
+
+def mcp_section(service, tools, commands, examples, labels, url):
+    if not tools:
+        return ""
+    lines = ["## " + labels["mcp"]]
+    if url:
+        lines.append(Template(labels["endpoint"]).substitute(url=url, path=service.mcp.path))
+    lines.append(labels["mapping"])
+    names = ", ".join(f"`{n}` → `{t}`" if n != t else f"`{t}`" for n, t in tools.items())
+    lines.append(Template(labels["published"]).substitute(names=names))
+    for name, args in examples.items():
+        if name in tools:
+            lines.append(
+                Template(labels["equivalent"]).substitute(
+                    command=commands[name], tool=tools[name], args=json.dumps(args, ensure_ascii=False)
+                )
+            )
+            break
+    return "\n\n".join(lines)
 
 
 class BuildSkillStep(BaseStep):
@@ -126,32 +181,59 @@ class BuildSkillStep(BaseStep):
         descriptions = labels.get("jobs", {}) | locale.get("jobs", {})
         name, version = app.spec.app_name, app.spec.version
         slug = re.sub("[^a-z0-9]+", "-", name.lower())[:64].rstrip("-")
-        if caller.protocol == "sdk":
-            jobs = {n: j for n, j in app.job_manager.jobs.items() if j.config.enabled and caller.allows(n)}
-        else:
-            jobs = app.job_manager.public(caller)
+        local = caller.protocol == "sdk" and caller.rules is None
+        service = app.config.service
+        # CLI commands use service visibility. An MCP caller can only see its own tools.
+        mcp = app.job_manager.public(replace(caller, protocol="mcp"))
+        jobs = mcp if caller.protocol == "mcp" else app.job_manager.public(replace(caller, protocol="http"))
+        jobs = {n: jobs[n] for n in sorted(jobs, key=SYSTEM.__contains__)}
+        url = service_url(service) if local and jobs else ""
+        examples = config.examples if local else {}
+        commands = {n: command(app, j, caller, examples.get(n)) for n, j in jobs.items()}
+        tools = {n: service.mcp.tool_name(n) for n in jobs if n in mcp}
+        summary = Template(labels["description"]).substitute(app=name)
+        quick = []
+        if url:
+            quick.append(Template(labels["service"]).substitute(app=name, url=url))
+        if jobs:
+            quick.append(Template(labels["cli"]).substitute(app=name))
+        if local:
+            summary = locale.get("description") or config.description or summary
+            quick.append(introduction(app, language, locale, commands))
+            # This command writes a local file even when the job has no service route.
+            jobs["build_skill"] = app.job_manager.jobs["build_skill"]
+            commands["build_skill"] = f"{name} build skill language={language}"
+        if "help" in jobs:
+            quick.append(Template(labels["help"]).substitute(app=name))
+        quick.append(labels["result"])
 
-        summary = Template(labels["description"]).substitute(app=name, names=", ".join(jobs)[:800])
         parts = []
         for key, job in jobs.items():
             cfg = job.config
             override = cfg.description_zh if language == "zh" else ""
             description = override or descriptions.get(key) or cfg.description
-            parts.append(f"## `{key}` · {cfg.backend}")
+            parts.append(f"### `{commands[key]}`")
             if description:
                 parts.append(description)
-            parts.append(" · ".join(interfaces(app, caller, job, labels)))
-            if cfg.backend not in {"cron", "background"}:
-                parts.append("\n".join(arguments(job.schema(caller), labels)))
+            if cfg.requires_auth or key in MANAGEMENT:
+                parts.append(labels["auth"])
+            if cfg.backend == "stream":
+                parts.append(labels["stream"])
+            parts.extend(parameters(job.schema(caller), labels, local))
+
         layout = files("flowllm.builtin").joinpath("skill", "SKILL.md.tmpl")
-        markdown = Template(layout.read_text(encoding="utf-8")).substitute(
-            name=json.dumps(slug),
-            description=json.dumps(summary[:1024], ensure_ascii=False),
-            app=name,
-            introduction=introduction(app, caller, language, locale),
-            connection=connection(app, caller, labels),
-            guide=labels["guide"].strip(),
-            jobs="\n\n".join(parts),
+        ctx.response.answer = (
+            Template(layout.read_text(encoding="utf-8"))
+            .substitute(
+                name=json.dumps(slug),
+                description=json.dumps(summary[:1024], ensure_ascii=False),
+                app=name,
+                quick_start="## " + labels["quick"] + "\n\n" + "\n\n".join(filter(None, quick)),
+                tools=labels["tools"],
+                commands="\n\n".join(parts),
+                mcp=mcp_section(service, tools, commands, examples, labels, url),
+            )
+            .rstrip()
+            + "\n"
         )
-        ctx.response.answer = re.sub(r"\n{3,}", "\n\n", markdown)
         ctx.response.metadata.update(skill_name=slug, language=language, version=version, jobs=len(jobs))

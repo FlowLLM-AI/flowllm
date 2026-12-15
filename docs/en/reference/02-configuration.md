@@ -2,23 +2,23 @@
 
 [中文](../../zh/reference/02-configuration.md)
 
-Save as `app.yaml`. Start the service with `flowapp start config=app.yaml` and call it with `flowapp demo config=app.yaml name=Flow`.
+Save as `app.yaml`. Start the service with `flowdemo start config=app.yaml` and call it with `flowdemo greet config=app.yaml name=Flow`.
 
 ```yaml
-workspace_dir: .flowapp-test
+workspace_dir: .flowdemo-test
 service:
   port: 8090
   mcp:
-    prefix: flowapp_
-    jobs: [demo]
+    prefix: flowdemo_
+    jobs: [greet]
 skill:
   language: zh
 jobs:
-  demo:
+  greet:
     enable_serve: true
 ```
 
-The MCP tool is now `flowapp_demo`. The HTTP path remains `/demo`. Generate matching instructions with `flowapp build skill config=app.yaml`. When finished, run `flowapp daemon stop config=app.yaml`.
+This override publishes only `flowdemo_greet` over MCP. Both `/greet` and `/languages` remain available over HTTP. Generate matching instructions with `flowdemo build skill config=app.yaml`. When finished, run `flowdemo daemon stop config=app.yaml`.
 
 ## Configuration sources
 
@@ -28,7 +28,7 @@ The MCP tool is now `flowapp_demo`. The HTTP path remains `/demo`. Generate matc
 | [operations.yaml](../../../flowllm/builtin/config/operations.yaml) | Selected with `presets: [operations]` | `manage_jobs`, `machine_status`, `manage_components`, `manage_plugins` |
 | [managed.yaml](../../../flowllm/builtin/config/managed.yaml) | Automatically in managed mode | `manage_task`, `manage_service` |
 
-Only `version`, `help`, and `health_check` are published by default.
+Of the built-in jobs, only `version`, `help`, and `health_check` are published by default.
 
 The [loader](../../../flowllm/config/loader.py) merges these sources in order. Later values win. Dictionaries merge recursively and lists replace earlier lists in full.
 
@@ -50,6 +50,8 @@ The loader selects `presets` from application defaults and explicit overrides. I
 | `timezone` | `UTC` | Cron time zone, such as `Asia/Shanghai` |
 | `job_history_limit` | `100` | Completed records retained per job. Set to 0 to keep none. |
 | `skill.language` | `en` | Either `en` or `zh` |
+| `skill.description` | Empty string | App purpose and trigger for the skill. A packaged translation can set `description`. |
+| `skill.examples` | `{}` | JSON arguments by raw job name. The generator validates them and uses them for both CLI and MCP. |
 | `skill.templates` | `{}` | Introductions by application version and language. Set `AppSpec.skill_locales` in Python for packaged translations. See [Generate an agent skill](../getting-started/03-skill.md). |
 | `components` | `{}` | `backend` and constructor arguments by component type and instance name |
 | `jobs` | Merged from presets | Configure the fields below under each original job name |

@@ -18,8 +18,10 @@ def test_translations_share_examples_and_navigation():
 
     def examples(markdown):
         # The Chinese walkthrough requests a localized skill in the same directory.
-        markdown = markdown.replace("flowapp build skill language=zh", "flowapp build skill")
-        return re.findall(r"^```(.*?)^```", markdown, re.MULTILINE | re.DOTALL)
+        markdown = markdown.replace("flowdemo build skill language=zh", "flowdemo build skill")
+        blocks = re.findall(r"^```(.*?)^```", markdown, re.MULTILINE | re.DOTALL)
+        # The integration test compares each localized excerpt with the generated skill.
+        return ["markdown" if b.startswith("markdown\n### `flowdemo ") else b for b in blocks]
 
     en, zh = pages("en"), pages("zh")
     assert en.keys() == zh.keys()
@@ -29,9 +31,10 @@ def test_translations_share_examples_and_navigation():
         assert f"]({prefix}zh/{path.as_posix()})" in english, path
         assert f"]({prefix}en/{path.as_posix()})" in chinese, path
         assert examples(english) == examples(chinese), path
-    readme = (DOCS.parent / "README.md").read_text(encoding="utf-8")
-    translated = (DOCS.parent / "README_ZH.md").read_text(encoding="utf-8")
-    assert examples(readme) == examples(translated)
+    for project in (DOCS.parent, DOCS.parent / "flowdemo"):
+        readme = (project / "README.md").read_text(encoding="utf-8")
+        translated = (project / "README_ZH.md").read_text(encoding="utf-8")
+        assert examples(readme) == examples(translated)
 
 
 @pytest.mark.parametrize("language", ["en", "zh"])

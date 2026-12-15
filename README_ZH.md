@@ -3,7 +3,7 @@
 </h1>
 
 <p align="center">
-  <strong>面向 AI Agent 的轻量级 Python 工具开发框架。</strong><br>
+  <strong>面向 AI Agent 的轻量级 Python 应用开发框架。</strong><br>
   一次开发，通过 CLI、MCP、HTTP 或 Python SDK 调用。
 </p>
 
@@ -24,69 +24,66 @@
 
 ## 🧠 FlowLLM 是什么？
 
-FlowLLM 用同一份参数定义校验工具调用、向 MCP 客户端描述工具，并为 Agent 生成 **`SKILL.md`**。
+FlowLLM 帮助你开发和运行供 AI Agent 调用的 Python 应用。业务逻辑只写一次，就能按需通过 CLI、MCP、HTTP 或 Python SDK 调用。用一条命令生成 **`SKILL.md`**，让 Agent 知道应用能做什么、怎么用。
 
-<img src="docs/figure/flowllm-design-animated.svg" width="100%" alt="Agent 按照生成的 SKILL.md，通过四种入口之一调用 demo，传入 Flow，得到 Hello, Flow!">
+<img src="docs/figure/flowllm-design-animated.svg" width="100%" alt="FlowDemo 的问候功能提供 CLI、MCP、HTTP 和 Python SDK 四种入口，生成的 SKILL.md 指导 Agent 使用应用。">
 
 | 能力 | 适合用来做什么 |
 | --- | --- |
-| 统一调用 | 让脚本、Agent 和 Python 应用共用一份业务逻辑 |
-| 生成 Skill | 从 Job 定义提取工具名、参数和可用入口，按版本补充中英文示例 |
-| 组件复用 | 在多次请求间共享客户端和连接，按依赖顺序启动，按相反顺序关闭 |
-| 自动调度 | 按需执行、逐步返回结果、后台轮询或定时更新 |
+| 应用开发 | 将 Python 步骤组合成 Job，在应用内共享客户端、连接和配置 |
+| 四种调用方式 | 让 Agent、终端和其他应用调用同一份业务逻辑 |
+| 生成 Skill | 为每个应用生成一份指南，包含命令示例、参数和已发布的 MCP 工具 |
+| 运行与调度 | 处理请求、流式返回结果、后台轮询或定时执行 |
 | 独立任务 | 跟踪耗时计算的进度，在 Worker 重启后继续查询同一任务 |
 
 ## 🚀 快速开始
 
+在 Linux 或 macOS 上用 Python 3.11 及以上版本运行 FlowDemo，无需 API Key。
+
 ```sh
 git clone https://github.com/FlowLLM-AI/flowllm.git
 cd flowllm
-pip install -e . -e ./docs/flowapp
+pip install -e . -e ./flowdemo
+
+flowdemo start job=greet name=Flow
 ```
 
-```sh
-flowapp start job=demo name=Flow
-```
+`answer` 应为 `Hello, Flow!`。[查看完整响应](docs/zh/reference/01-api.md#响应字段)
 
-```jsonc
-{
-  "success": true,
-  "answer": "Hello, Flow!",
-  "metadata": { /* ... */ }
-}
-```
+## 🛠️ 开发第一个应用
 
-## 🛠️ 开发第一个工具
-
-[FlowApp](docs/flowapp/) 用 [`DemoStep`](docs/flowapp/flowapp/__init__.py) 实现 `demo`。
+[FlowDemo](flowdemo/) 有两个 Job。`languages` 查询支持的语言，`greet` 用指定语言问候用户。它们共用一个 [`Greeter` 组件](flowdemo/flowdemo/greetings.py)。
 
 ```python
-class DemoStep(BaseStep):
+class GreetStep(BaseStep):
+    input_model = GreetRequest
+    greeter = Ref(Greeter)
+
     async def execute(self):
-        name = self.context.arguments.get("name", "flowllm")
-        self.context.response.answer = f"Hello, {name}!"
+        ctx = self.context
+        ctx.response.answer = self.greeter.greet(ctx.request.name, ctx.request.language)
 ```
 
-[`default.yaml`](docs/flowapp/flowapp/default.yaml) 将 `demo` 发布为工具，参数 `name` 为可选字符串。CLI、MCP 和 HTTP 需要先运行 `flowapp start`，Python SDK 可直接在进程内调用。
+[应用配置](flowdemo/flowdemo/default.yaml)将这两个 Job 对外开放。使用下表中的 CLI、MCP 或 HTTP 前，先在另一个终端运行 `flowdemo start`。Python SDK 可以在进程内直接调用。
 
-| 入口 | 调用同一个 `demo` |
+| 入口 | 调用同一个 `greet` |
 | --- | --- |
-| CLI | `flowapp demo name=Flow` |
-| MCP | 通过 Streamable HTTP 连接 `http://127.0.0.1:8080/mcp`，调用 `demo`，传入 `{"name":"Flow"}` |
-| HTTP | `curl --json '{"name":"Flow"}' http://127.0.0.1:8080/demo` |
-| Python SDK | 在 [`async with FlowApp() as app`](docs/zh/reference/01-api.md#python-sdk) 中执行 `await app.call("demo", name="Flow")` |
+| CLI | `flowdemo greet name=Flow` |
+| MCP | 通过 Streamable HTTP 连接 `http://127.0.0.1:8080/mcp`，调用 `greet`，传入 `{"name":"Flow"}` |
+| HTTP | `curl --json '{"name":"Flow"}' http://127.0.0.1:8080/greet` |
+| Python SDK | 在 [`async with FlowDemo() as app`](docs/zh/reference/01-api.md#python-sdk) 中执行 `await app.call("greet", name="Flow")` |
 
 ## 🤖 生成 Skill，接入 Agent
 
 ```sh
-flowapp build skill language=zh
+flowdemo build skill language=zh
 ```
 
-根据[模板](flowllm/builtin/skill/SKILL.md.tmpl)和 Job 定义生成 `skills/flowapp/SKILL.md`。省略 `language=zh` 生成英文版。
+将 `skills/flowdemo/` 放入 Agent 的技能目录。生成的 `SKILL.md` 包含 CLI 命令和对应的 MCP 工具。配置好 CLI 或 MCP 访问权限后，试试这条指令。
 
-将 `skills/flowapp/` 放入 Agent 的技能目录，配置 CLI 或 MCP 访问权限，然后让它**用 FlowApp 问候 Flow**。
+> 用 FlowDemo 查一下支持哪些语言，然后用中文问候 Flow。
 
-用 `flowapp daemon stop` 停止服务。
+Agent 可以先调用 `languages`，再用 `name=Flow language=zh` 调用 `greet`，得到 `你好，Flow！`。用 `flowdemo daemon stop` 停止服务。
 
 ## 📚 文档
 
@@ -94,10 +91,10 @@ flowapp build skill language=zh
 
 | 想要完成的事 | 阅读入口 |
 | --- | --- |
-| 跑通第一个例子 | [快速开始](docs/zh/getting-started/01-quickstart.md) · [开发工具](docs/zh/getting-started/02-first-tool.md) · [生成 Skill](docs/zh/getting-started/03-skill.md) · [接入 Agent](docs/zh/getting-started/04-agent.md) |
+| 跑通第一个例子 | [快速开始](docs/zh/getting-started/01-quickstart.md) · [开发应用](docs/zh/getting-started/02-first-app.md) · [生成 Skill](docs/zh/getting-started/03-skill.md) · [接入 Agent](docs/zh/getting-started/04-agent.md) |
 | 理解框架、扩展应用 | [架构](docs/zh/architecture.md) · [Step 与组件](docs/zh/guides/01-steps.md) · [Job 与调度](docs/zh/guides/02-jobs.md) · [独立任务](docs/zh/guides/03-tasks.md) |
 | 集成到已有项目 | [嵌入应用](docs/zh/guides/04-embedding.md) · [插件开发](docs/zh/guides/05-plugins.md) |
-| 查询参数 | [调用接口](docs/zh/reference/01-api.md) · [配置](docs/zh/reference/02-configuration.md) · [内置工具](docs/zh/reference/03-builtin-jobs.md) |
+| 查询参数 | [调用接口](docs/zh/reference/01-api.md) · [配置](docs/zh/reference/02-configuration.md) · [内置 Job](docs/zh/reference/03-builtin-jobs.md) |
 | 管理服务 | [部署与鉴权](docs/zh/operations/01-deployment.md) · [监控与排查](docs/zh/operations/02-observability.md) |
 
 ## 🤝 参与贡献

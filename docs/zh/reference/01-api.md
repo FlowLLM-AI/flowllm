@@ -2,7 +2,7 @@
 
 [English](../../en/reference/01-api.md)
 
-远程调用前用 `flowapp start` 启动 [FlowApp](../getting-started/02-first-tool.md)。SDK 在进程内直接调用。
+远程调用前用 `flowdemo start` 启动 [FlowDemo](../getting-started/02-first-app.md)。SDK 在进程内直接调用。
 
 | 调用类型 | 远程 CLI | HTTP | MCP | 进程内 SDK |
 | --- | --- | --- | --- | --- |
@@ -16,20 +16,21 @@
 ## CLI
 
 ```sh
-flowapp help name=demo
-flowapp demo name=Flow
+flowdemo help name=greet
+flowdemo languages
+flowdemo greet name=Flow
 ```
 
 `key=value` 先按 JSON 解析，解析失败时保留字符串。用点号表示嵌套字段。给列表、对象和包含空格的参数加 shell 引号，例如 `'sections=["cpu","memory"]'`。需要把数字传作字符串时写 `'name="123"'`。
 
 | 命令 | 在哪里执行 |
 | --- | --- |
-| `flowapp start` | 本地创建受管服务 |
-| `flowapp start job=demo name=Flow` | 本地执行一次普通 Job，不连接已有服务 |
-| `flowapp build skill` | 本地调用 `build_skill`，写入文件 |
-| `flowapp plugins list`、`flowapp plugins inspect NAME` | 读取当前 Python 环境里的插件 |
-| `flowapp daemon status`、`restart`、`stop` | 通过本地工作区联系 Daemon，重启需提供 `request_key` |
-| `flowapp demo name=Flow` | 将 Job 名和参数发给 HTTP 服务 |
+| `flowdemo start` | 本地创建受管服务 |
+| `flowdemo start job=greet name=Flow` | 本地执行一次普通 Job，不连接已有服务 |
+| `flowdemo build skill` | 本地调用 `build_skill`，写入文件 |
+| `flowdemo plugins list`、`flowdemo plugins inspect NAME` | 读取当前 Python 环境里的插件 |
+| `flowdemo daemon status`、`restart`、`stop` | 通过本地工作区联系 Daemon，重启需提供 `request_key` |
+| `flowdemo greet name=Flow` | 将 Job 名和参数发给 HTTP 服务 |
 
 `config` 指定 YAML 文件。远程调用时，CLI 从文件读取连接配置。使用 `start job=...` 时，`service`、`jobs` 等应用配置项用于初始化本地应用，其余参数交给 Job。业务参数与命令行选项重名时可改用 HTTP 或 SDK。
 
@@ -38,10 +39,10 @@ flowapp demo name=Flow
 ## HTTP
 
 ```sh
-curl --json '{"name":"Flow"}' http://127.0.0.1:8080/demo
+curl --json '{"name":"Flow"}' http://127.0.0.1:8080/greet
 ```
 
-请求格式为 `POST /<job_name>`，请求体为 JSON 对象，空请求体等价于 `{}`。启用认证后附带 `Authorization: Bearer <token>`。Python 的 `Request` 模型默认去除字符串首尾空白并拒绝未知字段。像 `demo` 这样在 YAML 中声明 `parameters` 的 Job 使用 JSON Schema 校验，会保留空白，默认拒绝额外字段。
+请求格式为 `POST /<job_name>`，请求体为 JSON 对象，空请求体等价于 `{}`。启用认证后附带 `Authorization: Bearer <token>`。Python 的 `Request` 模型默认去除字符串首尾空白并拒绝未知字段。`greet` 使用 [GreetRequest](../../../flowdemo/flowdemo/greetings.py)。在 YAML 中声明 `parameters` 的 Job 使用 JSON Schema 校验，会保留空白，默认拒绝额外字段。
 
 ### 响应字段
 
@@ -55,14 +56,14 @@ curl --json '{"name":"Flow"}' http://127.0.0.1:8080/demo
 普通成功响应为 HTTP 200。服务重启请求成功受理返回 202，仍要查询新 Worker 的就绪状态。
 
 <details>
-<summary><code>demo</code> 的完整响应</summary>
+<summary><code>greet</code> 的完整响应</summary>
 
 ```json
 {
   "success": true,
   "answer": "Hello, Flow!",
   "metadata": {
-    "job": "demo",
+    "job": "greet",
     "worker_id": "ab4cda5df9764129acfa1d0b12f70cfa",
     "execution_id": "9433cacb913c42cb9ba688af8626992b",
     "request_id": "45135da637db4e18bbcc243619f69d95",
@@ -90,7 +91,7 @@ data: [DONE]
 
 ## MCP
 
-FlowApp 通过 `/mcp` 提供 Streamable HTTP 服务，默认只发布 `demo`。
+FlowDemo 通过 `/mcp` 提供 Streamable HTTP 服务，默认发布 `greet` 和 `languages`。
 
 ```python
 import asyncio
@@ -99,7 +100,7 @@ from fastmcp import Client
 async def main():
     async with Client("http://127.0.0.1:8080/mcp") as client:
         print([tool.name for tool in await client.list_tools()])
-        result = await client.call_tool("demo", {"name": "Flow"})
+        result = await client.call_tool("greet", {"name": "Flow"})
         print(result.structured_content["answer"])
 
 asyncio.run(main())
@@ -111,11 +112,11 @@ asyncio.run(main())
 
 ```python
 import asyncio
-from flowapp import FlowApp
+from flowdemo import FlowDemo
 
 async def main():
-    async with FlowApp() as app:
-        result = await app.call("demo", name="Flow")
+    async with FlowDemo() as app:
+        result = await app.call("greet", name="Flow")
         print(result.answer if result.success else result.metadata["error"])
 
 asyncio.run(main())
@@ -138,4 +139,4 @@ asyncio.run(main())
 | 503 | `not_started`、`daemon_unavailable`、`draining` | 检查守护进程和就绪状态 |
 | 504 | `outcome_unknown` | 先查操作结果，避免重复提交 |
 
-[HTTP 实现](../../../flowllm/services/http.py) · [内置工具](03-builtin-jobs.md) · [文档首页](../index.md)
+[HTTP 实现](../../../flowllm/services/http.py) · [内置 Job](03-builtin-jobs.md) · [文档首页](../index.md)

@@ -2,18 +2,21 @@
 
 [中文](../zh/architecture.md)
 
-In [FlowApp](../flowapp/flowapp/__init__.py), `flowapp demo name=Flow` and the MCP call `demo({"name":"Flow"})` both run `DemoStep.execute()`.
+Each [Application](../../flowllm/core/application.py) owns its configuration, components and jobs. [FlowDemo](../../flowdemo/flowdemo/__init__.py) defines two jobs, `greet` and `languages`. Both use one `Greeter`. The CLI, MCP, HTTP and Python SDK call those jobs without separate implementations.
 
-![Remote CLI, HTTP, and MCP share HttpService. The embedded SDK calls the app directly. Both paths run the demo job and return the greeting from DemoStep.](../figure/architecture.svg)
+`flowdemo build skill` reads the same application configuration to generate [one guide for the agent](getting-started/03-skill.md). The service checks permissions when the agent calls a job.
+
+![Remote CLI, HTTP, and MCP share HttpService. The embedded SDK calls the app directly. Both paths run the greet job and return the greeting from GreetStep.](../figure/architecture.svg)
 
 ## How a request runs
 
 | Part | Role in the greeting example |
 | --- | --- |
-| Service | Accepts `POST /demo` and MCP calls at `/mcp`. Checks identity and tool visibility. |
+| Service | Accepts `POST /greet` and MCP calls at `/mcp`. Checks identity and tool visibility. |
 | Application | Holds the configuration, registry, components, and job manager for this instance. |
-| Job | `demo` validates `name` and runs the configured steps in order. |
-| Step | Each call creates a fresh `DemoStep` that reads the name and falls back to `flowllm`. |
+| Job | `greet` validates `name` and `language` and runs the configured steps in order. |
+| Step | Each call creates a new `GreetStep` with its own context. |
+| Component | `Greeter` selects a greeting by language. `LanguagesStep` reads the same catalog. |
 | Response | `answer` contains the greeting and `metadata` describes the call. |
 
 Steps share a context for the duration of one call. The [response metadata](reference/01-api.md) includes the execution ID and elapsed time.
@@ -29,9 +32,9 @@ Steps share a context for the duration of one call. The [response metadata](refe
 
 | Goal | Entry point | Lifecycle |
 | --- | --- | --- |
-| Try a single call in a terminal | `flowapp start job=demo name=Flow` | Create the application, run once, and exit |
-| Call from an existing program | `async with FlowApp() as app` | The host manages the instance. By default it opens no port and starts no scheduler. |
-| Serve multiple clients | `flowapp start` | The daemon supervises a worker that serves HTTP and MCP and runs the scheduler. |
+| Try a single call in a terminal | `flowdemo start job=greet name=Flow` | Create the application, run once, and exit |
+| Call from an existing program | `async with FlowDemo() as app` | The host manages the instance. By default it opens no port and starts no scheduler. |
+| Serve multiple clients | `flowdemo start` | The daemon supervises a worker that serves HTTP and MCP and runs the scheduler. |
 | Run a computation in a separate process | Register a `BaseTask` and submit it | The daemon manages task processes independently. They can survive a worker restart. |
 
 [Steps and components](guides/01-steps.md) · [Process model](operations/01-deployment.md) · [Documentation](index.md)

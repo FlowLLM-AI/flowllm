@@ -37,7 +37,7 @@ def test_mcp_names_are_literal_and_scoped_to_the_transport():
     assert Application().config.service.mcp.tool_name("version") == "version"
     mcp = MCPConfig(prefix="demo.v1-")
     assert mcp.tool_name("demo") == "demo.v1-demo"
-    assert MCPConfig(prefix="flowapp_").tool_name("demo") == "flowapp_demo"
+    assert MCPConfig(prefix="flowdemo_").tool_name("greet") == "flowdemo_greet"
     assert len(mcp.tool_name("a" * 120)) == 128
     with pytest.raises(ValueError, match="128 characters"):
         mcp.tool_name("a" * 121)

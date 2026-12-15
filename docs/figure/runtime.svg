@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="415" viewBox="0 0 1000 415"
      role="img" aria-labelledby="title desc" text-anchor="middle">
-  <title id="title">What survives a worker restart?</title>
-  <desc id="desc">One daemon supervises both the service and the separate task processes. ServiceManager replaces the HTTP and MCP worker. TaskManager keeps the running task, which continues under the same task ID and PID.</desc>
+  <title id="title">How the app keeps tasks running</title>
+  <desc id="desc">One daemon per application workspace supervises both the service and the separate task processes. ServiceManager replaces the HTTP and MCP worker. TaskManager keeps the running task, which continues under the same task ID and PID.</desc>
   <defs>
     <style>
       :root {
@@ -51,7 +51,7 @@
   <rect x="1" y="1" width="998" height="413" rx="24" fill="var(--bg)" stroke="var(--edge)" stroke-width="1.5"/>
   <g class="detail">
     <path d="M34 28h7l-6 20h-7ZM45 28h7l-6 20h-7ZM56 28h7l-6 20h-7Z" fill="url(#flow)"/>
-    <text x="78" y="47" class="heading" text-anchor="start">What survives a worker restart?</text>
+    <text x="78" y="47" class="heading" text-anchor="start">How the app keeps tasks running</text>
     <text x="782" y="46" class="tag muted" text-anchor="start">TIME</text>
     <path class="wire" d="M841 40H964" marker-end="url(#arrow)"/>
     <rect x="25" y="76" width="312" height="312" rx="17" class="paper"/>

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="392" viewBox="0 0 1000 392"
      role="img" aria-labelledby="title desc" text-anchor="middle">
-  <title id="title">Common paths for an independent task</title>
+  <title id="title">How an application tracks an independent task</title>
   <desc id="desc">A task is queued, starts and runs. It can succeed, fail, or be cancelled. A queued task can be cancelled directly. A running task first enters stopping. Retry an eligible failed task with a new key to create a new task ID. After a daemon interruption, verify unknown or lost tasks.</desc>
   <defs>
     <style>
@@ -52,7 +52,7 @@
   <rect x="1" y="1" width="998" height="390" rx="24" fill="var(--bg)" stroke="var(--edge)" stroke-width="1.5"/>
   <g class="detail">
     <path d="M34 28h7l-6 20h-7ZM45 28h7l-6 20h-7ZM56 28h7l-6 20h-7Z" fill="url(#flow)"/>
-    <text x="78" y="47" class="heading" text-anchor="start">What happens after submission?</text>
+    <text x="78" y="47" class="heading" text-anchor="start">Tracking a task after submission</text>
     <text x="961" y="45" class="tag muted" text-anchor="end">COMMON PATHS</text>
     <rect x="25" y="74" width="950" height="217" rx="16" class="paper"/>
     <!-- A normal run moves from queued through running to succeeded. -->

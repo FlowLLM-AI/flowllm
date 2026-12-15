@@ -2,79 +2,84 @@
 
 [中文](../../zh/getting-started/03-skill.md)
 
-Each application generates one `SKILL.md` from a [shared template](../../../flowllm/builtin/skill/SKILL.md.tmpl) and [English](../../../flowllm/builtin/skill/en.yaml) or [Chinese](../../../flowllm/builtin/skill/zh.yaml) text.
+Run `flowdemo build skill` to generate one `SKILL.md` for the entire app. FlowLLM collects published commands, their arguments and the configured MCP tools. You can run the command before starting the service.
 
-Service settings supply the connection details. Each job’s `parameters` or step input model supplies its arguments.
+![FlowDemo uses its published jobs and examples to generate one agent guide.](../../figure/skill.svg)
 
-![The flowapp build skill command combines settings, input schemas, and a template into skills/flowapp/SKILL.md. The agent needs tool access separately.](../../figure/skill.svg)
-
-## Generate the skill in Chinese
-
-[Install FlowApp](01-quickstart.md). Skill generation runs locally.
+## Generate the guide
 
 ```sh
-flowapp build skill language=zh
+flowdemo build skill
 ```
 
-`skills/flowapp/SKILL.md` (excerpt)
+Excerpt from `skills/flowdemo/SKILL.md`
 
 ```markdown
-## `demo` · base
+### `flowdemo greet name=Flow`
 
-按姓名问候用户。
+Greet a person by name in English or Chinese.
 
-Python SDK · CLI `flowapp demo` · HTTP `POST /demo` · MCP `demo`
+| Parameter | Type | Required | Default |
+|---|---|---|---|
+| `name` | string | No | `"flowllm"` |
+| `language` | en / zh | No | `"en"` |
 
-- `name?: string`
+### `flowdemo languages`
+
+List the language codes accepted by greet.
 ```
 
-`?` marks optional arguments. The CLI response includes the app version in `metadata.version` and the job count in `metadata.jobs`.
+Use `flowdemo build skill language=zh` for a Chinese guide. The `language` argument to `greet` selects the greeting language independently. The generated guide starts with CLI examples, then maps `greet` and `languages` to MCP tools. For HTTP and Python see the [interface reference](../reference/01-api.md).
 
 ## Choose an application, language, and directory
 
 | Goal | Command | Output |
 | --- | --- | --- |
-| Example application in English (default) | `flowapp build skill` | `skills/flowapp/SKILL.md` |
-| Regenerate in Chinese | `flowapp build skill language=zh` | `skills/flowapp/SKILL.md` |
-| Use the deployment configuration | `flowapp build skill config=app.yaml` | Under `skills/flowapp/` by default |
+| Example application in English (default) | `flowdemo build skill` | `skills/flowdemo/SKILL.md` |
+| Regenerate in Chinese | `flowdemo build skill language=zh` | `skills/flowdemo/SKILL.md` |
+| Use the deployment configuration | `flowdemo build skill config=app.yaml` | Under `skills/flowdemo/` by default |
 
 `output` sets the parent directory. Regenerating in another language replaces the file. To keep both languages, use `output=skills-zh` for Chinese.
 
-## Add instructions for your application
+## Where the content comes from
 
-The [default configuration](../../flowapp/flowapp/default.yaml) uses English. Put the Chinese introduction and job descriptions in [skill/zh.yaml](../../flowapp/flowapp/skill/zh.yaml). Use `"$version"` as the template key to follow the application version.
+| Content | Source |
+| --- | --- |
+| Commands and MCP names | Published jobs and `service.mcp` in [default.yaml](../../../flowdemo/flowdemo/default.yaml) |
+| Arguments and defaults | [GreetRequest](../../../flowdemo/flowdemo/greetings.py) or a job’s YAML `parameters` |
+| Job descriptions | `description` and optional `description_zh` on each job |
+| Layout and labels | FlowLLM’s [template](../../../flowllm/builtin/skill/SKILL.md.tmpl) and [English](../../../flowllm/builtin/skill/en.yaml) or [Chinese](../../../flowllm/builtin/skill/zh.yaml) text |
+
+FlowDemo supplies just one example in its configuration.
 
 ```yaml
-templates:
-  "$version": |
-    用 `$cli_demo name=Flow` 问候用户，预期 `answer` 为 `Hello, Flow!`。
-jobs:
-  demo: 按姓名问候用户。
+skill:
+  examples:
+    greet: {name: Flow}
 ```
 
-Add `skill_locales={"zh": "flowapp:skill/zh.yaml"}` to [AppSpec](../../flowapp/flowapp/__init__.py) and include `skill/*.yaml` in the package data in [pyproject.toml](../../flowapp/pyproject.toml).
+FlowLLM validates the example without running the job. The first example with a published MCP tool also supplies its JSON arguments. Without example values the guide still lists commands and parameters.
 
-- Language precedence is the CLI argument `language`, then `skill.language` in the configuration, then `en`.
-- Exact version keys take precedence over the shared `"$version"` key. Templates support `$app` and `$version`. A missing Chinese template falls back to English for the same version. Custom introductions appear only during unrestricted local generation.
-- `$cli_demo` expands to `flowapp demo`. If any job referenced by a `$cli_<job_name>` placeholder is unavailable over HTTP, FlowLLM skips the entire introduction.
-- Chinese job descriptions use an explicit `description_zh` first, then application translations, then framework translations, and finally the English `description`.
+For custom instructions, set `skill.description` or `skill.templates` in [configuration](../reference/02-configuration.md). A template can reference `$cli_greet`, which expands to `flowdemo greet name=Flow`. The generator skips introductions that reference unavailable commands. Packaged translations via `AppSpec.skill_locales` are optional.
 
 ## Update and distribute
 
-Use the same MCP prefix when generating the skill and starting the service. Both commands use `flowapp_demo`.
+Use the same MCP prefix when generating the skill and starting the service. The tools become `flowdemo_greet` and `flowdemo_languages`.
 
 ```sh
-flowapp build skill language=zh service.mcp.prefix=flowapp_
-flowapp start service.mcp.prefix=flowapp_
+flowdemo build skill language=zh service.mcp.prefix=flowdemo_
+flowdemo start service.mcp.prefix=flowdemo_
 ```
 
-Run `flowapp daemon stop` before switching back to the default prefix.
+Run `flowdemo daemon stop` before switching back to the default prefix.
 
 The generator can replace files marked `<!-- Generated by FlowLLM -->`. It refuses to overwrite unmarked hand-written files or symbolic links at the target path. Keep custom instructions in the template so they survive regeneration.
 
 ## Local files and remote permissions
 
-The local command initializes an embedded app and lists enabled jobs allowed by the current scope. Daemon jobs (`manage_service` and `manage_task`) are absent even when enabled in the deployment file. These can include local-only jobs. It marks `cron` and `background` jobs as automatic. Before sharing the file, check for internal tools and examples that should stay private.
+The local build uses the service's publication rules (`enabled`, `enable_serve` and `service.jobs`) and adds the local `build skill` command. Private, cron and background jobs are excluded. Daemon-only jobs (`manage_service` and `manage_task`) require a managed worker and are absent from an embedded build. The guide marks authorization requirements. Actual access depends on the client's credentials.
+
+Remote or scoped builds omit local addresses, custom introductions, examples and default values. They only list commands visible to the caller.
 
 In the SDK, `result = await app.call("build_skill", language="zh")` returns a response. On success, read the Markdown from `result.answer`. Remote access to `build_skill` is off by default. If published, it filters jobs by interface and permissions. A remote caller cannot set `output` to write a server-side file. The service checks authorization on every tool call.
 

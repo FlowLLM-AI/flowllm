@@ -2,7 +2,7 @@
 
 [English](../../en/guides/03-tasks.md)
 
-Daemon 为每个 Task 启动独立进程，Worker 重启时任务可继续运行。
+当应用需要先返回任务 ID，再继续执行耗时计算时，可以提交 Task。Daemon 单独管理 Task 进程，Worker 重启时计算可以继续。
 
 ## 1. 运行计数示例
 

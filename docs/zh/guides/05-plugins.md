@@ -2,7 +2,7 @@
 
 [English](../../en/guides/05-plugins.md)
 
-应用专用的 Step 用 `AppSpec.register` 注册，跨应用复用的 Step 可以打包为插件。
+[FlowDemo](../../../flowdemo/flowdemo/__init__.py) 通过 `AppSpec.register` 注册自己的 Step。多个应用需要共用一组 Step 时，可以把它们打包成插件，由各个应用按需启用。
 
 ## 1. 创建插件包
 

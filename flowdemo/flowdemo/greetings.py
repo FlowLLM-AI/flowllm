@@ -1,0 +1,36 @@
+"""Two jobs share one greeting catalog."""
+
+from typing import ClassVar, Literal
+
+from pydantic import Field
+
+from flowllm import BaseComponent, BaseStep, Ref, Request
+
+
+class Greeter(BaseComponent):
+    component_type = "greeter"
+    templates: ClassVar = {"en": "Hello, {name}!", "zh": "你好，{name}！"}  # noqa: RUF001
+
+    def greet(self, name: str, language: str = "en") -> str:
+        return self.templates[language].format(name=name)
+
+
+class GreetRequest(Request):
+    name: str = Field(default="flowllm", min_length=1)
+    language: Literal["en", "zh"] = "en"
+
+
+class GreetStep(BaseStep):
+    input_model = GreetRequest
+    greeter = Ref(Greeter)
+
+    async def execute(self):
+        ctx = self.context
+        ctx.response.answer = self.greeter.greet(ctx.request.name, ctx.request.language)
+
+
+class LanguagesStep(BaseStep):
+    greeter = Ref(Greeter)
+
+    async def execute(self):
+        self.context.response.answer = list(self.greeter.templates)

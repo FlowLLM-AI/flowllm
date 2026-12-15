@@ -5,16 +5,17 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "flowllm"
 dynamic = ["version"]
-description = "A lightweight Python framework for building AI agent tools."
+description = "A lightweight Python framework for building agent-ready applications."
 readme = "README.md"
 requires-python = ">=3.11"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
 authors = [
-    { name = "jinli.yl", email = "jinli.yl@alibaba-inc.com" },
+    { name = "EconML team of Alibaba Tongyi Lab", email = "jinli.yl@alibaba-inc.com" },
 ]
 keywords = [
     "ai-agents",
+    "agent-applications",
     "agent-tools",
     "agent-skills",
     "llm",
@@ -68,8 +69,8 @@ dev = [
 flowllm = "flowllm.__main__:main"
 
 [project.urls]
-Homepage = "https://github.com/flowllm-ai/flowllm"
-Documentation = "https://github.com/flowllm-ai/flowllm/blob/main/docs/en/index.md"
+Homepage = "https://flowllm-ai.github.io/flowllm/"
+Documentation = "https://flowllm-ai.github.io/flowllm/docs/en/"
 Repository = "https://github.com/flowllm-ai/flowllm"
 Issues = "https://github.com/flowllm-ai/flowllm/issues"
 Releases = "https://github.com/flowllm-ai/flowllm/releases"
@@ -103,7 +104,7 @@ show_missing = true
 skip_covered = true
 
 [tool.pyright]
-include = ["flowllm", "tests"]
+include = ["flowllm", "flowdemo/flowdemo", "tests"]
 pythonVersion = "3.11"
 typeCheckingMode = "standard"
 

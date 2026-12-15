@@ -1,0 +1,23 @@
+skill:
+  examples:
+    greet: {name: Flow}
+
+components:
+  greeter:
+    default: {backend: local}
+
+service:
+  mcp:
+    jobs: [greet, languages]
+
+jobs:
+  greet:
+    description: Greet a person by name in English or Chinese.
+    description_zh: 按姓名用中文或英文问候用户。
+    enable_serve: true
+    steps: [{backend: greet_step, greeter: default}]
+  languages:
+    description: List the language codes accepted by greet.
+    description_zh: 列出 greet 支持的语言代码。
+    enable_serve: true
+    steps: [{backend: languages_step, greeter: default}]

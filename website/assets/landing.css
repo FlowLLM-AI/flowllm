@@ -59,6 +59,7 @@ h1 span,em { color:transparent; background:var(--gradient); background-clip:text
 .split { display:grid; grid-template-columns:43% 49%; justify-content:space-between; align-items:center }
 .examples,.finale { text-align:center }
 .examples { padding-top:100px }
+.examples p { max-width:670px; margin-inline:auto; text-wrap:balance }
 .demo { max-width:1070px; margin:auto }
 .switcher { display:inline-flex; gap:6px; border:1px solid var(--border); border-radius:28px; padding:5px; background:var(--surface); margin:46px auto 32px }
 .switcher button { display:flex; align-items:center; justify-content:center; gap:8px; padding:10px 20px; font-size:15px; font-weight:550; border-radius:22px; color:var(--muted) }
@@ -75,7 +76,8 @@ h1 span,em { color:transparent; background:var(--gradient); background-clip:text
 .editor small { color:var(--muted); display:block; padding-inline:25px; overflow-wrap:anywhere }
 .answer { margin:22px 25px 25px; border-top:1px solid var(--border); padding-top:20px; font:15px var(--mono); color:var(--accent) }
 .answer svg { margin-right:10px }
-.example-links { display:flex; gap:30px; flex-wrap:wrap; justify-content:center }
+.example-links { display:flex; gap:12px 30px; flex-wrap:wrap; justify-content:center; margin-top:30px }
+.example-links .more { margin-top:0 }
 
 .skill { overflow:clip; background:radial-gradient(ellipse 47% 70% at 77% 52%,#6f31d02e,transparent),linear-gradient(145deg,var(--surface),var(--bg)) }
 .skill .eyebrow { color:var(--key) }
@@ -83,19 +85,19 @@ h1 span,em { color:transparent; background:var(--gradient); background-clip:text
 .skill .code-head { border:none; padding:8px }
 .skill pre::before { content:"$ "; color:var(--accent) }
 .sheets { position:relative; perspective:1100px; display:grid; place-items:center; margin-block:36px }
-.sheets::after,.sheets::before,.paper { border-radius:25px; width:min(405px,85%); border:1px solid #9eaafc75; height:100% }
+.sheets::after,.sheets::before,.paper { border-radius:25px; width:min(440px,88%); border:1px solid #9eaafc75; height:100% }
 .sheets::after,.sheets::before { content:""; position:absolute; inset-block:0; background:linear-gradient(160deg,#727aff70,#341a903d); transform:rotateY(-20deg) rotateX(12deg) rotateZ(11deg) translate(12%,-8%); box-shadow:0 0 55px #793cfd33 }
 .sheets::after { transform:rotateY(-20deg) rotateX(12deg) rotateZ(4deg) translate(5%,-3%) }
 .paper { z-index:1; background:linear-gradient(145deg,#202745,#11152a 75%); box-shadow:inset 0 1px 1px #ffffff70,-4px 10px 64px #0003; padding:40px 36px; color:#ced8ed; transform:rotateY(-14deg) rotateX(10deg) rotateZ(-5deg); transition:transform .65s; font:14px/1.6 var(--mono) }
 .sheets:hover .paper { transform:rotate(0) translateY(-6%) }
-.paper-title { display:flex; align-items:center; gap:12px; font-size:24px; font-weight:bold; color:white; border-bottom:1px solid #ffffff29; padding-bottom:23px; margin-bottom:30px }
-.paper-title svg { width:30px; height:30px; color:#bcabff }
-.paper-code { font-size:17px; color:#79f9ec }
-.paper p { font:16px Geist,sans-serif; color:#bcc7ed; margin:10px auto 22px }
-.paper table { width:100%; text-align:left; border-collapse:collapse; font-size:13px }
+.paper-title { display:flex; align-items:center; gap:10px; font-size:clamp(14px,1.3vw,18px); color:white; border-bottom:1px solid #ffffff29; padding-bottom:20px; margin-bottom:26px }
+.paper-title svg { width:25px; height:25px; color:#bcabff }
+.paper h3 { font-size:clamp(14px,1.3vw,17px); font-weight:500; color:#79f9ec }
+.paper p { font:16px/1.5 Geist,sans-serif; color:#bcc7ed; margin:8px auto 0 }
+.paper table { width:100%; text-align:left; border-collapse:collapse; font:13px/1.5 Geist,sans-serif; margin:20px auto 26px }
 .paper th,.paper td { padding:9px 0; border-block:1px solid #ffffff21 }
-.paper b,.mapping { color:#a992ff }
-.mapping { margin:22px auto 8px; color:#83c8ff }
+.paper th { font-weight:600 }
+.paper td code { font-size:.94em }
 
 .trace { align-items:start }
 .sticky { position:sticky; top:31vh; padding-bottom:32px }
@@ -126,6 +128,7 @@ h1 span,em { color:transparent; background:var(--gradient); background-clip:text
 .finale:before { opacity:.35; transform:scaleX(-1) }
 .finale p { max-width:595px; margin:auto; text-wrap:balance }
 .finale .code-block { max-width:550px; text-align:left; margin:38px auto 0 }
+.finale .answer { border:0; padding:0; margin:20px auto }
 .finale .actions { justify-content:center; gap:36px }
 .finale .more { margin:0 }
 @supports (animation-timeline:view()) {
@@ -206,9 +209,9 @@ h1 span,em { color:transparent; background:var(--gradient); background-clip:text
   .more { font-size:14px; gap:5px }
   .skill pre { font-size:clamp(10px,3vw,14px); padding:13px }
   .paper { padding:24px 18px }
-  .paper-title { margin-bottom:20px; padding-bottom:14px; font-size:21px }
-  .paper-code { font-size:14px }
-  .paper table { font-size:11px }
+  .paper-title { margin-bottom:20px; padding-bottom:14px; font-size:clamp(11px,3.4vw,15px) }
+  .paper h3 { font-size:clamp(12px,3.5vw,15px) }
+  .paper table { font-size:clamp(10px,3vw,13px) }
   .sheets { margin-bottom:5px }
   .trace li { padding-left:35px }
   .trace li span { width:40px; height:40px; left:-20px; font-size:13px }
@@ -242,8 +245,8 @@ h1 span,em { color:transparent; background:var(--gradient); background-clip:text
 [data-theme=light] .paper { color:var(--body); background:linear-gradient(140deg,#fff,#f6f7ff); border-color:white; box-shadow:inset 0 1px 0 white,-10px 16px 60px #1b248432 }
 [data-theme=light] .paper-title { color:var(--ink); border-color:var(--border) }
 [data-theme=light] .paper th,[data-theme=light] .paper td { border-color:var(--border) }
-[data-theme=light] .paper-title svg,[data-theme=light] .paper b { color:var(--key) }
-[data-theme=light] .mapping,[data-theme=light] .paper-code { color:var(--link) }
+[data-theme=light] .paper-title svg { color:var(--key) }
+[data-theme=light] .paper h3 { color:var(--link) }
 [data-theme=light] .paper p { color:var(--body) }
 [data-theme=light] .trace .current span { background:#275ef4; color:white; box-shadow:0 0 38px #4374e952 }
 [data-theme=light] .mode { box-shadow:0 10px 45px #243e710b }

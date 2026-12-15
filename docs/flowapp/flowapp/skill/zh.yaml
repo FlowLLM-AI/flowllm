@@ -1,5 +1,0 @@
-templates:
-  "$version": |
-    用 `$cli_demo name=Flow` 问候用户，预期 `answer` 为 `Hello, Flow!`。
-jobs:
-  demo: 按姓名问候用户。

@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="428" viewBox="0 0 1000 428"
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="492" viewBox="0 0 1000 492"
      role="img" aria-labelledby="title desc" text-anchor="middle">
-  <title id="title">Four ways to call one Python tool</title>
-  <desc id="desc">An AI agent reads SKILL.md, then chooses CLI, MCP, HTTP or the Python SDK. The demo job receives the name Flow and returns Hello, Flow! through the chosen interface.</desc>
+  <title id="title">One Python application, four interfaces and one agent guide</title>
+  <desc id="desc">FlowDemo uses FlowLLM to publish greet and languages. Run flowdemo build skill to generate SKILL.md for agents. The same greet job returns Hello, Flow! over CLI, MCP, HTTP or the Python SDK.</desc>
   <defs>
     <style>
       :root {
@@ -46,9 +46,13 @@
         .lane .mono,.lane .rule,.answer-label,.skill .ico { display:none }
         .lane .bold { font-size:34px; transform:translate(141px,4px) }
         .lane .badge { transform:translate(111px,0) }
-        .skill { transform:translate(-25px,-15px) scale(1.24) }
+        .skill { transform:translate(-24px,-12px) scale(1.24) }
         .skill text { font-size:22px; transform:translate(-24px,1px) }
         .heading { font-size:33px }
+        .app .heading { font-size:27px }
+        .app .mono { font-size:23px }
+        .app .note { font-size:21px }
+        .build .mono { font-size:26px }
         .note,.mono { font-size:26px; transform:translateY(4px) }
         .greeting { font-size:32px; transform:translate(-53px,4px) }
       }
@@ -94,13 +98,28 @@
       <stop stop-color="#fff"/><stop offset="1" stop-color="#c2dbff"/>
     </linearGradient>
   </defs>
-  <rect x="1" y="1" width="998" height="426" rx="24" fill="var(--bg)" stroke="var(--edge)" stroke-width="1.5"/>
-  <rect x="14" y="14" width="972" height="396" rx="18" fill="url(#points)"/>
+  <rect x="1" y="1" width="998" height="490" rx="24" fill="var(--bg)" stroke="var(--edge)" stroke-width="1.5"/>
+  <rect x="14" y="14" width="972" height="464" rx="18" fill="url(#points)"/>
+  <!-- One local build produces instructions for both jobs. -->
+  <path class="wire dash" d="M897 92V70Q897 48 875 48H180" marker-end="url(#arrow)"/>
+  <g class="build">
+    <rect x="309" y="23" width="382" height="50" rx="25" class="lilac"/>
+    <text x="500" y="55" class="mono strong purple">flowdemo build skill</text>
+  </g>
+  <g class="skill">
+    <rect x="36" y="27" width="134" height="42" rx="11" class="paper"/>
+    <g class="ico teal" transform="translate(46 38) scale(.833)">
+      <path d="M14 2H5a1 1 0 0 0-1 1v18a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V8ZM14 2v6h6M8 12h8M8 16h6"/>
+    </g>
+    <text x="74" y="54" class="mono small strong" text-anchor="start">SKILL.md</text>
+  </g>
+  <path class="wire dash" d="M103 70V164" marker-end="url(#arrow)"/>
+  <g transform="translate(0 64)">
   <g class="lane cli" style="--offset:0s">
     <path class="wire" d="M168 163C200 163 182 59 226 59"/>
-    <path class="wire" d="M774 59C819 59 798 163 834 163"/>
+    <path class="wire" d="M774 59C819 59 798 163 816 163"/>
     <path class="wire packet" d="M168 163C200 163 182 59 226 59" pathLength="100"/>
-    <path class="wire packet outgoing" d="M774 59C819 59 798 163 834 163" pathLength="100"/>
+    <path class="wire packet outgoing" d="M774 59C819 59 798 163 816 163" pathLength="100"/>
     <rect x="226" y="28" width="548" height="62" rx="15" class="paper"/>
     <rect x="226" y="28" width="548" height="62" rx="15" class="accent"/>
     <g class="badge">
@@ -111,13 +130,13 @@
     </g>
     <text x="293" y="66" class="bold" text-anchor="start">CLI</text>
     <path class="rule" d="M421 44L421 74"/>
-    <text x="440" y="65" class="mono blue" text-anchor="start">flowapp demo name=Flow</text>
+    <text x="440" y="65" class="mono blue" text-anchor="start">flowdemo greet name=Flow</text>
   </g>
   <g class="lane mcp" style="--offset:-9s">
     <path class="wire" d="M168 163C200 163 182 139 226 139"/>
-    <path class="wire" d="M774 139C819 139 798 163 834 163"/>
+    <path class="wire" d="M774 139C819 139 798 163 816 163"/>
     <path class="wire packet" d="M168 163C200 163 182 139 226 139" pathLength="100"/>
-    <path class="wire packet outgoing" d="M774 139C819 139 798 163 834 163" pathLength="100"/>
+    <path class="wire packet outgoing" d="M774 139C819 139 798 163 816 163" pathLength="100"/>
     <rect x="226" y="108" width="548" height="62" rx="15" class="paper"/>
     <rect x="226" y="108" width="548" height="62" rx="15" class="accent"/>
     <g class="badge">
@@ -128,13 +147,13 @@
     </g>
     <text x="293" y="146" class="bold" text-anchor="start">MCP</text>
     <path class="rule" d="M421 124L421 154"/>
-    <text x="440" y="145" class="mono teal" text-anchor="start">demo  {"name":"Flow"}</text>
+    <text x="440" y="145" class="mono teal" text-anchor="start">greet  {"name":"Flow"}</text>
   </g>
   <g class="lane http" style="--offset:-6s">
     <path class="wire" d="M168 163C200 163 182 219 226 219"/>
-    <path class="wire" d="M774 219C819 219 798 163 834 163"/>
+    <path class="wire" d="M774 219C819 219 798 163 816 163"/>
     <path class="wire packet" d="M168 163C200 163 182 219 226 219" pathLength="100"/>
-    <path class="wire packet outgoing" d="M774 219C819 219 798 163 834 163" pathLength="100"/>
+    <path class="wire packet outgoing" d="M774 219C819 219 798 163 816 163" pathLength="100"/>
     <rect x="226" y="188" width="548" height="62" rx="15" class="paper"/>
     <rect x="226" y="188" width="548" height="62" rx="15" class="accent"/>
     <g class="badge">
@@ -145,13 +164,13 @@
     </g>
     <text x="293" y="226" class="bold" text-anchor="start">HTTP</text>
     <path class="rule" d="M421 204L421 234"/>
-    <text x="440" y="225" class="mono purple" text-anchor="start">POST /demo  {"name":"Flow"}</text>
+    <text x="440" y="225" class="mono purple" text-anchor="start">POST /greet  {"name":"Flow"}</text>
   </g>
   <g class="lane python" style="--offset:-3s">
     <path class="wire" d="M168 163C200 163 182 299 226 299"/>
-    <path class="wire" d="M774 299C819 299 798 163 834 163"/>
+    <path class="wire" d="M774 299C819 299 798 163 816 163"/>
     <path class="wire packet" d="M168 163C200 163 182 299 226 299" pathLength="100"/>
-    <path class="wire packet outgoing" d="M774 299C819 299 798 163 834 163" pathLength="100"/>
+    <path class="wire packet outgoing" d="M774 299C819 299 798 163 816 163" pathLength="100"/>
     <rect x="226" y="268" width="548" height="62" rx="15" class="paper"/>
     <rect x="226" y="268" width="548" height="62" rx="15" class="accent"/>
     <g class="badge">
@@ -162,17 +181,8 @@
     </g>
     <text x="293" y="306" class="bold" text-anchor="start">Python SDK</text>
     <path class="rule" d="M421 284L421 314"/>
-    <text x="440" y="305" class="mono blue" text-anchor="start">app.call("demo", name="Flow")</text>
+    <text x="435" y="305" class="mono blue" text-anchor="start" style="font-size:15px" textLength="317" lengthAdjust="spacingAndGlyphs">await app.call("greet", name="Flow")</text>
   </g>
-  <!-- The skill is the agent’s guide. All four interfaces remain legible without motion. -->
-  <g class="skill">
-    <rect x="36" y="44" width="134" height="41" rx="11" class="paper"/>
-    <g class="ico teal" transform="translate(46 54) scale(0.833)">
-      <path d="M14 2H5a1 1 0 0 0-1 1v18a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V8ZM14 2v6h6M8 12h8M8 16h6"/>
-    </g>
-    <text x="74" y="70" class="mono small strong" text-anchor="start">SKILL.md</text>
-  </g>
-  <path class="wire dash" d="M103 86V104" marker-end="url(#arrow)"/>
   <path d="M103 131v-14" stroke="#418de8" stroke-width="4"/>
   <circle cx="103" cy="115" r="6" fill="#0dc1b2"/>
   <rect x="40" y="147" width="126" height="31" rx="11" fill="url(#surface)"/>
@@ -185,18 +195,27 @@
   <path d="M45 114q1 7 8 8-7 1-8 8-1-7-8-8 7-1 8-8Z" fill="#7451dc"/>
   <text x="103" y="243" class="heading">AI agent</text>
   <text x="103" y="271" class="note">One request</text>
-  <!-- The same Python implementation handles every call. -->
-  <path d="M837 185q-7-4 0-8l54-26q6-3 12 0l54 26q7 4 0 8l-54 26q-6 3-12 0Z" fill="#6842d3"/>
-  <path d="M837 164q-7-4 0-8l54-26q6-3 12 0l54 26q7 4 0 8l-54 26q-6 3-12 0Z" fill="#3981fd" stroke="var(--bg)" stroke-width="4"/>
-  <path d="M837 142q-7-4 0-8l54-26q6-3 12 0l54 26q7 4 0 8l-54 26q-6 3-12 0Z" fill="url(#surface)" stroke="var(--bg)" stroke-width="4"/>
-  <path d="M883 149l6-18q2-6 9-6h18q-2 8-11 8h-8l-1.5 4H908q-3 7-10 7h-5q-3 7-11 7Z" fill="#fff"/>
-  <text x="897" y="243" class="heading">FlowLLM</text>
-  <text x="897" y="271" class="mono strong blue">demo job</text>
+  <g class="app">
+    <rect x="816" y="28" width="162" height="302" rx="20" class="paper"/>
+    <g transform="translate(314 -32) scale(.65)">
+      <path d="M837 185q-7-4 0-8l54-26q6-3 12 0l54 26q7 4 0 8l-54 26q-6 3-12 0Z" fill="#6842d3"/>
+      <path d="M837 164q-7-4 0-8l54-26q6-3 12 0l54 26q7 4 0 8l-54 26q-6 3-12 0Z" fill="#3981fd" stroke="var(--bg)" stroke-width="4"/>
+      <path d="M837 142q-7-4 0-8l54-26q6-3 12 0l54 26q7 4 0 8l-54 26q-6 3-12 0Z" fill="url(#surface)" stroke="var(--bg)" stroke-width="4"/>
+      <path d="M883 149l6-18q2-6 9-6h18q-2 8-11 8h-8l-1.5 4H908q-3 7-10 7h-5q-3 7-11 7Z" fill="#fff"/>
+    </g>
+    <text x="897" y="132" class="heading">FlowDemo</text>
+    <text x="897" y="160" class="note">Python app</text>
+    <rect x="827" y="184" width="140" height="42" rx="11" class="sky"/>
+    <text x="897" y="211" class="mono strong blue">greet</text>
+    <rect x="827" y="236" width="140" height="42" rx="11" class="mint"/>
+    <text x="897" y="263" class="mono strong teal">languages</text>
+    <text x="897" y="307" class="note">on FlowLLM</text>
+  </g>
   <circle cx="169" cy="163" r="5" class="blue"/>
-  <circle cx="831" cy="163" r="5" class="blue"/>
+  <circle cx="816" cy="163" r="5" class="blue"/>
   <!-- The return path carries one answer back to the caller. -->
-  <path class="wire" d="M897 291V352Q897 376 873 376H127Q103 376 103 352V292" marker-end="url(#arrow)"/>
-  <path class="wire packet reply" d="M897 291V352Q897 376 873 376H127Q103 376 103 352V292" pathLength="100"/>
+  <path class="wire" d="M897 332V352Q897 376 873 376H127Q103 376 103 352V292" marker-end="url(#arrow)"/>
+  <path class="wire packet reply" d="M897 332V352Q897 376 873 376H127Q103 376 103 352V292" pathLength="100"/>
   <rect x="312" y="349" width="376" height="54" rx="27" class="mint" stroke="var(--teal)" stroke-opacity=".32" stroke-width="1.5"/>
   <circle cx="345" cy="376" r="14" class="teal"/>
   <path d="M338 376l5 5 9-10" stroke="var(--bg)" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
@@ -205,4 +224,5 @@
     <path class="wire" d="M469 363L469 388" opacity=".6"/>
   </g>
   <text x="573" y="383" class="mono strong greeting">"Hello, Flow!"</text>
+  </g>
 </svg>

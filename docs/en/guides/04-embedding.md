@@ -2,20 +2,20 @@
 
 [中文](../../zh/guides/04-embedding.md)
 
-Embedded calls run in the host process. The daemon and scheduler stay off by default.
+Import [FlowDemo](../../../flowdemo/flowdemo/__init__.py) to run the same application inside a Python service or agent. The host controls startup and shutdown. The daemon and scheduler stay off by default.
 
 ## Call a job directly
 
-[Install FlowApp](../getting-started/01-quickstart.md).
+[Install FlowDemo](../getting-started/01-quickstart.md).
 
 ```python
 import asyncio
 import logging
-from flowapp import FlowApp
+from flowdemo import FlowDemo
 
 async def main():
-    async with FlowApp(logger=logging.getLogger("host")) as app:
-        result = await app.call("demo", name="Flow")
+    async with FlowDemo(logger=logging.getLogger("host")) as app:
+        result = await app.call("greet", name="Flow")
         print(result.answer if result.success else result.metadata["error"])
 
 asyncio.run(main())
@@ -54,9 +54,9 @@ asyncio.run(main())
 
 Borrowed instances must already be running and match the type declared by the step. Nested calls inherit the original caller’s identity. The host’s `scope` can only narrow permissions. Keep `scheduler=False` for a single query. For periodic work, set `scheduler=True` on a designated instance to avoid duplicate runs across replicas.
 
-## Call a tool in another process
+## Connect to a running application
 
-Start the service with `flowapp start`.
+Start the service with `flowdemo start`.
 
 ```python
 import asyncio
@@ -68,13 +68,13 @@ async def main():
         await client.start()
         try:
             print(await client.list_actions())
-            print(await client.call("demo", name="Flow"))
+            print(await client.call("greet", name="Flow"))
         finally:
             await client.close()
 
 asyncio.run(main())
 ```
 
-`HttpClient.call()` returns a `Response` for ordinary JSON calls. `MCPClient.call()` takes the tool name listed by the connection and returns structured content on success. Both clients read credentials from `FLOWLLM_TOKEN` by default. If you started FlowApp for this example, stop it with `flowapp daemon stop`.
+`HttpClient.call()` returns a `Response` for ordinary JSON calls. `MCPClient.call()` takes the tool name listed by the connection and returns structured content on success. Both clients read credentials from `FLOWLLM_TOKEN` by default. If you started FlowDemo for this example, stop it with `flowdemo daemon stop`.
 
 [Develop plugins](05-plugins.md) · [Application source](../../../flowllm/core/application.py) · [Documentation](../index.md)

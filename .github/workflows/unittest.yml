@@ -1,43 +1,122 @@
-name: Tests FlowLLM
+name: Tests
 
 on:
   push:
-    branches: [main, master, dev, develop]
   pull_request:
-    branches: [main, master, dev, develop]
   workflow_dispatch:
+  workflow_call:
+    outputs:
+      artifact-id:
+        value: ${{ jobs.build.outputs.artifact-id }}
+
+permissions:
+  contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  group: tests-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'push' || github.event_name == 'pull_request' }}
 
 jobs:
-  unit-tests:
-    name: Unit Tests - py${{ matrix.python-version }}
+  build:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - run: python -m pip install build==1.6.1 twine==7.0.0
+      - name: Build the wheel from the source distribution
+        run: |
+          python -m build
+          python -m twine check --strict dist/*
+          sha256sum dist/* >> "$GITHUB_STEP_SUMMARY"
+      - name: Check the release tag, wheel and source distribution
+        if: github.event_name == 'release'
+        run: |
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          from packaging.utils import parse_sdist_filename, parse_wheel_filename
+
+          wheel, = Path("dist").glob("*.whl")
+          sdist, = Path("dist").glob("*.tar.gz")
+          name, version, *_ = parse_wheel_filename(wheel.name)
+          if parse_sdist_filename(sdist.name) != (name, version):
+              raise SystemExit(f"Distribution mismatch between {wheel.name} and {sdist.name}")
+          tag = os.environ["GITHUB_REF_NAME"]
+          # PEP 440 equality alone accepts an extra trailing zero.
+          if len(version.release) != 3 or tag.removeprefix("v") != str(version):
+              raise SystemExit(f"Release tag {tag} does not match wheel version {version}")
+          PY
+      - id: upload
+        uses: actions/upload-artifact@v7
+        with:
+          name: distributions
+          path: dist/
+          if-no-files-found: error
+
+  tests:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.11", "3.12", "3.13"]
-
+        python: ['3.11', '3.12', '3.13']
     steps:
-      - uses: actions/checkout@v4
-
-      - name: Set up Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@v6
         with:
-          python-version: ${{ matrix.python-version }}
-          cache: 'pip'
-
-      - name: Install dependencies
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - uses: actions/download-artifact@v8
+        with:
+          artifact-ids: ${{ needs.build.outputs.artifact-id }}
+          path: dist
+      - name: Install the candidate wheel
+        run: python -m pip install dist/*.whl
+      - name: Check the CLI and packaged resources without development dependencies
+        working-directory: ${{ runner.temp }}
         run: |
-          python -m pip install --upgrade pip setuptools wheel
-          pip install -e ".[dev,core]"
-
-      - name: Run unit tests
+          python -m pip check
+          flowllm start job=version
+          flowllm build skill
+          flowllm build skill language=zh output=skills-zh
+          test -s skills/flowllm/SKILL.md
+          test -s skills-zh/flowllm/SKILL.md
+          python -I - <<'PY'
+          from importlib.resources import files
+          from flowllm import Application
+          assert files("flowllm").joinpath("py.typed").is_file()
+          _, config, _ = Application.plan({"presets": ["operations"]}, managed=True)
+          assert {"version", "machine_status", "manage_service"} <= config.jobs.keys()
+          PY
+      - name: Install test tools
         run: |
-          pytest tests/unit \
-            -v \
-            --tb=long \
-            -s \
-            --log-cli-level=WARNING
+          wheel=(dist/*.whl)
+          python -m pip install "${wheel[0]}[dev]"
+          python -m pip check
+      - name: Run unit and integration tests against the installed wheel
+        working-directory: ${{ runner.temp }}
+        run: |
+          python -m pytest "$GITHUB_WORKSPACE/tests" -q --import-mode=importlib \
+            --cov --cov-config="$GITHUB_WORKSPACE/pyproject.toml" \
+            --cov-report=term --cov-report=xml:coverage.xml --junitxml=results.xml
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: reports-${{ matrix.python }}
+          path: |
+            ${{ runner.temp }}/results.xml
+            ${{ runner.temp }}/coverage.xml
+          if-no-files-found: warn

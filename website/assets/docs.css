@@ -28,6 +28,9 @@ article blockquote { margin:22px 0; border-left:3px solid var(--accent); padding
 article :not(pre)>code { background:var(--hover); color:var(--ink); font-size:.88em; border-radius:5px; padding:.09em .3em; font-weight:400 }
 article a code { color:inherit!important }
 article .code-block,.table-wrap { margin-block:22px }
+article details { margin-block:22px; padding:12px 18px; border:1px solid var(--border); border-radius:12px }
+article summary { color:var(--link); cursor:pointer; font-weight:500 }
+article details .code-block { margin:12px 0 4px }
 article img { width:100%; height:auto; border-radius:16px; display:block; margin:26px auto }
 .table-wrap { overflow:auto; border-radius:12px; border:1px solid var(--border) }
 table { width:100%; border-collapse:collapse; font-size:14px; line-height:1.65; overflow-wrap:normal }

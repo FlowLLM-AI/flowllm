@@ -3,6 +3,7 @@ import { dirname, join, normalize } from 'node:path/posix'
 import { fileURLToPath } from 'node:url'
 import MarkdownIt from 'markdown-it'
 import Slugger from 'github-slugger'
+import { parse as parseToml } from 'smol-toml'
 import { codeBlock, repo } from './ui.mjs'
 import { renderPage } from './pages.mjs'
 import { chip, waves } from './art.mjs'
@@ -16,6 +17,9 @@ function write(file, source) {
 }
 
 const version = read('flowllm/_version.py').match(/__version__\s*=\s*["']([\d.]+)["']/)[1]
+const { project } = parseToml(read('pyproject.toml'))
+const author = project.authors.map(person => person.name).join(', ')
+const python = project['requires-python'].replace(/^>=(\d+(?:\.\d+)*)$/, '$1+')
 const logo = read('docs/figure/logo.svg')
 const mark = logo.slice(0, logo.indexOf('</g>') + 4)
   .replace('width="624"', 'width="136"').replace('624 128', '136 128') + '</svg>'
@@ -59,11 +63,11 @@ for (const lang of ['en', 'zh']) {
     ['integrations', t('Integrations', '集成'), ['guides/04-embedding.md', 'guides/05-plugins.md']],
     ['reference', t('Reference', '参考手册'), section('reference')],
     ['operations', t('Operations', '部署运维'), section('operations')],
-    ['project', t('Project', '项目'), ['readme', 'index.md', 'contributing.md']],
+    ['project', t('Project', '项目'), ['readme', 'flowdemo', 'index.md', 'contributing.md']],
   ]
 
   function add(key, url, file, tab, group) {
-    const page = { lang, t, key, url, file, tab, group, version, root: '../'.repeat(url.split('/').length - 1) }
+    const page = { lang, t, key, url, file, tab, group, version, author, python, root: '../'.repeat(url.split('/').length - 1) }
     if (file) {
       if (sources.has(file)) throw Error('Duplicate tab entry for ' + file)
       const content = read(file)
@@ -74,10 +78,10 @@ for (const lang of ['en', 'zh']) {
         page.body = page.intro.join(' ') + '\n\n' +
           content.slice(content.indexOf('## ')).replace(/<img src="([^"]+)"[^>]+alt="([^"]+)">/g, '![$2]($1)')
       } else {
-        const [header, body] = content.split(/\n\s*\[(?:中文|English)\]\([^)]+\)\s*\n/)
+        const [header, body] = content.split(/\n\s*\[(?:中文|简体中文|English)\]\([^)]+\)\s*\n/)
         if (!body || !/^# .+$/.test(header)) throw Error('Check title and language link in ' + file)
         page.title = header.slice(2)
-        page.body = articleBody(body)
+        page.body = key === 'flowdemo' ? body : articleBody(body)
       }
       sources.set(file, page)
     } else {
@@ -89,8 +93,9 @@ for (const lang of ['en', 'zh']) {
   add('home', home, null, 'home', t('Home', '首页'))
   for (const [tab, group, entries] of tabs) {
     for (const key of entries) {
-      if (key === 'readme') {
-        add(key, home + 'readme/', t('README.md', 'README_ZH.md'), tab, group)
+      if (key === 'readme' || key === 'flowdemo') {
+        const dir = key === 'flowdemo' ? 'flowdemo/' : ''
+        add(key, home + key + '/', dir + t('README.md', 'README_ZH.md'), tab, group)
         continue
       }
       const url = key === 'index.md' ? folder : folder + key.slice(0, -3) + '/'
@@ -117,7 +122,13 @@ function destination(page, url) {
   return `${repo}/${statSync(file).isDirectory() ? 'tree' : 'blob'}/main/${file}${hash}`
 }
 
-const md = new MarkdownIt()
+const md = new MarkdownIt({ html: true }).disable('html_inline')
+// Keep the collapsible API examples without accepting arbitrary HTML in guides.
+md.renderer.rules.html_block = (tokens, i) => {
+  const html = tokens[i].content
+  if (/<(?!\/?(?:details|summary|code)>)/.test(html)) throw Error('Unexpected HTML in documentation')
+  return html
+}
 md.renderer.rules.fence = (tokens, i, options, env) => codeBlock(tokens[i].content, tokens[i].info, env.t)
 md.renderer.rules.table_open = () => '<div class="table-wrap"><table>'
 md.renderer.rules.table_close = () => '</table></div>'

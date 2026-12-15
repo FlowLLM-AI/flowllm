@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="444" viewBox="0 0 1000 444"
      role="img" aria-labelledby="title desc" text-anchor="middle">
-  <title id="title">When jobs run and when you get results</title>
+  <title id="title">Four ways a FlowLLM application runs jobs</title>
   <desc id="desc">A base job runs on request and returns one answer. A stream emits chunks until done. A background job waits an interval after each successful run. A cron job can initialize once before running on a clock schedule.</desc>
   <defs>
     <style>
@@ -54,7 +54,7 @@
   <rect x="1" y="1" width="998" height="442" rx="24" fill="var(--bg)" stroke="var(--edge)" stroke-width="1.5"/>
   <g class="detail">
     <path d="M34 28h7l-6 20h-7ZM45 28h7l-6 20h-7ZM56 28h7l-6 20h-7Z" fill="url(#flow)"/>
-    <text x="78" y="47" class="heading" text-anchor="start">What triggers a job?</text>
+    <text x="78" y="47" class="heading" text-anchor="start">How an application runs jobs</text>
     <text x="782" y="46" class="tag muted" text-anchor="start">TIME</text>
     <path class="wire" d="M841 40H964" marker-end="url(#arrow)"/>
     <rect x="24" y="71" width="952" height="162" rx="16" class="paper"/>

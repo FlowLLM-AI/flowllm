@@ -2,16 +2,15 @@
 
 [中文](../zh/contributing.md)
 
-When changing tool arguments, check the request model, `help`, MCP discovery, generated skills, and examples together.
+When changing an application’s inputs, check the request model, `help`, MCP discovery, generated skills, and examples together.
 
 ## Set up your environment
 
 Python 3.11+ on Linux or macOS. Run from the repository root.
 
 ```sh
-pip install -e '.[dev]' -e ./docs/flowapp
+pip install -e '.[dev]' -e ./flowdemo
 pip check
-
 ```
 
 ## Source tree
@@ -25,11 +24,11 @@ pip check
 | [config](../../flowllm/config/) / [schema](../../flowllm/schema/) | Argument parsing, configuration loading, and request models |
 | [builtin](../../flowllm/builtin/) / [plugin](../../flowllm/plugin/) | Built-in registrations, presets, skill translations, and plugin discovery |
 | [daemon](../../flowllm/daemon/) / [task](../../flowllm/task/) | Workspaces, workers, task queues, storage, and subprocesses |
-| [Example](../flowapp/) / [Tests](../../tests/) | Installable FlowApp package, unit tests, and cross-process checks |
+| [Example](../../flowdemo/) / [Tests](../../tests/) | Installable FlowDemo package, unit tests, and cross-process checks |
 
-## Add a built-in tool
+## Add a built-in job
 
-1. Consider [registering a step](getting-started/02-first-tool.md) in your application first. Reserve built-ins for functionality shared across applications.
+1. Consider [registering a step](getting-started/02-first-app.md) in your application first. Reserve built-ins for functionality shared across applications.
 2. Define a step in `steps/system/` or `steps/management/`. Describe parameters with an input model. Group related management operations in one job with an `action` field.
 3. Implement [BaseComponent](../../flowllm/core/component.py) for shared resources. Use `bind()` between components and `Ref` in steps.
 4. Update the relevant packages’ `__all__` and the [registry](../../flowllm/builtin/__init__.py). Configure the job in a [preset](../../flowllm/builtin/config/). Review default visibility, role restrictions, and output.
@@ -38,7 +37,7 @@ pip check
 ## Checks and tests
 
 ```sh
-python -m pytest tests/unit/test_build_skill.py tests/integration/test_flowapp.py -q
+python -m pytest tests/unit/test_build_skill.py tests/integration/test_flowdemo.py -q
 pre-commit run --all-files
 python -m pyright
 python -m pytest tests -q --cov
@@ -52,7 +51,7 @@ Use isolated workspaces and test credentials. When changing service or task life
 
 Keep examples runnable and parameter definitions in the [reference](reference/01-api.md). Update both READMEs and [guide indexes](index.md) when moving pages.
 
-Run `flowapp build skill` to check `skills/flowapp/SKILL.md`. Run `flowapp build skill language=zh` to check the same file in Chinese. Edit the [shared layout](../../flowllm/builtin/skill/SKILL.md.tmpl) or [application instructions](../flowapp/flowapp/default.yaml) at the source. Keep generated skills out of the framework repository.
+Run `flowdemo build skill` to check `skills/flowdemo/SKILL.md`. Run `flowdemo build skill language=zh` to check the same file in Chinese. Edit the [shared layout](../../flowllm/builtin/skill/SKILL.md.tmpl) or [application instructions](../../flowdemo/flowdemo/default.yaml) at the source. Keep generated skills out of the framework repository.
 
 ### Preview GitHub Pages
 
@@ -84,6 +83,6 @@ Set the three-part framework version (`major.minor.patch`) only in [flowllm/_ver
 
 The [test workflow](../../.github/workflows/unittest.yml) covers Python 3.11, 3.12, and 3.13. Run the full suite with `--cov` to check the 70% threshold in [pyproject.toml](../../pyproject.toml). Before releasing, install the built wheel in a clean environment, then test the CLI, presets, skill resources, and all four interfaces outside the checkout.
 
-Check the tag against `flowllm.__version__` and review the [release workflow](../../.github/workflows/python-publish.yml). Publishing a GitHub prerelease can also trigger a PyPI upload.
+Check the tag against `flowllm.__version__` and review the [release workflow](../../.github/workflows/python-publish.yml). After checks pass, the workflow attaches the tested wheel and source distribution to the GitHub release. Only a full release also publishes those files to PyPI. A prerelease keeps them on GitHub.
 
 [Documentation](index.md) · [Project home](../../README.md)

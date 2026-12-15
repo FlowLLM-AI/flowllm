@@ -11,6 +11,8 @@ on:
       - README.md
       - README_ZH.md
       - docs/**
+      - flowdemo/**
+      - pyproject.toml
       - flowllm/_version.py
   workflow_dispatch:
 
