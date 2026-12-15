@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=77"]
+requires = ["setuptools>=84.2.1"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -42,17 +42,17 @@ classifiers = [
 ]
 
 dependencies = [
-    "packaging>=23",
-    "pydantic>=2.10,<3",
-    "jsonschema>=4.22",
-    "referencing>=0.35",
-    "PyYAML>=6",
-    "croniter>=3",
-    "httpx>=0.28",
-    "fastapi>=0.120",
-    "uvicorn>=0.30",
-    "fastmcp>=3.1,<5",
-    "psutil>=6",
+    "packaging>=26.4",
+    "pydantic>=2.14.4,<3",
+    "jsonschema>=4.26.0",
+    "referencing>=0.37.0",
+    "PyYAML>=6.0.5",
+    "croniter>=8.0.0",
+    "httpx>=0.29.0",
+    "fastapi>=0.168.1",
+    "uvicorn>=0.57.0",
+    "fastmcp>=4.2.9,<5",
+    "psutil>=7.2.2",
 ]
 
 [project.optional-dependencies]
