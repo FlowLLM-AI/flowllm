@@ -58,8 +58,8 @@ class TaskManager:
     def __init__(self, server):
         self.server = server
         self.store = server.store.tasks
-        self.catalog = server.app.tasks
-        self.cfg = server.app.config.daemon
+        self.catalog = server.catalog
+        self.cfg = server.config.daemon
         self.live: dict[str, tuple[int, float]] = {}
         self.runners = {}
         self.unverified = set()
@@ -129,7 +129,7 @@ class TaskManager:
             "retry_of": retry_of,
             "result": None,
             "error": None,
-            "version": self.server.app.spec.version,
+            "version": self.server.spec.version,
             "snapshot": self.server.snapshot,
         }
         self.store.insert(
@@ -150,7 +150,7 @@ class TaskManager:
             self.runners[tid] = asyncio.create_task(self.launch(tid))
 
     async def capture_log(self, stream, path):
-        limit = self.server.app.config.logging.max_file_mb * 1024**2
+        limit = self.server.config.logging.max_file_mb * 1024**2
         try:
             with path.open("ab") as log:
                 while block := await stream.read(16384):
@@ -186,7 +186,7 @@ class TaskManager:
                 args=self.store.params(tid),
             )
             raw = encode(spec)
-            config = self.server.app.config
+            config = self.server.config
             credentials = {config.service.token_env, *config.access.tokens}
             proc = await asyncio.create_subprocess_exec(
                 sys.executable,
@@ -243,7 +243,7 @@ class TaskManager:
             code = await proc.wait()
             if code == 0 and received:
                 state = "succeeded"
-            elif self.store.get(tid)["state"] == "stopping" and (code <= 0 or state == "cancelled"):
+            elif code <= 0 and self.store.get(tid)["state"] == "stopping":
                 state = "cancelled"
         except Exception as exc:
             if self.store.get(tid)["state"] == "stopping":

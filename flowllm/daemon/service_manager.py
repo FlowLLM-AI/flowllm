@@ -38,8 +38,8 @@ class ServiceManager:
         stale = time.monotonic() - self.last_seen > 5
         server = self.server
         data = {
-            "app_name": server.app.spec.app_name,
-            "version": server.app.spec.version,
+            "app_name": server.spec.app_name,
+            "version": server.spec.version,
             "state": self.state,
             "ready": not stale and not self.blocked,
             "worker_id": self.wid,
@@ -156,26 +156,24 @@ class ServiceManager:
         assert p.stdin is not None
         assert p.stdout is not None
         self.worker = identity(p)
-        self.store.save("worker", self.worker)
         drain = asyncio.create_task(self.log_output(p.stdout))
         self.readers.add(drain)
         drain.add_done_callback(self.readers.discard)
         p.stdin.write(encode(payload))
         await p.stdin.drain()
         p.stdin.close()
-        self.deadline = time.monotonic() + self.server.app.config.daemon.startup_timeout
+        self.deadline = time.monotonic() + self.server.config.daemon.startup_timeout
 
     async def stop(self):
         if self.worker and self.process and self.process.returncode is None:
             signal_group(*self.worker, signal.SIGTERM)
             try:
-                await asyncio.wait_for(self.process.wait(), self.server.app.config.daemon.drain_timeout)
+                await asyncio.wait_for(self.process.wait(), self.server.config.daemon.drain_timeout)
             except TimeoutError:
                 signal_group(*self.worker, signal.SIGKILL)
                 await self.process.wait()
         self.worker = None
         self.server.channel.worker = None
-        self.store.save("worker", None)
 
     async def monitor(self):
         failures = 0

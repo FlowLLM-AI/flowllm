@@ -7,8 +7,6 @@
 # Local environment
 .env
 .env.*
-!.env.example
-!example.env
 .venv/
 venv/
 env/
@@ -34,7 +32,6 @@ dist/
 
 # Logs / temporary files
 *.log
-nohup.out
 nohup*.out
 log/
 logs/
@@ -53,8 +50,6 @@ vault/
 *.sqlite
 *.sqlite3
 
-# Documentation build outputs
+# Generated agent skills
 /skills/
 /skills-zh/
-docs/_build/
-site/

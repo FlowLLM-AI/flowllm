@@ -139,14 +139,6 @@ def introduction(app, language, locale, commands):
     return template.safe_substitute(values).strip()
 
 
-def service_url(service):
-    host: str = service.host
-    host = {"0.0.0.0": "127.0.0.1", "::": "::1"}.get(host, host)
-    if ":" in host and not host.startswith("["):
-        host = f"[{host}]"
-    return f"http://{host}:{service.port}"
-
-
 def mcp_section(service, tools, commands, examples, labels, url):
     if not tools:
         return ""
@@ -187,7 +179,7 @@ class BuildSkillStep(BaseStep):
         mcp = app.job_manager.public(replace(caller, protocol="mcp"))
         jobs = mcp if caller.protocol == "mcp" else app.job_manager.public(replace(caller, protocol="http"))
         jobs = {n: jobs[n] for n in sorted(jobs, key=SYSTEM.__contains__)}
-        url = service_url(service) if local and jobs else ""
+        url = service.client_url if local and jobs else ""
         examples = config.examples if local else {}
         commands = {n: command(app, j, caller, examples.get(n)) for n, j in jobs.items()}
         tools = {n: service.mcp.tool_name(n) for n in jobs if n in mcp}

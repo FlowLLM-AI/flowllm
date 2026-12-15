@@ -49,17 +49,13 @@ async def run(spec):
         await bound.wait()
         await app.schedules.restore()
         while True:
-            try:
-                result = await client.internal(
-                    "heartbeat",
-                    summary={
-                        "registered": len(app.job_manager.jobs),
-                        "running": len(app.job_manager.handles),
-                    },
-                )
-            except Exception:
-                server.should_exit = True
-                return
+            result = await client.internal(
+                "heartbeat",
+                summary={
+                    "registered": len(app.job_manager.jobs),
+                    "running": len(app.job_manager.handles),
+                },
+            )
             app.schedules.drained = result["drained"]
             for event in result["events"]:
                 app.events.publish(**event)

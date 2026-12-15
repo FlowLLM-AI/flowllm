@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from ..config import ApplicationConfig, merge, parse, read_config
+from ..config import ApplicationConfig, ServiceConfig, merge, parse, read_config
 from ..config.loader import base_config
 from ..core import Paths
 from ..schema import FlowError
@@ -81,12 +81,9 @@ async def cli(cls, argv):
         )
     import httpx
 
-    svc = config.get("service", {})
-    host = svc["host"]
-    if ":" in host and not host.startswith("["):
-        host = f"[{host}]"
-    base = os.getenv("FLOWLLM_URL") or f"http://{host}:{svc['port']}"
-    token = os.getenv(svc.get("token_env", "FLOWLLM_TOKEN"))
+    svc = ServiceConfig.model_validate(config.get("service", {}))
+    base = os.getenv("FLOWLLM_URL") or svc.client_url
+    token = os.getenv(svc.token_env)
     headers = {"Authorization": "Bearer " + token} if token else {}
     async with (
         httpx.AsyncClient(base_url=base, headers=headers, timeout=60) as client,

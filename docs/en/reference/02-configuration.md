@@ -2,7 +2,7 @@
 
 [中文](../../zh/reference/02-configuration.md)
 
-Save as `app.yaml`. Start the service with `flowdemo start config=app.yaml` and call it with `flowdemo greet config=app.yaml name=Flow`.
+See [default.yaml](../../../flowllm/builtin/config/default.yaml) for the full application settings. Save just your overrides in `app.yaml`. Start the service with `flowdemo start config=app.yaml` and call it with `flowdemo greet config=app.yaml name=Flow`.
 
 ```yaml
 workspace_dir: .flowdemo-test
@@ -13,9 +13,6 @@ service:
     jobs: [greet]
 skill:
   language: zh
-jobs:
-  greet:
-    enable_serve: true
 ```
 
 This override publishes only `flowdemo_greet` over MCP. Both `/greet` and `/languages` remain available over HTTP. Generate matching instructions with `flowdemo build skill config=app.yaml`. When finished, run `flowdemo daemon stop config=app.yaml`.
@@ -39,7 +36,7 @@ The [loader](../../../flowllm/config/loader.py) merges these sources in order. L
 5. `application_defaults` from enabled plugins. Job names must be unique, as must instance names within a component type.
 6. Application constructor arguments or CLI settings from `config=file` and explicit overrides. Command-line overrides take precedence over the file.
 
-The loader selects `presets` from application defaults and explicit overrides. It selects `plugins` from the merged configuration, with explicit overrides taking priority. Configuration models reject unknown fields. Omit `service.backend`. The HTTP service mounts MCP directly.
+The loader takes `presets` from explicit overrides, then application defaults, then framework defaults. An explicit `[]` clears inherited presets. It selects `plugins` from the merged configuration. Unknown fields are rejected.
 
 ## Application and skills
 
@@ -92,7 +89,9 @@ Start job names with an ASCII letter, followed by letters, digits, or underscore
 
 In both allowlists, `null` adds no restriction and `[]` hides every job. Use **original job names** for allowlists, roles, and permissions. Publication requires `enabled`, `enable_serve`, allowlist membership, and role access. MCP publishes only `base` jobs and excludes `manage_service`.
 
-`FLOWLLM_URL` overrides the configured service root URL for remote CLI calls only. Export the variables in the launch environment. FlowLLM does not load `.env` automatically. See [example.env](../../../example.env). Once any token is configured, every HTTP job request and MCP connection needs a valid bearer token, including `help` and `health_check`. For a role example, see [Deployment and authentication](../operations/01-deployment.md).
+`FLOWLLM_URL` overrides the service URL for remote CLI calls only. For wildcard listeners (`0.0.0.0` or `::`), the CLI and generated skill use the local loopback address. Export variables in the launch environment. FlowLLM does not load `.env` automatically. See [example.env](../../../example.env).
+
+Once any token is configured, every HTTP job request and MCP connection needs a valid bearer token, including `help` and `health_check`. See [Deployment and authentication](../operations/01-deployment.md).
 
 `targets` refers to job names for `manage_jobs`, task types for `manage_task`, plugin names for `manage_plugins`, and `kind.name` (for example, `machine.default`) for `manage_components`. Use `sections` to restrict `machine_status`. Omitted filters add no restriction.
 

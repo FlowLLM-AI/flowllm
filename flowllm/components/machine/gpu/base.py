@@ -19,7 +19,7 @@ def collect():
     if not providers:
         return "unavailable", None, "missing_probe"
     devices = []
-    failures = []
+    failed = False
     with ThreadPoolExecutor(max_workers=2) as pool:
 
         def probe(provider):
@@ -30,7 +30,7 @@ def collect():
             try:
                 devices.extend(future.result())
             except Exception:
-                failures.append("probe_failed")
-    if failures:
+                failed = True
+    if failed:
         return ("partial" if devices else "unavailable"), devices or None, "probe_failed"
     return "ok", devices, None

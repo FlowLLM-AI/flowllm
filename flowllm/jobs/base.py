@@ -12,7 +12,6 @@ class BaseJob:
         self.stages = {}
         self.model = None
         self.next_run = None
-        self.initialized = False
         self.loop = None
         for stage, steps in (
             ("call", config.steps),

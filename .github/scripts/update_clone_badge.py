@@ -6,15 +6,15 @@ from pathlib import Path
 from xml.etree import ElementTree
 
 PROJECT = "FlowLLM-AI/flowllm"
-TARGET = Path(__file__).resolve().parents[2] / "docs/figure/clones.svg"
 SVG = "http://www.w3.org/2000/svg"
 
 
-def update(count: int, path: Path = TARGET):
+def update(count: int):
     if type(count) is not int or count < 0:
         raise ValueError("Invalid GitHub clone count")
 
     # Keep the logo and style local. Only the number comes from the network.
+    path = Path(__file__).resolve().parents[2] / "docs/figure/clones.svg"
     ElementTree.register_namespace("", SVG)
     root = ElementTree.parse(path).getroot()
     label = f"clones/14d: {count}"

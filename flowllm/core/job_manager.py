@@ -23,8 +23,12 @@ class JobManager:
     def public(self, caller):
         return {n: j for n, j in self.jobs.items() if visible(self.app, caller, j)}
 
+    def get_visible(self, name, caller):
+        job = self.jobs.get(name)
+        return job if job and visible(self.app, caller, job) else None
+
     async def call(self, name, params, caller):
-        job = self.public(caller).get(name)
+        job = self.get_visible(name, caller)
         if not job:
             return Response().fail(FlowError("not_found"))
         if isinstance(job, StreamJob):
@@ -104,7 +108,6 @@ class JobManager:
     def start_loops(self):
         for j in self.jobs.values():
             if j.config.enabled and hasattr(j, "supervise"):
-                j.initialized = False
                 j.next_run = None
                 j.loop = asyncio.create_task(j.supervise(), name=j.name)
 
@@ -162,17 +165,16 @@ class JobManager:
             if getattr(req, "state", None):
                 rows = [r for r in rows if r["state"] == req.state]
             return page(rows, req)
-        if name not in jobs:
-            raise FlowError("not_found")
         job = jobs[name]
         if action == "get":
+            summary = self.summary(job)
             return dict(
-                self.summary(job),
+                summary,
                 steps=[s for s, _ in job.stages["call"]],
                 init_steps=[s for s, _ in job.stages["init"]],
                 cron_steps=[s for s, _ in job.stages["scheduled"]],
                 schedule={
-                    "state": self.summary(job)["state"],
+                    "state": summary["state"],
                     "cron": job.config.cron,
                     "timezone": self.app.config.timezone,
                     "next_run_at": job.next_run and job.next_run.isoformat(),

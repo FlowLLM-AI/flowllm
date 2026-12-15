@@ -55,6 +55,13 @@ class ServiceConfig(Settings):
     mcp: MCPConfig = Field(default_factory=MCPConfig)
     token_env: str = "FLOWLLM_TOKEN"
 
+    @property
+    def client_url(self) -> str:
+        host = {"0.0.0.0": "127.0.0.1", "::": "::1"}.get(self.host, self.host)
+        if ":" in host and not host.startswith("["):
+            host = f"[{host}]"
+        return f"http://{host}:{self.port}"
+
 
 class SkillConfig(Settings):
     language: Language = "en"

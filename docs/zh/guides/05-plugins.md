@@ -6,12 +6,9 @@
 
 ## 1. 创建插件包
 
-在 `VERSION` 中写一行插件自己的三段式版本号。
-
 ```text
 ping-plugin/
 ├── pyproject.toml
-├── VERSION
 └── ping_plugin/
     ├── __init__.py
     └── plugin.yaml
@@ -26,15 +23,12 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "flowllm-ping-example"
-dynamic = ["version"]
+version = "0.1.0"
 requires-python = ">=3.11"
 dependencies = ["flowllm"]
 
 [project.entry-points."flowllm.plugins"]
 ping = "ping_plugin"
-
-[tool.setuptools.dynamic]
-version = {file = "VERSION"}
 
 [tool.setuptools.package-data]
 ping_plugin = ["plugin.yaml"]

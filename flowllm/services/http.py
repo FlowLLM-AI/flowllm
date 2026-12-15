@@ -6,7 +6,6 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from starlette.background import BackgroundTask
 from starlette.routing import Route
 
-from ..core.scope import visible
 from ..jobs import StreamJob
 from ..schema import FlowError, Response
 from .access import Access
@@ -75,8 +74,8 @@ class HttpService:
         status = 200
         try:
             caller = self.access.authenticate(request.headers, "http")
-            job = self.app.job_manager.jobs.get(job_name)
-            if not job or not visible(self.app, caller, job):
+            job = self.app.job_manager.get_visible(job_name, caller)
+            if not job:
                 raise FlowError("not_found")
             try:
                 params = await request.json() if await request.body() else {}

@@ -6,12 +6,9 @@
 
 ## 1. Create the package
 
-Write the plugin’s three-part version on one line in `VERSION`.
-
 ```text
 ping-plugin/
 ├── pyproject.toml
-├── VERSION
 └── ping_plugin/
     ├── __init__.py
     └── plugin.yaml
@@ -26,15 +23,12 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "flowllm-ping-example"
-dynamic = ["version"]
+version = "0.1.0"
 requires-python = ">=3.11"
 dependencies = ["flowllm"]
 
 [project.entry-points."flowllm.plugins"]
 ping = "ping_plugin"
-
-[tool.setuptools.dynamic]
-version = {file = "VERSION"}
 
 [tool.setuptools.package-data]
 ping_plugin = ["plugin.yaml"]

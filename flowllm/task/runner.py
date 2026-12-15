@@ -56,9 +56,6 @@ async def run(spec, report):
         report("result", value=output)
     except asyncio.CancelledError:
         report("cancelled")
-    except Exception as error:
-        report("error", code=error.code if isinstance(error, FlowError) else type(error).__name__)
-        raise SystemExit(1) from None
 
 
 def main():

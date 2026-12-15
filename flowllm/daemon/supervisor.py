@@ -3,7 +3,6 @@ import fcntl
 import signal
 import time
 from collections import deque
-from types import SimpleNamespace
 
 import psutil
 
@@ -33,12 +32,10 @@ class Supervisor:
         self.channel = Channel(self.paths, self.dispatch)
         self.stopping = False
         self.events = deque(maxlen=256)
-        self.app = SimpleNamespace(
-            spec=cls.spec, config=settings, tasks=TaskCatalog(registry), plugins=plugins
-        )
-        self.snapshot = digest(
-            (self.app.spec.version, self.app.plugins.loaded, self.app.config.model_dump(mode="json"))
-        )
+        self.spec = cls.spec
+        self.config = settings
+        self.catalog = TaskCatalog(registry)
+        self.snapshot = digest((cls.spec.version, plugins.loaded, settings.model_dump(mode="json")))
         self.sampler = Sampler()
 
     def notify(self, kind, row):
@@ -75,9 +72,6 @@ class Supervisor:
         if op == "ack":
             self.store.tasks.acknowledge(msg["task_id"])
             return True
-        if op == "lookup":
-            row = self.store.tasks.lookup(digest((msg["subject"], msg["request_key"])))
-            return self.tasks.public(row) if row else None
         caller = Caller(**msg["caller"])
         if op == "submit":
             return self.tasks.submit(caller, msg["name"], msg["args"], msg["request_key"], msg["origin"])
@@ -108,9 +102,9 @@ class Supervisor:
                 if time.monotonic() >= cleanup:
                     self.tasks.prune()
                     await asyncio.to_thread(
-                        prune_logs, self.paths, self.app.config.logging, set(self.tasks.runners)
+                        prune_logs, self.paths, self.config.logging, set(self.tasks.runners)
                     )
-                    cleanup = time.monotonic() + self.app.config.daemon.cleanup_interval
+                    cleanup = time.monotonic() + self.config.daemon.cleanup_interval
             except Exception as exc:
                 self.logger.warning("daemon maintenance %s", type(exc).__name__)
             await asyncio.sleep(2)
@@ -126,7 +120,7 @@ class Supervisor:
                 fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
             except BlockingIOError:
                 raise FlowError("already_running") from None
-            self.logger = file_logger(self.paths, self.app.config.logging)
+            self.logger = file_logger(self.paths, self.config.logging)
             self.store = Store(root / "state.db")
             self.service = ServiceManager(self)
             self.tasks = TaskManager(self)

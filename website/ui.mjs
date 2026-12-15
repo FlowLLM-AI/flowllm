@@ -19,9 +19,7 @@ const icons = {
   mcp: '<path d="m3 13 9-9a3.18 3.18 0 0 1 4.5 4.5L9 16m-3-1 7-7a3.18 3.18 0 0 1 4.5 4.5L11 19l3 3m2-14 1-1a3.18 3.18 0 0 1 4.5 4.5L15 18"/>',
   http: '<circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4" ry="9.5"/><path d="M2.5 12h19"/>',
   sdk: '<path d="M12 2c-4 0-5 1-5 3v2h6v1H5q-3 0-3 4t3 4h1v-1q0-4 4-4h4q3 0 3-3V5c0-2-1-3-5-3Zm0 20c4 0 5-1 5-3v-2h-6v-1h8q3 0 3-4t-3-4h-1v1q0 4-4 4h-4q-3 0-3 3v3c0 2 1 3 5 3ZM10 4h.1M14 19.5h.1" stroke-width="1.5"/>',
-  code: '<path d="m7 7-5 5 5 5M17 7l5 5-5 5M14 3l-4 18"/>',
   file: '<path d="M5 2h10l5 5v15H5zM14 2v6h6M9 12h7M9 16h4"/>',
-  layers: '<path d="m12 2 10 5-10 5L2 7zM2 12l10 5 10-5M2 17l10 5 10-5"/>',
 }
 
 export function icon(name) {

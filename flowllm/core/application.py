@@ -1,7 +1,6 @@
-from __future__ import annotations
-
 import asyncio
 import logging
+from functools import cached_property
 
 from .. import builtin
 from .._version import __version__
@@ -55,7 +54,6 @@ class Application:
         self._lock = asyncio.Lock()
         self.scope = scope or Caller()
         self.events = EventBus(self.spec.app_name)
-        self.tasks = TaskCatalog(self.registry)
         self.daemon = daemon_client
         borrowed = dict(borrowed or {})
         if self.daemon:
@@ -63,6 +61,10 @@ class Application:
         self.graph = ComponentGraph(self, borrowed)
         self.schedules = Schedules(self)
         self.job_manager = JobManager(self)
+
+    @cached_property
+    def tasks(self) -> TaskCatalog:
+        return TaskCatalog(self.registry)
 
     async def start(self):
         async with self._lock:
@@ -102,10 +104,10 @@ class Application:
         )
 
     def stream(self, job_name, **arguments):
-        caller = (current_caller.get() or self.scope).within(self.scope)
-        job = self.job_manager.public(caller).get(job_name)
         if not self.started:
             raise FlowError("not_started")
+        caller = (current_caller.get() or self.scope).within(self.scope)
+        job = self.job_manager.get_visible(job_name, caller)
         if not isinstance(job, StreamJob):
             raise FlowError("not_found")
         return job.stream(arguments, caller)

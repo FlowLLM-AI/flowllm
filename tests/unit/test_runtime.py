@@ -1,14 +1,49 @@
 import pytest
 
-from flowllm import Application, FlowError
+from flowllm import Application, AppSpec, BaseTask, FlowError
 from flowllm.builtin.config import DEFAULT, MANAGED, OPERATIONS
 from flowllm.components.machine.gpu import apple
-from flowllm.config import merge, resource
+from flowllm.config import ApplicationConfig, ServiceConfig, loader, merge, resource
 from flowllm.core import Caller, Paths
 from flowllm.core.scope import current_caller
 from flowllm.daemon.storage import Store
 from flowllm.schema import ManageJobsRequest, MCPConfig
 from flowllm.services import Access
+
+
+def test_task_catalog_uses_the_frozen_application_registry():
+    class Example(Application):
+        spec = AppSpec("example", "1", register=lambda reg: reg.register("task", "sample", BaseTask))
+
+    app = Example()
+    assert app.registry.frozen
+    assert "tasks" not in vars(app)
+    catalog = app.tasks
+    assert catalog.get("sample") is BaseTask
+    assert app.tasks is catalog
+
+
+def test_default_yaml_exposes_all_application_settings():
+    defaults = resource(DEFAULT)
+    jobs = defaults.pop("jobs")
+    assert defaults == ApplicationConfig().model_dump(exclude={"jobs"})
+    for job in jobs.values():
+        assert {"backend", "enabled", "enable_serve", "requires_auth", "cancellable"} <= job.keys()
+
+
+def test_framework_presets_can_be_enabled_and_overridden(monkeypatch):
+    defaults = resource(DEFAULT)
+    defaults["presets"] = ["operations"]
+    monkeypatch.setattr(loader, "resource", lambda ref: defaults if ref == DEFAULT else resource(ref))
+    assert "machine_status" in Application().config.jobs
+    assert "machine_status" not in Application(presets=[]).config.jobs
+
+
+def test_client_url_for_local_and_wildcard_listeners():
+    assert ServiceConfig().client_url == "http://127.0.0.1:8080"
+    assert ServiceConfig(host="0.0.0.0", port=9090).client_url == "http://127.0.0.1:9090"
+    for host in ("::", "::1", "[::1]"):
+        assert ServiceConfig(host=host).client_url == "http://[::1]:8080"
 
 
 @pytest.mark.parametrize(

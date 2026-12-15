@@ -2,7 +2,7 @@
 
 [English](../../en/reference/02-configuration.md)
 
-保存为 `app.yaml`。用 `flowdemo start config=app.yaml` 启动服务，再用 `flowdemo greet config=app.yaml name=Flow` 调用。
+在 [default.yaml](../../../flowllm/builtin/config/default.yaml) 中查看完整的应用配置。把需要修改的项写进 `app.yaml`，用 `flowdemo start config=app.yaml` 启动服务，再用 `flowdemo greet config=app.yaml name=Flow` 调用。
 
 ```yaml
 workspace_dir: .flowdemo-test
@@ -13,9 +13,6 @@ service:
     jobs: [greet]
 skill:
   language: zh
-jobs:
-  greet:
-    enable_serve: true
 ```
 
 这份配置只向 MCP 发布 `flowdemo_greet`。HTTP 仍可访问 `/greet` 和 `/languages`。用 `flowdemo build skill config=app.yaml` 生成对应说明。结束时运行 `flowdemo daemon stop config=app.yaml`。
@@ -39,7 +36,7 @@ jobs:
 5. 已启用插件的 `application_defaults`，禁止重复注册同名 Job 或同类同名组件。
 6. 应用初始化参数，或 CLI 的 `config=文件` 与命令行覆盖项。后者优先于文件。
 
-加载器从应用默认值与显式覆盖项选择 `presets`，再从合并后的配置中选择 `plugins`，显式覆盖项优先。配置模型拒绝未知字段。不要设置 `service.backend`，MCP 挂在同一个 HTTP 服务上。
+`presets` 优先使用显式指定的列表，其次是应用默认值，最后是框架默认值。显式写 `[]` 可以清空继承的预设。加载器从合并后的配置中选择 `plugins`。配置模型拒绝未知字段。
 
 ## 应用与 Skill
 
@@ -92,7 +89,9 @@ Job 名以英文字母开头，后续可用英文字母、数字和下划线。�
 
 两个名单的 `null` 表示不额外限制，`[]` 表示全部隐藏。名单、角色和权限都写**原始 Job 名**。必须同时通过 `enabled`、`enable_serve`、名单和角色检查。MCP 只发布 `base`，且排除 `manage_service`。
 
-`FLOWLLM_URL` 仅控制远程 CLI 的服务根地址，优先于配置文件中的地址。请在启动环境中导出变量。FlowLLM 不会自动读取 `.env`，变量名见 [example.env](../../../example.env)。只要配置了任意令牌，调用 HTTP 工具和连接 MCP 都要提供有效的 Bearer 令牌，包括查询 `help` 和 `health_check`。角色示例见[部署与鉴权](../operations/01-deployment.md)。
+`FLOWLLM_URL` 仅覆盖远程 CLI 使用的服务地址。服务监听 `0.0.0.0` 或 `::` 时，CLI 和生成的 Skill 使用本机回环地址。请在启动环境中导出变量。FlowLLM 不会自动读取 `.env`，变量名见 [example.env](../../../example.env)。
+
+只要配置了任意令牌，调用 HTTP 工具和连接 MCP 都要提供有效的 Bearer 令牌，包括查询 `help` 和 `health_check`。角色示例见[部署与鉴权](../operations/01-deployment.md)。
 
 `targets` 对 `manage_jobs` 填 Job 名，对 `manage_task` 填任务类型，对 `manage_plugins` 填插件名，对 `manage_components` 填 `类型.实例名`（如 `machine.default`）。`machine_status` 用 `sections` 限制可查分区。省略过滤项表示不加这项限制。
 

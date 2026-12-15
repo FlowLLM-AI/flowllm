@@ -28,9 +28,8 @@ def read_config(filename):
 
 def base_config(spec, overrides, managed):
     defaults = resource(spec.defaults) if spec.defaults else {}
-    values = merge(defaults, overrides)
     config = resource(DEFAULT)
-    for preset in values.get("presets", []):
+    for preset in (config | defaults | overrides).get("presets", []):
         if preset == "operations":
             config = merge(config, resource(OPERATIONS))
         elif preset in spec.presets:
@@ -60,7 +59,7 @@ def assemble(spec, overrides, managed, plugins):
             job = result["jobs"].get(name)
             if isinstance(job, dict) and job.keys() <= {"enable_serve", "requires_auth", "enabled"}:
                 del result["jobs"][name]
-        service = result["service"]
+        service = result.get("service", {})
         for transport in (service, service.get("mcp") if isinstance(service, dict) else None):
             if isinstance(transport, dict) and isinstance(transport.get("jobs"), list):
                 transport["jobs"] = [
