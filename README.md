@@ -48,18 +48,11 @@ pip install -e . -e ./docs/flowapp
 flowapp start job=demo name=Flow
 ```
 
-```json
+```jsonc
 {
   "success": true,
   "answer": "Hello, Flow!",
-  "metadata": {
-    "job": "demo",
-    "worker_id": "ab4cda5df9764129acfa1d0b12f70cfa",
-    "execution_id": "9433cacb913c42cb9ba688af8626992b",
-    "request_id": "45135da637db4e18bbcc243619f69d95",
-    "phase": "call",
-    "duration_ms": 0.059
-  }
+  "metadata": { /* ... */ }
 }
 ```
 

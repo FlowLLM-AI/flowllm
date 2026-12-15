@@ -54,6 +54,26 @@ Send `POST /<job_name>` with a JSON object. An empty body is equivalent to `{}`.
 
 A successful ordinary request returns HTTP 200. An accepted service restart returns 202. Check readiness separately for the new worker.
 
+<details>
+<summary>Full response for <code>demo</code></summary>
+
+```json
+{
+  "success": true,
+  "answer": "Hello, Flow!",
+  "metadata": {
+    "job": "demo",
+    "worker_id": "ab4cda5df9764129acfa1d0b12f70cfa",
+    "execution_id": "9433cacb913c42cb9ba688af8626992b",
+    "request_id": "45135da637db4e18bbcc243619f69d95",
+    "phase": "call",
+    "duration_ms": 0.059
+  }
+}
+```
+
+</details>
+
 ### SSE
 
 POST to a published `stream` job to receive `text/event-stream`. [Word stream example](../guides/02-jobs.md)

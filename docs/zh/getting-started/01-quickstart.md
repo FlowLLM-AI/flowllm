@@ -28,7 +28,7 @@ HTTP 和 MCP 共用 `http://127.0.0.1:8080`，MCP 路径为 `/mcp`。令牌配�
 flowllm health_check
 ```
 
-```json
+```jsonc
 {
   "success": true,
   "answer": {
@@ -36,14 +36,7 @@ flowllm health_check
     "ready": true,
     "worker_id": "03e1129d1bb346a4bc74abd79bebe853"
   },
-  "metadata": {
-    "job": "health_check",
-    "worker_id": "03e1129d1bb346a4bc74abd79bebe853",
-    "execution_id": "edea7ddac0c44d4fbd756054c77d1318",
-    "request_id": "ccc87658d9754acbaf462c3fc44ae58b",
-    "phase": "call",
-    "duration_ms": 0.081
-  }
+  "metadata": { /* ... */ }
 }
 ```
 

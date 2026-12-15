@@ -86,22 +86,13 @@ CLI 和 HTTP 都返回 `Hello, Flow!`。[MCP 和 Python 示例](../reference/01-
 flowapp demo typo=Flow
 ```
 
-```json
+```jsonc
 {
   "success": false,
   "answer": null,
   "metadata": {
-    "job": "demo",
-    "worker_id": "fe55183fd96f4ac09551cf09edfb43c4",
-    "execution_id": "fb370ddb1002487da441e43da425ef80",
-    "request_id": "91e5f88191bd41449d09240c5b26a0ba",
-    "phase": "call",
-    "error": {
-      "code": "invalid_request",
-      "message": "demo",
-      "retryable": false
-    },
-    "duration_ms": 0.19
+    /* ... */
+    "error": {"code": "invalid_request", "message": "demo", "retryable": false}
   }
 }
 ```

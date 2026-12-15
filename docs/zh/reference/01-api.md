@@ -54,6 +54,26 @@ curl --json '{"name":"Flow"}' http://127.0.0.1:8080/demo
 
 普通成功响应为 HTTP 200。服务重启请求成功受理返回 202，仍要查询新 Worker 的就绪状态。
 
+<details>
+<summary><code>demo</code> 的完整响应</summary>
+
+```json
+{
+  "success": true,
+  "answer": "Hello, Flow!",
+  "metadata": {
+    "job": "demo",
+    "worker_id": "ab4cda5df9764129acfa1d0b12f70cfa",
+    "execution_id": "9433cacb913c42cb9ba688af8626992b",
+    "request_id": "45135da637db4e18bbcc243619f69d95",
+    "phase": "call",
+    "duration_ms": 0.059
+  }
+}
+```
+
+</details>
+
 ### SSE
 
 对已发布的 `stream` Job 发起 POST，响应类型为 `text/event-stream`。[逐词输出示例](../guides/02-jobs.md)
