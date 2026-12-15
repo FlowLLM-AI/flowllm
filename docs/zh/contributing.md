@@ -54,6 +54,21 @@ python -m pytest tests -q --cov
 
 用 `flowapp build skill` 检查 `skills/flowapp/SKILL.md`，再用 `flowapp build skill language=zh` 检查同一份文件的中文版本。调整格式时修改[共用模板](../../flowllm/builtin/skill/SKILL.md.tmpl)，修改业务提示时编辑[应用配置](../flowapp/flowapp/default.yaml)。框架仓库不提交生成的 Skill。
 
+### 预览 GitHub Pages
+
+[网站](../../website/)从两份 README 和 `docs/en/`、`docs/zh/` 生成中英文首页、README 阅读页和文档。直接修改 Markdown 源文件即可。准备好 Node.js 22 和 Python，在仓库根目录运行以下命令。
+
+```sh
+npm ci --prefix website --ignore-scripts
+npm run build --prefix website
+npm test --prefix website
+python -m http.server 4178 --bind 127.0.0.1 --directory website/dist
+```
+
+打开 `http://127.0.0.1:4178/` 预览，修改后重新构建。无需提交 `website/dist/`。
+
+[文档检查](../../.github/workflows/ci-docs.yml)验证拉取请求，[发布流程](../../.github/workflows/deploy-docs.yml)从 `main` 发布到[官网](https://flowllm-ai.github.io/flowllm/zh/)。两者使用[同一套构建和测试](../../.github/workflows/_build-docs.yml)，检查链接、中英文页面和栏目导航。也可以在 GitHub Actions 中手动运行。
+
 ### 克隆量徽章
 
 [徽章](../figure/clones.svg)显示上次刷新时近 14 天的克隆总次数。登录 GitHub CLI 后运行 `python .github/scripts/update_clone_badge.py` 可手动刷新。为 Actions 配置仅有仓库管理信息读取权限的 `FLOWLLM_TRAFFIC_TOKEN` 后，[每日刷新流程](../../.github/workflows/clone-badge.yml)只在数字变化时提交 SVG。

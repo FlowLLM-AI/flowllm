@@ -1,0 +1,101 @@
+import assert from 'node:assert/strict'
+import { readFileSync, readdirSync } from 'node:fs'
+import test from 'node:test'
+import { parse } from 'parse5'
+
+const site = new URL('https://flowllm-ai.github.io/flowllm/')
+const dist = new URL('../dist/', import.meta.url)
+const read = path => readFileSync(new URL(path, dist), 'utf8')
+const files = new Set(readdirSync(dist, { recursive: true }).map(file => file.replaceAll('\\', '/')))
+const pages = new Map()
+
+// Track links as the browser resolves them, including the project path on GitHub Pages.
+function inspect(path) {
+  const page = { path, refs: [], ids: new Set(), sidebar: new Set(), pager: new Set(), tabs: new Set() }
+  const base = new URL(path, site)
+  function visit(node, nav) {
+    const attrs = Object.fromEntries((node.attrs ?? []).map(({ name, value }) => [name, value]))
+    if (node.tagName === 'html') {
+      page.lang = attrs.lang.slice(0, 2)
+      page.tab = attrs['data-tab']
+      assert.equal(attrs['data-theme'], 'light', path)
+    }
+    if (node.tagName === 'nav') nav = attrs.class
+    if (attrs.id) {
+      assert.ok(!page.ids.has(attrs.id), `Duplicate id ${attrs.id} in ${path}`)
+      page.ids.add(attrs.id)
+    }
+    const ref = attrs.href ?? attrs.src
+    if (ref !== undefined) {
+      const url = new URL(ref, base)
+      if (url.origin === site.origin) {
+        assert.ok(url.pathname.startsWith(site.pathname), `${path} points outside the project at ${ref}`)
+        const to = decodeURIComponent(url.pathname.slice(site.pathname.length))
+        page.refs.push([to, decodeURIComponent(url.hash.slice(1))])
+        if (attrs.rel === 'alternate') page.translation = to
+        if (node.tagName === 'a' && nav) page[nav].add(to)
+      }
+    }
+    for (const child of node.childNodes ?? []) visit(child, nav)
+  }
+  visit(parse(read(path + 'index.html')))
+  return page
+}
+
+for (const file of files) {
+  if (file.endsWith('index.html')) {
+    const path = file.slice(0, -'index.html'.length)
+    pages.set(path, inspect(path))
+  }
+}
+
+function checkTarget(path, hash, source) {
+  const page = pages.get(path)
+  assert.ok(page || (path && !path.endsWith('/') && files.has(path)), `${source} links to missing ${path}`)
+  if (hash) assert.ok(page?.ids.has(hash), `${source} links to missing ${path}#${hash}`)
+}
+
+test('both homepages, READMEs and documentation indexes ship with working links and assets', () => {
+  for (const path of ['', 'zh/', 'readme/', 'zh/readme/', 'docs/en/', 'docs/zh/']) assert.ok(pages.has(path), path)
+  for (const page of pages.values()) {
+    for (const [path, hash] of page.refs) checkTarget(path, hash, page.path)
+  }
+  for (const file of files) {
+    if (!file.endsWith('.css')) continue
+    for (const [, ref] of read(file).matchAll(/url\(['"]?([^'")]+)['"]?\)/g)) {
+      const url = new URL(ref, new URL(file, site))
+      assert.ok(files.has(url.pathname.slice(site.pathname.length)), `${file} links to missing ${ref}`)
+    }
+  }
+})
+
+test('language switches are reciprocal and stay in the same tab', () => {
+  for (const page of pages.values()) {
+    const other = pages.get(page.translation)
+    assert.ok(other, page.path)
+    assert.notEqual(page.lang, other.lang, page.path)
+    assert.equal(other.translation, page.path)
+    assert.equal(other.tab, page.tab, page.path)
+  }
+})
+
+test('each tab has its own sidebar, pagination and search index', () => {
+  const all = [...pages.values()]
+  for (const page of all) {
+    const peers = all.filter(p => p.lang === page.lang)
+    const home = page.tab === 'home'
+    const targets = peers.filter(p => home ? p.tab !== 'home' : p.tab === page.tab)
+    const paths = new Set(targets.map(p => p.path))
+    const tabs = new Set(peers.map(p => p.tab))
+    assert.equal(page.tabs.size, tabs.size, page.path)
+    assert.deepEqual(new Set([...page.tabs].map(to => pages.get(to).tab)), tabs, page.path)
+    if (!home) {
+      assert.deepEqual(page.sidebar, paths, page.path)
+      for (const path of page.pager) assert.ok(paths.has(path), `${page.path} links to another tab via pager`)
+    }
+    const file = `search/${page.lang}/${page.tab}.json`
+    const results = JSON.parse(read(file)).map(entry => entry.url.split('#'))
+    for (const [path, hash] of results) checkTarget(path, hash, file)
+    assert.deepEqual(new Set(results.map(([path]) => path)), paths, file)
+  }
+})

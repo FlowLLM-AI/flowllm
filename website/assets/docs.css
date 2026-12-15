@@ -1,0 +1,63 @@
+body { --offset:calc(var(--bar) + 40px) }
+.docs { max-width:1470px; display:grid; grid-template-columns:235px minmax(0,1fr) 200px; gap:clamp(32px,4vw,64px); margin:auto; padding:44px 4% 80px; align-items:start }
+.sidebar,aside { font-size:14px; color:var(--muted); line-height:1.45; overflow-wrap:anywhere }
+.docs .sidebar,aside { position:sticky; top:var(--offset); max-height:calc(100vh - var(--offset) - 24px); overflow-y:auto; scrollbar-width:thin; scrollbar-color:var(--border) transparent; overscroll-behavior:contain }
+.sidebar strong,aside strong { display:block; font-size:13px; font-weight:600; color:var(--ink); padding:20px 12px 7px }
+.docs strong:first-child { padding-top:0 }
+.sidebar a,aside a { display:block; padding:6px 12px; border-radius:7px }
+.sidebar a:hover { background:var(--hover) }
+.sidebar a[aria-current] { background:color-mix(in srgb,var(--link) 11%,transparent); color:var(--link) }
+aside a:not(.source) { border-radius:0; border-left:1px solid var(--border); font-size:13px; padding-block:5px }
+aside a[aria-current] { border-color:var(--link); color:var(--link) }
+.source { font-size:13px; margin-top:23px; color:var(--muted); display:inline-flex; align-items:center; gap:6px }
+article { font-size:16px; color:var(--body); line-height:1.77; overflow-wrap:anywhere; min-width:0 }
+article:lang(zh) { line-height:1.92 }
+article h1,article h2,article h3,article h4 { line-height:1.24; color:var(--ink); letter-spacing:-.035em; font-weight:630; text-wrap:pretty }
+article h1 { font-size:clamp(35px,3.5vw,48px); margin:12px 0 24px; letter-spacing:-.046em }
+article h2 { font-size:27px; margin:48px 0 16px; padding-top:31px; border-top:1px solid var(--border); scroll-margin-top:-16px }
+article h3 { font-size:21px; margin:32px 0 12px }
+article h4 { font-size:18px; margin:22px 0 10px }
+article p { margin:16px 0 }
+article strong { color:var(--ink); font-weight:620 }
+article :is(ul,ol) { padding-left:24px }
+article li { margin:7px 0; padding-left:3px }
+article li::marker { color:var(--link) }
+article a:not(.source) { color:var(--link) }
+article a:hover { text-decoration:underline; text-underline-offset:4px }
+article blockquote { margin:22px 0; border-left:3px solid var(--accent); padding:2px 22px; background:var(--hover) }
+article :not(pre)>code { background:var(--hover); color:var(--ink); font-size:.88em; border-radius:5px; padding:.09em .3em; font-weight:400 }
+article a code { color:inherit!important }
+article .code-block,.table-wrap { margin-block:22px }
+article img { width:100%; height:auto; border-radius:16px; display:block; margin:26px auto }
+.table-wrap { overflow:auto; border-radius:12px; border:1px solid var(--border) }
+table { width:100%; border-collapse:collapse; font-size:14px; line-height:1.65; overflow-wrap:normal }
+th,td { padding:12px 15px; text-align:left; vertical-align:top; min-width:110px; border-bottom:1px solid var(--border) }
+th { color:var(--ink); font-weight:600; background:var(--surface) }
+td code { overflow-wrap:anywhere }
+tr:last-child td { border-bottom:0 }
+tr:hover { background:var(--hover) }
+.pager { display:grid; grid-template-columns:1fr 1fr; gap:15px; margin-top:36px }
+.pager a { border:1px solid var(--border); padding:16px 20px; border-radius:12px; font-weight:500; line-height:1.4 }
+.pager a:hover { border-color:var(--link); text-decoration:none }
+.pager a:last-child { text-align:right }
+.pager small { display:block; color:var(--muted); margin-bottom:5px; font-weight:400 }
+@media(min-width:1151px) {
+  article>.source { display:none }
+}
+@media(min-width:1550px) {
+  .docs { padding-inline:56px }
+}
+@media(max-width:1150px) {
+  .docs { grid-template-columns:210px minmax(0,1fr) }
+  aside { display:none }
+}
+@media(max-width:960px) {
+  .docs { display:block; padding:33px 5% 56px; max-width:720px }
+  .docs .sidebar { display:none }
+  article h1 { font-size:34px }
+  article h2 { font-size:24px; margin-top:38px }
+  article p { margin:14px 0 }
+  .pager a { font-size:14px; padding:13px }
+  th,td { padding:10px; min-width:90px }
+  .table-wrap table:has(th:nth-child(3)) { min-width:480px }
+}

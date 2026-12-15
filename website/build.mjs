@@ -1,0 +1,166 @@
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { dirname, join, normalize } from 'node:path/posix'
+import { fileURLToPath } from 'node:url'
+import MarkdownIt from 'markdown-it'
+import Slugger from 'github-slugger'
+import { codeBlock, repo } from './ui.mjs'
+import { renderPage } from './pages.mjs'
+import { chip, waves } from './art.mjs'
+
+process.chdir(fileURLToPath(new URL('../', import.meta.url)))
+const out = 'website/dist'
+const read = file => readFileSync(file, 'utf8')
+function write(file, source) {
+  mkdirSync(dirname(join(out, file)), { recursive: true })
+  writeFileSync(join(out, file), source)
+}
+
+const version = read('flowllm/_version.py').match(/__version__\s*=\s*["']([\d.]+)["']/)[1]
+const logo = read('docs/figure/logo.svg')
+const mark = logo.slice(0, logo.indexOf('</g>') + 4)
+  .replace('width="624"', 'width="136"').replace('624 128', '136 128') + '</svg>'
+
+rmSync(out, { recursive: true, force: true })
+cpSync('website/assets', out + '/assets', { recursive: true })
+cpSync('docs/figure', out + '/figure', { recursive: true, filter: file => !file.includes('.') || file.endsWith('.svg') })
+write('assets/mark.svg', mark)
+write('assets/waves.svg', waves())
+for (const font of ['geist', 'space-grotesk', 'jetbrains-mono']) {
+  const variable = font !== 'jetbrains-mono'
+  const dir = `website/node_modules/@fontsource${variable ? '-variable' : ''}/${font}`
+  cpSync(`${dir}/files/${font}-latin-${variable ? 'wght' : '400'}-normal.woff2`, `${out}/assets/${font}.woff2`)
+  cpSync(dir + '/LICENSE', `${out}/assets/${font}-LICENSE.txt`)
+}
+
+const sources = new Map()
+const pages = []
+
+// The website supplies its own pager. Preserve source links in the Markdown footer.
+function articleBody(markdown) {
+  const parts = markdown.trimEnd().split('\n\n')
+  const links = parts.at(-1).split(' · ')
+  if (links.length > 1 && links.every(link => /^(?:[^\n]*→ )?\[[^\]]+\]\([^)]+\)$/.test(link))) {
+    parts.pop()
+    parts.push(links.filter(link => !link.endsWith('.md)')).join(' · '))
+  }
+  return parts.join('\n\n')
+}
+
+for (const lang of ['en', 'zh']) {
+  const t = (en, zh) => lang === 'en' ? en : zh
+  const home = t('', 'zh/')
+  const folder = 'docs/' + lang + '/'
+  const files = readdirSync(folder, { recursive: true }).filter(file => file.endsWith('.md')).sort()
+  const section = name => files.filter(file => file.startsWith(name + '/'))
+  // Each file has exactly one owner. Navigation, search and pagination use this same grouping.
+  const tabs = [
+    ['start', t('Get started', '快速入门'), section('getting-started')],
+    ['guides', t('Guides', '开发指南'), ['architecture.md', 'guides/01-steps.md', 'guides/02-jobs.md', 'guides/03-tasks.md']],
+    ['integrations', t('Integrations', '集成'), ['guides/04-embedding.md', 'guides/05-plugins.md']],
+    ['reference', t('Reference', '参考手册'), section('reference')],
+    ['operations', t('Operations', '部署运维'), section('operations')],
+    ['project', t('Project', '项目'), ['readme', 'index.md', 'contributing.md']],
+  ]
+
+  function add(key, url, file, tab, group) {
+    const page = { lang, t, key, url, file, tab, group, version, root: '../'.repeat(url.split('/').length - 1) }
+    if (file) {
+      if (sources.has(file)) throw Error('Duplicate tab entry for ' + file)
+      const content = read(file)
+      if (key === 'readme') {
+        page.title = 'README'
+        // Replace the repository badges with the site navigation. Keep the original introduction.
+        page.intro = content.match(/<strong>(.+?)<\/strong><br>\s*([^\n]+)/).slice(1)
+        page.body = page.intro.join(' ') + '\n\n' +
+          content.slice(content.indexOf('## ')).replace(/<img src="([^"]+)"[^>]+alt="([^"]+)">/g, '![$2]($1)')
+      } else {
+        const [header, body] = content.split(/\n\s*\[(?:中文|English)\]\([^)]+\)\s*\n/)
+        if (!body || !/^# .+$/.test(header)) throw Error('Check title and language link in ' + file)
+        page.title = header.slice(2)
+        page.body = articleBody(body)
+      }
+      sources.set(file, page)
+    } else {
+      page.title = t('Home', '首页')
+      page.illustration = chip(mark)
+    }
+    pages.push(page)
+  }
+  add('home', home, null, 'home', t('Home', '首页'))
+  for (const [tab, group, entries] of tabs) {
+    for (const key of entries) {
+      if (key === 'readme') {
+        add(key, home + 'readme/', t('README.md', 'README_ZH.md'), tab, group)
+        continue
+      }
+      const url = key === 'index.md' ? folder : folder + key.slice(0, -3) + '/'
+      add(key, url, folder + key, tab, group)
+    }
+  }
+  for (const key of files) if (!sources.has(folder + key)) throw Error('Missing navigation for ' + key)
+}
+
+// Resolve local Markdown, GitHub README links and raw images the same way.
+function destination(page, url) {
+  const [path, anchor] = url.split('#')
+  const local = path.replace(/^https:\/\/(?:github.com\/flowllm-ai\/flowllm\/(?:blob|tree)|raw.githubusercontent.com\/flowllm-ai\/flowllm)\/main\//i, '')
+  if (/^(?:\w+:|\/\/)/.test(local)) return url
+  const file = path ? normalize(local === path ? join(dirname(page.file), local) : local) : page.file
+  const target = sources.get(file)
+  const hash = anchor ? '#' + anchor : ''
+  if (target) {
+    if (anchor) page.anchors.push({ target, anchor })
+    return page.root + target.url + hash
+  }
+  if (!existsSync(file) || file.startsWith('..')) throw Error(`${page.file} links to missing ${file}`)
+  if (file.startsWith('docs/figure/')) return page.root + file.slice(5)
+  return `${repo}/${statSync(file).isDirectory() ? 'tree' : 'blob'}/main/${file}${hash}`
+}
+
+const md = new MarkdownIt()
+md.renderer.rules.fence = (tokens, i, options, env) => codeBlock(tokens[i].content, tokens[i].info, env.t)
+md.renderer.rules.table_open = () => '<div class="table-wrap"><table>'
+md.renderer.rules.table_close = () => '</table></div>'
+function parse(page) {
+  const slugger = new Slugger()
+  const tokens = md.parse(page.body, page)
+  page.toc = []
+  page.anchors = []
+  page.snippets = tokens.filter(token => token.type === 'fence').map(token => token.content.trimEnd())
+  page.search = [{ title: page.title, section: '', url: page.url, text: '' }]
+  for (const [i, token] of tokens.entries()) {
+    if (token.type === 'heading_open') {
+      const title = tokens[i + 1].children.map(item => item.content).join('')
+      const id = slugger.slug(title)
+      token.attrSet('id', id)
+      page.toc.push({ title, id, tag: token.tag })
+      page.search.push({ title: page.title, section: title, url: page.url + '#' + id, text: '' })
+    }
+    for (const child of token.children ?? []) {
+      const attr = child.type === 'image' ? 'src' : 'href'
+      const url = child.attrGet(attr)
+      if (url) child.attrSet(attr, destination(page, url))
+    }
+    if (token.type === 'inline' && tokens[i - 1]?.type !== 'heading_open') {
+      page.search.at(-1).text += token.children.map(child => child.content).join('') + ' '
+    }
+    if (token.type === 'fence') page.search.at(-1).text += token.content + ' '
+  }
+  page.article = md.renderer.render(tokens, md.options, page)
+}
+for (const page of sources.values()) parse(page)
+for (const page of pages) {
+  const peers = pages.filter(p => p.lang === page.lang)
+  const other = pages.find(p => p.lang !== page.lang && p.key === page.key)
+  if (!other || other.tab !== page.tab) throw Error('Missing translation for ' + page.file)
+  for (const { target, anchor } of page.anchors ?? []) {
+    if (!target.toc.some(h => h.id === decodeURIComponent(anchor))) throw Error(`Missing ${target.file}#${anchor}`)
+  }
+  const section = peers.filter(p => p.tab === page.tab)
+  if (page === section[0]) {
+    const scope = page.file ? section : peers
+    write(`search/${page.lang}/${page.tab}.json`, JSON.stringify(scope.flatMap(p => p.search ?? [])))
+  }
+  write(page.url + 'index.html', renderPage(page, peers, other))
+}
+console.log(`Built ${pages.length} pages in ${out}`)

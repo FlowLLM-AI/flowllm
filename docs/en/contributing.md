@@ -54,6 +54,21 @@ Keep examples runnable and parameter definitions in the [reference](reference/01
 
 Run `flowapp build skill` to check `skills/flowapp/SKILL.md`. Run `flowapp build skill language=zh` to check the same file in Chinese. Edit the [shared layout](../../flowllm/builtin/skill/SKILL.md.tmpl) or [application instructions](../flowapp/flowapp/default.yaml) at the source. Keep generated skills out of the framework repository.
 
+### Preview GitHub Pages
+
+The [website](../../website/) builds both homepages, both READMEs and the guides in `docs/en/` and `docs/zh/`. Edit the Markdown sources. From the repository root, use Node.js 22 and Python to preview the site.
+
+```sh
+npm ci --prefix website --ignore-scripts
+npm run build --prefix website
+npm test --prefix website
+python -m http.server 4178 --bind 127.0.0.1 --directory website/dist
+```
+
+Open `http://127.0.0.1:4178/`. Rebuild after editing. Keep `website/dist/` out of Git.
+
+[Documentation CI](../../.github/workflows/ci-docs.yml) checks pull requests. [Deployment](../../.github/workflows/deploy-docs.yml) publishes [the site](https://flowllm-ai.github.io/flowllm/) from `main`. Both use the [same build and tests](../../.github/workflows/_build-docs.yml) to verify links, translations and tab navigation. You can run either workflow manually in GitHub Actions.
+
 ### Clone badge
 
 The [badge](../figure/clones.svg) shows GitHub’s 14-day clone count at the last refresh. With GitHub CLI authenticated, run `python .github/scripts/update_clone_badge.py`. For [daily updates](../../.github/workflows/clone-badge.yml), set the Actions secret `FLOWLLM_TRAFFIC_TOKEN` with read-only repository administration access. Only changes to the SVG are committed.

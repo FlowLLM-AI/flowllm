@@ -1,0 +1,26 @@
+name: CI / Documentation
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - .github/workflows/_build-docs.yml
+      - .github/workflows/ci-docs.yml
+      - .github/workflows/deploy-docs.yml
+      - website/**
+      - README.md
+      - README_ZH.md
+      - docs/**
+      - flowllm/_version.py
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  documentation:
+    uses: ./.github/workflows/_build-docs.yml
