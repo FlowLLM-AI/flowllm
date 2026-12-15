@@ -23,9 +23,7 @@
 
 ## 🧠 What is FlowLLM?
 
-Build once. Call via CLI, MCP, HTTP, or the Python SDK.
-
-FlowLLM generates **`SKILL.md`** in one command. It lists your app’s tools, their parameters, and usage examples for AI agents.
+FlowLLM helps you build and run Python applications that AI agents can use. Implement each capability once, expose it through CLI, MCP, HTTP, or the Python SDK, and generate **`SKILL.md`** with one command to show agents how to use your app.
 
 <img src="https://raw.githubusercontent.com/flowllm-ai/flowllm/main/docs/figure/flowllm-design-animated.svg" width="100%" alt="FlowDemo exposes one greeting through CLI, MCP, HTTP and the Python SDK. Its generated SKILL.md guides the agent.">
 
@@ -63,7 +61,7 @@ flowdemo start job=greet name=Flow
 
 ## 🛠️ Build your first app
 
-[FlowDemo](https://flowllm-ai.github.io/flowllm/flowdemo/) has two jobs. `languages` lists the supported language codes and `greet` uses one to greet a person. Both share the same [`Greeter` component](https://github.com/flowllm-ai/flowllm/blob/main/flowdemo/flowdemo/greetings.py).
+[FlowDemo](https://flowllm-ai.github.io/flowllm/flowdemo/) exposes [two jobs](https://github.com/flowllm-ai/flowllm/blob/main/flowdemo/flowdemo/default.yaml). `languages` lists the supported language codes and `greet` uses one to greet a person. Both share the same [`Greeter` component](https://github.com/flowllm-ai/flowllm/blob/main/flowdemo/flowdemo/greetings.py).
 
 ```python
 class GreetStep(BaseStep):
@@ -75,7 +73,9 @@ class GreetStep(BaseStep):
         ctx.response.answer = self.greeter.greet(ctx.request.name, ctx.request.language)
 ```
 
-[FlowDemo’s configuration](https://github.com/flowllm-ai/flowllm/blob/main/flowdemo/flowdemo/default.yaml) publishes both jobs. Run `flowdemo start` in a separate terminal for CLI, MCP, and HTTP. The Python SDK runs in process.
+**Build once. Call via CLI, MCP, HTTP, or the Python SDK.**
+
+For CLI, MCP, and HTTP, run `flowdemo start` in a separate terminal. The Python SDK runs in the same process as your code.
 
 | Interface | Call the same `greet` job |
 | --- | --- |

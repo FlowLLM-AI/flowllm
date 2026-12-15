@@ -23,9 +23,7 @@
 
 ## 🧠 FlowLLM 是什么？
 
-一次开发，通过 CLI、MCP、HTTP 或 Python SDK 调用。
-
-用一条命令生成 **`SKILL.md`**，让 AI Agent 查看可用工具、参数和调用示例。
+FlowLLM 帮助你开发和运行供 AI Agent 调用的 Python 应用。业务逻辑只写一次，就能按需通过 CLI、MCP、HTTP 或 Python SDK 调用。用一条命令生成 **`SKILL.md`**，让 Agent 知道应用能做什么、怎么用。
 
 <img src="docs/figure/flowllm-design-animated.svg" width="100%" alt="FlowDemo 的问候功能提供 CLI、MCP、HTTP 和 Python SDK 四种入口，生成的 SKILL.md 指导 Agent 使用应用。">
 
@@ -63,7 +61,7 @@ flowdemo start job=greet name=Flow
 
 ## 🛠️ 开发第一个应用
 
-[FlowDemo](https://flowllm-ai.github.io/flowllm/zh/flowdemo/) 有两个 Job。`languages` 查询支持的语言，`greet` 用指定语言问候用户。它们共用一个 [`Greeter` 组件](flowdemo/flowdemo/greetings.py)。
+[FlowDemo](https://flowllm-ai.github.io/flowllm/zh/flowdemo/) 通过[应用配置](flowdemo/flowdemo/default.yaml)对外提供两个 Job。`languages` 查询支持的语言，`greet` 用指定语言问候用户。它们共用一个 [`Greeter` 组件](flowdemo/flowdemo/greetings.py)。
 
 ```python
 class GreetStep(BaseStep):
@@ -75,7 +73,9 @@ class GreetStep(BaseStep):
         ctx.response.answer = self.greeter.greet(ctx.request.name, ctx.request.language)
 ```
 
-[应用配置](flowdemo/flowdemo/default.yaml)将这两个 Job 对外开放。使用下表中的 CLI、MCP 或 HTTP 前，先在另一个终端运行 `flowdemo start`。Python SDK 可以在进程内直接调用。
+**一次开发，通过 CLI、MCP、HTTP 或 Python SDK 调用。**
+
+使用 CLI、MCP 或 HTTP 前，先在另一个终端运行 `flowdemo start`。Python SDK 可在当前进程中直接调用。
 
 | 入口 | 调用同一个 `greet` |
 | --- | --- |
