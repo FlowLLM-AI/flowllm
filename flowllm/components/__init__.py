@@ -1,32 +1,16 @@
-"""Components"""
+"""Reusable components and outbound clients."""
 
-from . import agent_wrapper
-from . import as_embedding
-from . import as_llm
-from . import client
-from . import embedding_store
-from . import job
-from . import service
-from .application_context import ApplicationContext
-from .base_component import BaseComponent, ComponentMixin
-from .component_registry import ComponentRegistry, R
-from .prompt_handler import PromptHandler
-from .runtime_context import RuntimeContext
+from ..core import BaseComponent
+from .client import BaseClient, HttpClient, MCPClient
+from .daemon_client import DaemonClient
+from .machine import LocalMachineComponent, MachineComponent
 
 __all__ = [
-    "ApplicationContext",
+    "BaseClient",
     "BaseComponent",
-    "ComponentMixin",
-    "ComponentRegistry",
-    "R",
-    "PromptHandler",
-    "RuntimeContext",
-    # base components
-    "agent_wrapper",
-    "as_llm",
-    "client",
-    "as_embedding",
-    "embedding_store",
-    "job",
-    "service",
+    "DaemonClient",
+    "HttpClient",
+    "LocalMachineComponent",
+    "MCPClient",
+    "MachineComponent",
 ]

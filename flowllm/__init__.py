@@ -1,24 +1,25 @@
-"""FlowLLM package."""
+"""Public building blocks for FlowLLM applications."""
 
-__version__ = "0.3.0.0"
-
-from . import config
-from . import constants
-from . import enumeration
-from . import schema
-from . import steps
-from . import utils
-from .application import Application
-from .components import BaseComponent
+from ._version import __version__
+from .core import Application, AppSpec, BaseComponent, Ref
+from .jobs import BaseJob
+from .schema import FlowError, Request, Response, StreamChunk
+from .services import run_cli
+from .steps import BaseStep
+from .task import BaseTask
 
 __all__ = [
+    "AppSpec",
     "Application",
     "BaseComponent",
-    # submodules
-    "config",
-    "constants",
-    "enumeration",
-    "schema",
-    "steps",
-    "utils",
+    "BaseJob",
+    "BaseStep",
+    "BaseTask",
+    "FlowError",
+    "Ref",
+    "Request",
+    "Response",
+    "StreamChunk",
+    "__version__",
+    "run_cli",
 ]

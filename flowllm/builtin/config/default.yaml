@@ -1,0 +1,45 @@
+# Base jobs for every FlowLLM application.
+presets: []
+timezone: UTC
+skill:
+  language: en
+job_history_limit: 100
+plugins: []
+logging:
+  level: INFO
+
+service:
+  host: 127.0.0.1
+  port: 8080
+  jobs: null
+  mcp:
+    enabled: true
+    path: /mcp
+    prefix: ""
+    jobs: null
+
+access:
+  roles: {}
+
+components: {}
+jobs:
+  version:
+    description: Return the application version.
+    backend: base
+    enable_serve: true
+    steps: [{backend: version_step}]
+  help:
+    description: Inspect job input schemas. Set name to inspect one job.
+    backend: base
+    enable_serve: true
+    steps: [{backend: help_step}]
+  health_check:
+    description: Check the worker. Read answer.ready before sending traffic.
+    backend: base
+    enable_serve: true
+    steps: [{backend: health_check_step}]
+  build_skill:
+    description: Generate the agent guide for the current configuration.
+    backend: base
+    enable_serve: false
+    steps: [{backend: build_skill_step}]

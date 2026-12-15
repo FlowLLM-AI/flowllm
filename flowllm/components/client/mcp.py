@@ -1,0 +1,23 @@
+import os
+
+from .base import BaseClient
+
+
+class MCPClient(BaseClient):
+    async def _start(self):
+        from fastmcp import Client
+
+        self.client = Client(
+            self.settings["url"], auth=os.environ.get(self.settings.get("token_env", "FLOWLLM_TOKEN"))
+        )
+        await self.client.__aenter__()
+
+    async def _close(self):
+        if hasattr(self, "client"):
+            await self.client.__aexit__(None, None, None)
+
+    async def call(self, job, **params):
+        return (await self.client.call_tool(job, params)).structured_content
+
+    async def list_actions(self):
+        return [t.name for t in await self.client.list_tools()]

@@ -1,71 +1,115 @@
 [build-system]
-requires = ["setuptools>=45", "wheel"]
+requires = ["setuptools>=77", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "flowllm"
 dynamic = ["version"]
-description = "FlowLLM: Build LLM applications with ease."
+description = "A lightweight Python framework for building AI agent tools."
 readme = "README.md"
 requires-python = ">=3.11"
 license = "Apache-2.0"
+license-files = ["LICENSE"]
 authors = [
     { name = "jinli.yl", email = "jinli.yl@alibaba-inc.com" },
 ]
-keywords = ["llm", "flow", "agent", "ai", "mcp", "flowllm"]
-
+keywords = [
+    "ai-agents",
+    "agent-tools",
+    "agent-skills",
+    "llm",
+    "mcp",
+    "cli",
+    "http-api",
+    "python-sdk",
+]
 classifiers = [
-    "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",
-    "Intended Audience :: Science/Research",
-    "Operating System :: OS Independent",
-    "Programming Language :: Python :: 3",
+    "Operating System :: MacOS",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3 :: Only",
     "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Software Development :: Libraries :: Application Frameworks",
+    "Typing :: Typed",
 ]
 
 dependencies = [
-    "agentscope>=2.0.2",
-    "aiofiles>=24.1.0",
-    "claude-agent-sdk>=0.2.91",
-    "croniter>=2.0",
-    "fastapi>=0.135.1",
-    "fastmcp>=3.1.0",
-    "httpx>=0.28.1",
-    "loguru>=0.7.3",
-    "numpy>=2.2.6",
-    "pandas>=2.0",
-    "pydantic>=2.12.5",
-    "pyyaml>=6.0.3",
-    "rich>=14.3.3",
-    "tushare>=1.4",
-    "uvicorn>=0.41.0",
+    "packaging>=23",
+    "pydantic>=2.10,<3",
+    "jsonschema>=4.22",
+    "referencing>=0.35",
+    "PyYAML>=6",
+    "croniter>=3",
+    "httpx>=0.28",
+    "fastapi>=0.120",
+    "uvicorn>=0.30",
+    "fastmcp>=3.1,<5",
+    "psutil>=6",
 ]
 
 [project.optional-dependencies]
 dev = [
-    "pre-commit",
-    "pytest>=8.0",
-    "pytest-asyncio>=0.23",
+    "build==1.6.1",
+    "pre-commit==4.7.0",
+    "pre-commit-hooks==6.0.0",
+    "pyright==1.1.414",
+    "pytest==9.2.0",
+    "pytest-asyncio==1.5.0",
+    "pytest-cov==7.1.0",
+    "coverage==7.18.0",
+    "ruff==0.17.7",
+    "twine==7.0.0",
 ]
 
 [project.scripts]
-fl = "flowllm.lite.cli:main"
-flowllm = "flowllm.application:main"
+flowllm = "flowllm.__main__:main"
 
 [project.urls]
 Homepage = "https://github.com/flowllm-ai/flowllm"
+Documentation = "https://github.com/flowllm-ai/flowllm/blob/main/docs/zh/index.md"
 Repository = "https://github.com/flowllm-ai/flowllm"
+Issues = "https://github.com/flowllm-ai/flowllm/issues"
+Releases = "https://github.com/flowllm-ai/flowllm/releases"
 
-[tool.setuptools]
-include-package-data = true
-packages = { find = { where = ["."], include = ["flowllm*"] } }
+[tool.setuptools.packages.find]
+include = ["flowllm", "flowllm.*"]
+namespaces = false
 
 [tool.setuptools.package-data]
-"*" = ["py.typed", "**/*.yaml", "**/*.json"]
+flowllm = ["py.typed", "builtin/config/*.yaml", "builtin/skill/*.yaml"]
 
 [tool.setuptools.dynamic]
-version = { attr = "flowllm.__version__" }
+version = {attr = "flowllm._version.__version__"}
 
-[tool.pylint.format]
-max-line-length = 120
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+
+[tool.coverage.run]
+data_file = ".pytest_cache/.coverage"
+source = ["flowllm"]
+patch = ["subprocess"]
+
+[tool.coverage.report]
+fail_under = 70
+show_missing = true
+skip_covered = true
+
+[tool.pyright]
+include = ["flowllm", "tests"]
+pythonVersion = "3.11"
+typeCheckingMode = "standard"
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+
+[tool.ruff.lint]
+select = [
+    "E4", "E7", "E9", "F", "I", "B", "C4", "UP",
+    "ASYNC", "SIM", "PIE", "PERF", "PT", "PGH", "RUF",
+]

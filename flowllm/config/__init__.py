@@ -1,8 +1,40 @@
-"""Config"""
+"""Configuration models, CLI overrides and YAML loading."""
 
-from .config_parser import parse_args, resolve_app_config
+from ..schema import (
+    Access,
+    ApplicationConfig,
+    AppSpec,
+    DaemonSettings,
+    JobConfig,
+    JobRule,
+    Language,
+    LogSettings,
+    MCPConfig,
+    Role,
+    ServiceConfig,
+    Settings,
+    SkillConfig,
+)
+from .arguments import parse
+from .loader import assemble, merge, read_config, resource
 
 __all__ = [
-    "parse_args",
-    "resolve_app_config",
+    "Access",
+    "AppSpec",
+    "ApplicationConfig",
+    "DaemonSettings",
+    "JobConfig",
+    "JobRule",
+    "Language",
+    "LogSettings",
+    "MCPConfig",
+    "Role",
+    "ServiceConfig",
+    "Settings",
+    "SkillConfig",
+    "assemble",
+    "merge",
+    "parse",
+    "read_config",
+    "resource",
 ]

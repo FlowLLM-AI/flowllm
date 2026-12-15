@@ -1,9 +1,6 @@
-"""steps"""
+"""Step extension API and component references."""
 
-from . import common
-from .base_step import BaseStep
+from ..core import Ref, RuntimeContext
+from .base import BaseStep
 
-__all__ = [
-    "BaseStep",
-    "common",
-]
+__all__ = ["BaseStep", "Ref", "RuntimeContext"]

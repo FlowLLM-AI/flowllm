@@ -1,0 +1,164 @@
+import re
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from typing import Any, Literal
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+from croniter import croniter
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+Language = Literal["en", "zh"]
+
+
+@dataclass(frozen=True)
+class AppSpec:
+    app_name: str
+    version: str
+    defaults: str | None = None
+    register: Callable | None = None
+    presets: dict = field(default_factory=dict)
+    skill_locales: dict[Language, str] = field(default_factory=dict)
+
+    def __post_init__(self):
+        if not re.fullmatch(r"[a-zA-Z][\w-]*", self.app_name):
+            raise ValueError("invalid app_name")
+
+
+class Settings(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class MCPConfig(Settings):
+    enabled: bool = True
+    path: str = "/mcp"
+    prefix: str = Field(default="", pattern=r"^[a-zA-Z0-9_.-]*$", max_length=127)
+    jobs: list[str] | None = None
+
+    def tool_name(self, job_name: str) -> str:
+        name = self.prefix + job_name
+        if len(name) > 128:
+            raise ValueError(f"MCP tool name exceeds 128 characters for job {job_name}")
+        return name
+
+    @field_validator("path")
+    @classmethod
+    def canonical(cls, v):
+        if not re.fullmatch(r"(/[a-zA-Z0-9_-]+)+", v) or v in ("/docs", "/redoc"):
+            raise ValueError("invalid MCP path")
+        return v
+
+
+class ServiceConfig(Settings):
+    host: str = "127.0.0.1"
+    port: int = Field(default=8080, ge=1, le=65535)
+    jobs: list[str] | None = None
+    mcp: MCPConfig = Field(default_factory=MCPConfig)
+    token_env: str = "FLOWLLM_TOKEN"
+
+
+class SkillConfig(Settings):
+    language: Language = "en"
+    templates: dict[str, dict[Language, str]] = Field(default_factory=dict)
+
+
+class JobConfig(Settings):
+    backend: str = "base"
+    description: str = ""
+    description_zh: str = ""
+    enabled: bool = True
+    enable_serve: bool = False
+    requires_auth: bool = False
+    parameters: dict | None = None
+    steps: list[dict] = Field(default_factory=list)
+    init_steps: list[dict] = Field(default_factory=list)
+    cron_steps: list[dict] = Field(default_factory=list)
+    cron: str | None = None
+    lock_group: str | None = None
+    cancellable: bool = False
+    interval: float = Field(default=1, gt=0)
+
+    @model_validator(mode="after")
+    def stages(self):
+        if self.backend == "cron":
+            if self.steps or not self.cron_steps or not self.cron or not croniter.is_valid(self.cron):
+                raise ValueError("Cron needs cron and cron_steps")
+        elif not self.steps or self.cron or self.init_steps or self.cron_steps:
+            raise ValueError("non-Cron Job needs steps only")
+        return self
+
+
+class DaemonSettings(Settings):
+    max_running: int = Field(default=8, ge=1)
+    max_queued: int = Field(default=100, ge=0)
+    history_limit: int = Field(default=1000, ge=1)
+    retention_days: int = Field(default=7, ge=1)
+    failure_days: int = Field(default=30, ge=1)
+    dedup_days: int = Field(default=30, ge=1)
+    cleanup_interval: float = Field(default=21600, gt=0)
+    drain_timeout: float = Field(default=15, gt=0)
+    startup_timeout: float = Field(default=45, gt=0)
+
+
+class LogSettings(Settings):
+    level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
+    max_file_mb: int = Field(default=50, ge=1)
+    backup_count: int = Field(default=5, ge=1)
+    total_limit_mb: int = Field(default=1024, ge=1)
+    task_retention_days: int = Field(default=7, ge=1)
+
+
+JobRule = dict[Literal["actions", "targets", "sections"], list[str]]
+
+
+class Role(Settings):
+    jobs: dict[str, JobRule]
+
+
+class Access(Settings):
+    roles: dict[str, Role] = Field(default_factory=dict)
+    tokens: dict[str, str] = Field(default_factory=dict)
+
+
+class ApplicationConfig(Settings):
+    workspace_dir: str | None = None
+    presets: list[str] = Field(default_factory=list)
+    plugins: list[str] = Field(default_factory=list)
+    timezone: str = "UTC"
+    job_history_limit: int = Field(default=100, ge=0)
+    skill: SkillConfig = Field(default_factory=SkillConfig)
+    service: ServiceConfig = Field(default_factory=ServiceConfig)
+    daemon: DaemonSettings = Field(default_factory=DaemonSettings)
+    logging: LogSettings = Field(default_factory=LogSettings)
+    access: Access = Field(default_factory=Access)
+    components: dict[str, dict[str, dict[str, Any]]] = Field(default_factory=dict)
+    jobs: dict[str, JobConfig] = Field(default_factory=dict)
+
+    @field_validator("timezone")
+    @classmethod
+    def valid_zone(cls, value):
+        try:
+            ZoneInfo(value)
+        except ZoneInfoNotFoundError as exc:
+            raise ValueError("unknown timezone") from exc
+        return value
+
+    @model_validator(mode="after")
+    def names(self):
+        for name in self.jobs:
+            if not re.fullmatch("[a-zA-Z][a-zA-Z0-9_]*", name) or name in {
+                "start",
+                "daemon",
+                "plugins",
+                "docs",
+                "redoc",
+            }:
+                raise ValueError(f"invalid or reserved job {name}")
+            if self.service.mcp.enabled and self.service.mcp.path == "/" + name:
+                raise ValueError(f"MCP conflicts with {name}")
+        for allowed in (self.service.jobs, self.service.mcp.jobs):
+            if allowed and set(allowed) - self.jobs.keys():
+                raise ValueError("unknown service job")
+        for key, names in self.components.items():
+            if not all(re.fullmatch(r"[\w-]+", x) for x in (key, *names)):
+                raise ValueError(f"invalid component: {key}")
+        return self
