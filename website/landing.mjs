@@ -7,11 +7,12 @@ const routes = { cli: 'CLI', mcp: 'MCP', http: 'HTTP', sdk: 'Python SDK' }
 function greeting(peers, readme) {
   const quick = peers.find(p => p.key === 'getting-started/01-quickstart.md')
   const setup = quick.snippets.find(code => code.startsWith('git clone '))
-  const command = setup?.match(/^([\w-]+) start job=([\w-]+) name=Flow$/m)
+  const run = quick.snippets.find(code => code.includes(' start job='))
+  const command = run?.match(/^([\w-]+) start job=([\w-]+) name=Flow$/)
   const tool = readme.snippets.find(code => code.includes('(BaseStep):'))
   const step = tool?.match(/class (\w+)\(BaseStep\)/)?.[1]
   const guide = peers.find(p => p.key.startsWith('getting-started/02-'))
-  if (!command || !step || !guide) throw Error('Check the greeting examples in ' + quick.file)
+  if (!setup || !command || !step || !guide) throw Error('Check the greeting examples in ' + quick.file)
   const [, cli, job] = command
   const api = peers.find(p => p.key === 'reference/01-api.md')
   const sdk = api.snippets.find(code => code.includes(`await app.call("${job}"`))
@@ -23,7 +24,7 @@ function greeting(peers, readme) {
   const excerpt = skill.snippets.find(code => code.startsWith('### `' + cli + ' '))
   if (!build || !excerpt) throw Error('Check the generated guide in ' + skill.file)
   const preview = new MarkdownIt().render(excerpt)
-  return { cli, job, step, tool, sdk, guide, setup, answer, build, preview }
+  return { cli, job, step, tool, sdk, guide, setup, run, answer, build, preview }
 }
 
 export function landing(page, peers, link) {
@@ -31,7 +32,7 @@ export function landing(page, peers, link) {
   const readme = peers.find(p => p.key === 'readme')
   const [intro, detail] = readme.intro.map(escape)
   const demo = greeting(peers, readme)
-  const { cli, guide, setup, build, preview } = demo
+  const { cli, guide, setup, run, build, preview } = demo
   const quick = link('getting-started/01-quickstart.md')
   const more = (key, label) => `<a class="more" href="${link(key)}">${label} ${icon('arrow')}</a>`
   const cta = `<a class="btn primary" href="${quick}">${t('Get started', '快速开始')}${icon('arrow')}</a>`
@@ -101,7 +102,8 @@ export function landing(page, peers, link) {
         <img src="${root}assets/mark.svg" width="86" height="82" alt="">
         <h2>${t('Build your first app.', '开始开发第一个应用。')}</h2>
         <p>${t('Run FlowDemo on Linux or macOS with', '在 Linux 或 macOS 上运行 FlowDemo，使用')} Python ${escape(page.python)}${t('.', '。')}</p>
-        ${codeBlock(setup, 'sh', t, t('Install and run', '安装并运行'))}
+        ${codeBlock(setup, 'sh', t, t('Install', '安装'))}
+        ${codeBlock(run, 'sh', t, t('Run', '运行'))}
         <div class="answer">${icon('check')}${escape(demo.answer)}</div>
         <div class="actions">${cta}${more('readme', t('Read the README', '阅读 README'))}</div>
       </div>

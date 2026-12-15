@@ -43,11 +43,22 @@ FlowLLM 帮助你开发和运行供 AI Agent 调用的 Python 应用。业务逻
 ```sh
 git clone https://github.com/FlowLLM-AI/flowllm.git &&
 cd flowllm &&
-pip install -e . -e ./flowdemo &&
+pip install -e . -e ./flowdemo
+```
+
+```sh
 flowdemo start job=greet name=Flow
 ```
 
-`answer` 为 `"Hello, Flow!"`。[查看完整响应](https://flowllm-ai.github.io/flowllm/docs/zh/reference/01-api/#响应字段)
+```json
+{
+  "success": true,
+  "answer": "Hello, Flow!",
+  "metadata": { "job": "greet" }
+}
+```
+
+[查看完整响应](https://flowllm-ai.github.io/flowllm/docs/zh/reference/01-api/#响应字段)
 
 ## 🛠️ 开发第一个应用
 

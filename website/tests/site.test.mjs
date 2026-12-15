@@ -9,9 +9,13 @@ const read = path => readFileSync(new URL(path, dist), 'utf8')
 const files = new Set(readdirSync(dist, { recursive: true }).map(file => file.replaceAll('\\', '/')))
 const pages = new Map()
 
+function textContent(node) {
+  return node.value ?? node.childNodes.map(textContent).join('')
+}
+
 // Track links as the browser resolves them, including the project path on GitHub Pages.
 function inspect(path) {
-  const page = { path, refs: [], ids: new Set(), sidebar: new Set(), pager: new Set(), tabs: new Set() }
+  const page = { path, refs: [], blocks: [], ids: new Set(), sidebar: new Set(), pager: new Set(), tabs: new Set() }
   const base = new URL(path, site)
   function visit(node, nav) {
     const attrs = Object.fromEntries((node.attrs ?? []).map(({ name, value }) => [name, value]))
@@ -21,6 +25,7 @@ function inspect(path) {
       assert.equal(attrs['data-theme'], 'light', path)
     }
     if (node.tagName === 'nav') nav = attrs.class
+    if (node.tagName === 'code' && attrs['data-language']) page.blocks.push(textContent(node))
     if (attrs.id) {
       assert.ok(!page.ids.has(attrs.id), `Duplicate id ${attrs.id} in ${path}`)
       page.ids.add(attrs.id)
@@ -89,15 +94,19 @@ test('repository READMEs link to published pages, including badges hidden by the
   }
 })
 
-test('quickstarts keep setup and first call together and link to an expandable API example', () => {
+test('quickstarts let readers copy installation and the first call separately', () => {
   for (const [lang, prefix] of [['en', ''], ['zh', 'zh/']]) {
-    for (const path of [prefix + 'readme/', 'docs/' + lang + '/getting-started/01-quickstart/']) {
-      const section = read(path + 'index.html').split('<h2 ').find(part => part.includes('flowllm.git'))
-      assert.ok(section, path)
-      assert.equal(section.match(/<pre>/g)?.length, 1, path)
-      assert.match(section, /flowdemo start job=greet name=Flow/)
-      assert.match(section, /Hello, Flow!/)
-      assert.match(section, /reference\/01-api\/#/)
+    for (const path of [prefix, prefix + 'readme/', 'docs/' + lang + '/getting-started/01-quickstart/']) {
+      const { blocks, refs } = pages.get(path)
+      const start = blocks.findIndex(code => code.startsWith('git clone '))
+      assert.ok(start >= 0, path)
+      assert.ok(blocks[start].endsWith('pip install -e . -e ./flowdemo'), path)
+      assert.equal(blocks[start + 1], 'flowdemo start job=greet name=Flow', path)
+      if (path === prefix) continue
+      assert.deepEqual(JSON.parse(blocks[start + 2]), {
+        success: true, answer: 'Hello, Flow!', metadata: { job: 'greet' },
+      }, path)
+      assert.ok(refs.some(([to, id]) => to === `docs/${lang}/reference/01-api/` && id), path)
     }
     const api = read('docs/' + lang + '/reference/01-api/index.html')
     assert.match(api, /<details>\s*<summary>.*<\/summary>\s*<div class="code-block">/)

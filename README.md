@@ -43,11 +43,22 @@ Try FlowDemo locally with Python 3.11+ on Linux or macOS.
 ```sh
 git clone https://github.com/FlowLLM-AI/flowllm.git &&
 cd flowllm &&
-pip install -e . -e ./flowdemo &&
+pip install -e . -e ./flowdemo
+```
+
+```sh
 flowdemo start job=greet name=Flow
 ```
 
-`answer` is `"Hello, Flow!"`. [View the full response](https://flowllm-ai.github.io/flowllm/docs/en/reference/01-api/#response-fields)
+```json
+{
+  "success": true,
+  "answer": "Hello, Flow!",
+  "metadata": { "job": "greet" }
+}
+```
+
+[View the full response](https://flowllm-ai.github.io/flowllm/docs/en/reference/01-api/#response-fields)
 
 ## 🛠️ Build your first app
 

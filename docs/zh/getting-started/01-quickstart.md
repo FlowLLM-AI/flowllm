@@ -9,11 +9,22 @@
 ```sh
 git clone https://github.com/FlowLLM-AI/flowllm.git &&
 cd flowllm &&
-pip install -e . -e ./flowdemo &&
+pip install -e . -e ./flowdemo
+```
+
+```sh
 flowdemo start job=greet name=Flow
 ```
 
-`answer` 为 `"Hello, Flow!"`。[查看完整响应](../reference/01-api.md#响应字段)
+```json
+{
+  "success": true,
+  "answer": "Hello, Flow!",
+  "metadata": { "job": "greet" }
+}
+```
+
+[查看完整响应](../reference/01-api.md#响应字段)
 
 ## 2. 启动应用服务
 

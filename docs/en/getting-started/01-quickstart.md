@@ -9,11 +9,22 @@ Use Python 3.11 or later on Linux or macOS.
 ```sh
 git clone https://github.com/FlowLLM-AI/flowllm.git &&
 cd flowllm &&
-pip install -e . -e ./flowdemo &&
+pip install -e . -e ./flowdemo
+```
+
+```sh
 flowdemo start job=greet name=Flow
 ```
 
-`answer` is `"Hello, Flow!"`. [View the full response](../reference/01-api.md#response-fields)
+```json
+{
+  "success": true,
+  "answer": "Hello, Flow!",
+  "metadata": { "job": "greet" }
+}
+```
+
+[View the full response](../reference/01-api.md#response-fields)
 
 ## 2. Start the application
 
