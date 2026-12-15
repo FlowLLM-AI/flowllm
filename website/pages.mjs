@@ -70,7 +70,7 @@ export function renderPage(page, peers, other) {
     return root + (target.url || './')
   }
   const title = file ? escape(page.title) + ' · FlowLLM' : 'FlowLLM — ' + t('Build agent-ready Python applications', '面向 AI Agent 的 Python 应用开发框架')
-  const description = page.search?.[0].text.trim().slice(0, 175) || peers.find(p => p.key === 'readme').search[0].text
+  const description = page.search?.[0].text.trim().slice(0, 175) || peers.find(p => p.key === 'readme').tagline
   return `<!doctype html>
 <html lang="${lang === 'zh' ? 'zh-CN' : 'en'}" data-root="${root}" data-tab="${page.tab}" data-theme="light">
 <head>
@@ -79,6 +79,7 @@ export function renderPage(page, peers, other) {
   <title>${title}</title>
   <meta name="author" content="${escape(page.author)}">
   <meta name="description" content="${escape(description)}">
+  <meta name="keywords" content="${escape(page.keywords)}">
   <link rel="icon" type="image/svg+xml" href="${root}assets/mark.svg">
   <link rel="alternate" hreflang="${other.lang}" href="${root}${other.url || './'}">
   <link rel="preload" href="${root}assets/geist.woff2" as="font" type="font/woff2" crossorigin>

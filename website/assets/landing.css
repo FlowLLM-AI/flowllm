@@ -17,11 +17,8 @@ main { overflow:clip }
 .version .icon { width:13px; height:14px; margin-left:-4px }
 h1 { font:700 clamp(70px,8.15vw,114px)/1.06 Space,sans-serif; margin:25px 0 21px -.055em; letter-spacing:-.056em }
 h1 span,em { color:transparent; background:var(--gradient); background-clip:text; font-style:normal; padding-right:.05em }
-.tagline,.detail { text-wrap:balance }
-.tagline { font-size:clamp(23px,2.1vw,31px); letter-spacing:-.036em; line-height:1.26; font-weight:510; max-width:515px }
-.detail { font-size:clamp(17px,1.42vw,21px); color:var(--muted); margin-top:16px; max-width:465px; line-height:1.55; letter-spacing:-.015em }
-:lang(zh) .tagline { text-wrap:balance; max-width:460px; line-height:1.47; letter-spacing:.01em }
-:lang(zh) .detail { text-wrap:balance; max-width:450px; letter-spacing:0 }
+.tagline { text-wrap:balance; font-size:clamp(23px,2.1vw,31px); letter-spacing:-.036em; line-height:1.26; font-weight:510; max-width:515px }
+:lang(zh) .tagline { max-width:460px; line-height:1.47; letter-spacing:.01em }
 .actions { margin-top:36px; display:flex; gap:14px; align-items:center; flex-wrap:wrap }
 .btn,.more { display:inline-flex; justify-content:center; align-items:center; gap:11px; font-weight:550 }
 .btn { padding:0 24px; height:51px; border-radius:13px; letter-spacing:-.02em }
@@ -156,7 +153,6 @@ h1 span,em { color:transparent; background:var(--gradient); background-clip:text
   .headline p { margin-inline:auto }
   .headline h1 { font-size:clamp(66px,13vw,100px); margin-block:18px }
   .tagline { font-size:clamp(22px,4.1vw,27px) }
-  .detail { font-size:18px; margin-top:12px }
   .actions { justify-content:center; margin-top:26px; gap:12px }
   .visual { width:min(104%,575px); margin:0 }
   .hero { background:radial-gradient(ellipse 75% 40% at 50% 73%,#234ef538,transparent) }
@@ -192,7 +188,6 @@ h1 span,em { color:transparent; background:var(--gradient); background-clip:text
   .headline h1 { font-size:16.6vw; margin:20px 0 15px }
   .version { font-size:11px; padding:5px 9px; gap:8px }
   .tagline { font-size:clamp(18px,5.35vw,24px) }
-  .detail { font-size:clamp(15px,4.3vw,18px); line-height:1.45 }
   .btn { font-size:clamp(13px,3.6vw,16px); padding:0 4vw; height:46px; gap:7px; border-radius:11px }
   .btn .icon { width:17px }
   .port { font-size:clamp(10px,2.8vw,13px); border-radius:9px; gap:5px; padding:.6em .68em }

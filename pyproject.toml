@@ -14,15 +14,19 @@ authors = [
     { name = "EconML team of Alibaba Tongyi Lab", email = "jinli.yl@alibaba-inc.com" },
 ]
 keywords = [
+    "python",
+    "python-framework",
     "ai-agents",
-    "agent-applications",
     "agent-tools",
     "agent-skills",
-    "llm",
     "mcp",
+    "mcp-server",
+    "model-context-protocol",
     "cli",
     "http-api",
     "python-sdk",
+    "task-scheduling",
+    "background-tasks",
 ]
 classifiers = [
     "Intended Audience :: Developers",

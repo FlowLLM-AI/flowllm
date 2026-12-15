@@ -19,6 +19,7 @@ function write(file, source) {
 const version = read('flowllm/_version.py').match(/__version__\s*=\s*["']([\d.]+)["']/)[1]
 const { project } = parseToml(read('pyproject.toml'))
 const author = project.authors.map(person => person.name).join(', ')
+const keywords = project.keywords.join(', ')
 const python = project['requires-python'].replace(/^>=(\d+(?:\.\d+)*)$/, '$1+')
 const logo = read('docs/figure/logo.svg')
 const mark = logo.slice(0, logo.indexOf('</g>') + 4)
@@ -67,15 +68,16 @@ for (const lang of ['en', 'zh']) {
   ]
 
   function add(key, url, file, tab, group) {
-    const page = { lang, t, key, url, file, tab, group, version, author, python, root: '../'.repeat(url.split('/').length - 1) }
+    const page = { lang, t, key, url, file, tab, group, version, author, keywords, python, root: '../'.repeat(url.split('/').length - 1) }
     if (file) {
       if (sources.has(file)) throw Error('Duplicate tab entry for ' + file)
       const content = read(file)
       if (key === 'readme') {
         page.title = 'README'
         // Replace the repository badges with the site navigation. Keep the original introduction.
-        page.intro = content.match(/<strong>(.+?)<\/strong><br>\s*([^\n]+)/).slice(1)
-        page.body = page.intro.join(' ') + '\n\n' +
+        page.tagline = content.match(/<strong>([^<]+)<\/strong>/)?.[1].trim()
+        if (!page.tagline) throw Error('Missing tagline in ' + file)
+        page.body = page.tagline + '\n\n' +
           content.slice(content.indexOf('## ')).replace(/<img src="([^"]+)"[^>]+alt="([^"]+)">/g, '![$2]($1)')
       } else {
         const [header, body] = content.split(/\n\s*\[(?:中文|简体中文|English)\]\([^)]+\)\s*\n/)

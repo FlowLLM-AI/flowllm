@@ -30,7 +30,7 @@ function greeting(peers, readme) {
 export function landing(page, peers, link) {
   const { t, root, version } = page
   const readme = peers.find(p => p.key === 'readme')
-  const [intro, detail] = readme.intro.map(escape)
+  const tagline = escape(readme.tagline)
   const demo = greeting(peers, readme)
   const { cli, guide, setup, run, build, preview } = demo
   const quick = link('getting-started/01-quickstart.md')
@@ -45,7 +45,7 @@ export function landing(page, peers, link) {
         <div class="headline">
           <a class="version" href="${quick}"><i></i>v${version}<span></span>Python ${escape(page.python)} ${icon('next')}</a>
           <h1>Flow<span>LLM</span></h1>
-          <p class="tagline">${intro.replace('级 Python', '级<br>Python')}</p><p class="detail">${detail}</p>
+          <p class="tagline">${tagline.replace('级 Python', '级<br>Python')}</p>
           <div class="actions">${cta}<a class="btn secondary" href="${repo}">${icon('github')}${t('View on GitHub', '查看 GitHub')}</a></div>
         </div>
         <div class="visual">

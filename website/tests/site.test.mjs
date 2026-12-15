@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import test from 'node:test'
 import { parse } from 'parse5'
+import { parse as parseToml } from 'smol-toml'
 
 const site = new URL('https://flowllm-ai.github.io/flowllm/')
 const dist = new URL('../dist/', import.meta.url)
@@ -25,6 +26,8 @@ function inspect(path) {
       assert.equal(attrs['data-theme'], 'light', path)
     }
     if (node.tagName === 'nav') nav = attrs.class
+    if (node.tagName === 'meta' && attrs.name === 'description') page.description = attrs.content
+    if (node.tagName === 'meta' && attrs.name === 'keywords') page.keywords = attrs.content
     if (node.tagName === 'code' && attrs['data-language']) page.blocks.push(textContent(node))
     if (attrs.id) {
       assert.ok(!page.ids.has(attrs.id), `Duplicate id ${attrs.id} in ${path}`)
@@ -72,6 +75,15 @@ test('both homepages, READMEs and documentation indexes ship with working links 
       const url = new URL(ref, new URL(file, site))
       assert.ok(files.has(url.pathname.slice(site.pathname.length)), `${file} links to missing ${ref}`)
     }
+  }
+})
+
+test('site keywords and the English tagline match the Python package', () => {
+  const { project } = parseToml(readFileSync(new URL('../../pyproject.toml', import.meta.url), 'utf8'))
+  for (const page of pages.values()) assert.equal(page.keywords, project.keywords.join(', '), page.path)
+  assert.equal(pages.get('').description, project.description)
+  for (const home of ['', 'zh/']) {
+    assert.equal(pages.get(home).description, pages.get(home + 'readme/').description)
   }
 })
 

@@ -3,8 +3,7 @@
 </h1>
 
 <p align="center">
-  <strong>面向 AI Agent 的轻量级 Python 应用开发框架。</strong><br>
-  一次开发，通过 CLI、MCP、HTTP 或 Python SDK 调用。
+  <strong>面向 AI Agent 的轻量级 Python 应用开发框架。</strong>
 </p>
 
 <p align="center">
@@ -24,7 +23,9 @@
 
 ## 🧠 FlowLLM 是什么？
 
-FlowLLM 帮助你开发和运行供 AI Agent 调用的 Python 应用。业务逻辑只写一次，就能按需通过 CLI、MCP、HTTP 或 Python SDK 调用。用一条命令生成 **`SKILL.md`**，让 Agent 知道应用能做什么、怎么用。
+一次开发，通过 CLI、MCP、HTTP 或 Python SDK 调用。
+
+用一条命令生成 **`SKILL.md`**，让 AI Agent 查看可用工具、参数和调用示例。
 
 <img src="docs/figure/flowllm-design-animated.svg" width="100%" alt="FlowDemo 的问候功能提供 CLI、MCP、HTTP 和 Python SDK 四种入口，生成的 SKILL.md 指导 Agent 使用应用。">
 
