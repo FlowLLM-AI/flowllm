@@ -1,0 +1,28 @@
+name: Feature request / 功能建议
+description: Suggest an improvement to FlowLLM.
+title: "[Feature] "
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        English or Chinese is welcome. 可以用中文填写。
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you building?
+      description: Describe what you want your application or agent to do and what gets in the way.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What should change?
+      description: A small example of the desired command, configuration or response helps.
+    validations:
+      required: true
+  - type: textarea
+    id: impact
+    attributes:
+      label: Impact on existing applications
+      description: Which interfaces, generated skills or existing workflows would change?

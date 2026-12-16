@@ -1,0 +1,18 @@
+<!-- English or Chinese is welcome. 可以用中文填写。 -->
+<!-- [Contributing](https://flowllm-ai.github.io/flowllm/contributing/) · [贡献指南](https://flowllm-ai.github.io/flowllm/zh/contributing/) -->
+
+## What changed and why?
+
+<!-- Link the issue if there is one. Show a before/after example for user-visible changes. -->
+
+## Impact
+
+<!-- Mention affected CLI, MCP, HTTP or Python SDK calls, configuration, generated skills and compatibility. Omit this section if it does not apply. -->
+
+## Verification
+
+<!-- List the commands you ran and their results. Mention any relevant checks you skipped. -->
+
+- [ ] I reviewed the diff for unrelated changes, credentials and private data.
+- [ ] I added or updated tests for behavior changes.
+- [ ] I updated the English and Chinese docs and examples where needed.

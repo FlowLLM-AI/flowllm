@@ -1,4 +1,4 @@
-name: Release distributions
+name: Release / Python
 
 on:
   release:
@@ -13,9 +13,9 @@ concurrency:
 
 jobs:
   quality:
-    uses: ./.github/workflows/pre-commit.yml
+    uses: ./.github/workflows/ci-python-quality.yml
   verify:
-    uses: ./.github/workflows/unittest.yml
+    uses: ./.github/workflows/ci-python-tests.yml
 
   assets:
     needs: [quality, verify]
@@ -24,7 +24,7 @@ jobs:
       contents: write
     timeout-minutes: 10
     steps:
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           artifact-ids: ${{ needs.verify.outputs.artifact-id }}
           path: dist
@@ -51,12 +51,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           artifact-ids: ${{ needs.verify.outputs.artifact-id }}
           path: dist
       - name: Publish the tested distributions to PyPI
-        uses: pypa/gh-action-pypi-publish@release/v1
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
         with:
           user: __token__
           password: ${{ secrets.PYPI_API_TOKEN }}

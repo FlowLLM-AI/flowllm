@@ -108,7 +108,7 @@ The agent can call `languages`, then `greet` with `name=Flow language=zh` to get
 
 ## 🤝 Contributing
 
-We welcome bug fixes, new examples, and documentation improvements. The [contributing guide](https://flowllm-ai.github.io/flowllm/contributing/) shows you how to set up your environment and run the tests.
+[Open an issue](https://github.com/FlowLLM-AI/flowllm/issues/new/choose) for bugs, feature requests or questions. For code, examples and documentation, see the [contributing guide](https://flowllm-ai.github.io/flowllm/contributing/). [Report security issues privately](https://github.com/FlowLLM-AI/flowllm/security/advisories/new).
 
 ## 📄 License
 

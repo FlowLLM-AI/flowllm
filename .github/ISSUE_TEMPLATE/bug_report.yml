@@ -1,0 +1,53 @@
+name: Bug report / 问题反馈
+description: Report unexpected behavior in FlowLLM or FlowDemo.
+title: "[Bug] "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        English or Chinese is welcome. 可以用中文填写。
+        Remove tokens and private data. [Report security issues privately](https://github.com/FlowLLM-AI/flowllm/security/advisories/new).
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where does the problem occur?
+      multiple: true
+      options:
+        - Installation or packaging
+        - CLI
+        - MCP
+        - HTTP or streaming
+        - Python SDK
+        - Skill generation
+        - Jobs, steps or components
+        - Daemon, tasks or scheduling
+        - Configuration or plugins
+        - Documentation or examples
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Include the smallest command, request or application that reproduces the problem.
+      placeholder: flowdemo start job=greet name=Flow
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and actual results
+      description: Include relevant output or a short traceback with sensitive values removed.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: |
+        Include your OS, Python version and FlowLLM version or commit. For MCP, include the client and FastMCP version.
+        Run `python -V` and `python -m pip show flowllm fastmcp`. Copy only the version numbers.
+    validations:
+      required: true

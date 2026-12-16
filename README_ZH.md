@@ -108,7 +108,7 @@ Agent 可以先调用 `languages`，再用 `name=Flow language=zh` 调用 `greet
 
 ## 🤝 参与贡献
 
-欢迎修复问题、补充示例或改进文档。[贡献指南](https://flowllm-ai.github.io/flowllm/zh/contributing/)介绍了如何搭建开发环境和运行测试。
+遇到问题、建议新功能或咨询用法，请[提交 Issue](https://github.com/FlowLLM-AI/flowllm/issues/new/choose)。提交代码、示例或文档前，请阅读[贡献指南](https://flowllm-ai.github.io/flowllm/zh/contributing/)。安全问题请[私密报告](https://github.com/FlowLLM-AI/flowllm/security/advisories/new)。
 
 ## 📄 许可证
 

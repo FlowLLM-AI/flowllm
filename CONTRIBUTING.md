@@ -2,7 +2,9 @@
 
 [中文](CONTRIBUTING_ZH.md)
 
-When changing an application’s inputs, check the request model, `help`, MCP discovery, generated skills, and examples together.
+[Open an issue](https://github.com/FlowLLM-AI/flowllm/issues/new/choose) in English or Chinese for bugs, proposals and questions. For security issues, follow the [private reporting guide](SECURITY.md).
+
+In a pull request, describe the user-visible change and how you tested it. When changing an application’s inputs, check the request model, `help`, MCP discovery, generated skills and examples together.
 
 ## Set up your environment
 
@@ -45,6 +47,16 @@ python -m pytest tests -q --cov
 
 Review changes made by the hooks. Check untracked files with `pre-commit run --files path/to/file`.
 
+The [test workflow](.github/workflows/ci-python-tests.yml) installs the built wheel on Python 3.11, 3.12 and 3.13. A second Python 3.11 run pins each direct runtime dependency to its minimum in `pyproject.toml`. Use a clean Python 3.11 environment to test FlowDemo with the same minimum versions.
+
+```sh
+pip install packaging
+constraints=$(mktemp)
+python .github/scripts/minimum_dependencies.py > "$constraints"
+pip install -c "$constraints" -e '.[dev]' -e ./flowdemo
+python -m pytest tests/integration/test_flowdemo.py -q
+```
+
 Use isolated workspaces and test credentials. When changing service or task lifecycles, run the [restart test](tests/integration/test_restart.py). Verify that the worker changes while the task keeps its PID and continues reporting progress.
 
 ## Documentation and examples
@@ -86,8 +98,8 @@ python .github/scripts/check_distributions.py
 
 Set the three-part framework version (`major.minor.patch`) only in [flowllm/_version.py](flowllm/_version.py). Packaging and the runtime share this value. To display it, use `flowllm.__version__` or run `flowllm start job=version`.
 
-The [test workflow](.github/workflows/unittest.yml) covers Python 3.11, 3.12, and 3.13. Run the full suite with `--cov` to check the 70% threshold in [pyproject.toml](pyproject.toml). Before releasing, install the built wheel in a clean environment, then test the CLI, presets, skill resources, and all four interfaces outside the checkout.
+Run the full suite with `--cov` to check the 70% threshold in [pyproject.toml](pyproject.toml). Before releasing, install the built wheel in a clean environment, then test the CLI, presets, skill resources, and all four interfaces outside the checkout.
 
-Check the tag against `flowllm.__version__` and review the [release workflow](.github/workflows/python-publish.yml). After checks pass, the workflow attaches the tested wheel and source distribution to the GitHub release. Only a full release also publishes those files to PyPI. A prerelease keeps them on GitHub.
+Check the tag against `flowllm.__version__` and review the [release workflow](.github/workflows/release-python.yml). After checks pass, the workflow attaches the tested wheel and source distribution to the GitHub release. Only a full release also publishes those files to PyPI. A prerelease keeps them on GitHub.
 
 [Documentation](docs/en/index.md) · [Project home](README.md)

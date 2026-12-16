@@ -1,0 +1,22 @@
+name: Usage question / 使用咨询
+description: Ask about installing FlowLLM or building and running an application.
+title: "[Question] "
+labels: [question]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        English or Chinese is welcome. 可以用中文填写。
+        [Docs](https://flowllm-ai.github.io/flowllm/docs/en/) · [中文文档](https://flowllm-ai.github.io/flowllm/docs/zh/) · [Existing issues](https://github.com/FlowLLM-AI/flowllm/issues)
+  - type: textarea
+    id: goal
+    attributes:
+      label: What are you trying to do?
+      description: Mention how you call the application and what you expect it to return.
+    validations:
+      required: true
+  - type: textarea
+    id: attempted
+    attributes:
+      label: What have you tried?
+      description: Share a short example and the FlowLLM version. Remove tokens and private data.

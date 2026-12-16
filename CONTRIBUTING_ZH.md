@@ -2,7 +2,9 @@
 
 [English](CONTRIBUTING.md)
 
-修改应用的输入参数时，同步检查请求模型、`help`、MCP 工具列表、生成的 Skill 和示例。
+反馈问题、建议新功能或咨询用法，可以用中文或英文[提交 Issue](https://github.com/FlowLLM-AI/flowllm/issues/new/choose)。安全问题请按照[私密报告指南](SECURITY_ZH.md)提交。
+
+提交 PR 时，请说明用户能看到的变化和验证结果。修改应用的输入参数时，同步检查请求模型、`help`、MCP 工具列表、生成的 Skill 和示例。
 
 ## 准备环境
 
@@ -45,6 +47,16 @@ python -m pytest tests -q --cov
 
 检查钩子修改的内容。未跟踪的文件用 `pre-commit run --files 文件路径` 检查。
 
+[测试工作流](.github/workflows/ci-python-tests.yml)在 Python 3.11、3.12 和 3.13 上安装构建好的 wheel。Python 3.11 还会按 `pyproject.toml` 中每个直接运行时依赖的最低版本再测一遍。可在干净的 Python 3.11 环境中用相同的依赖版本验证 FlowDemo。
+
+```sh
+pip install packaging
+constraints=$(mktemp)
+python .github/scripts/minimum_dependencies.py > "$constraints"
+pip install -c "$constraints" -e '.[dev]' -e ./flowdemo
+python -m pytest tests/integration/test_flowdemo.py -q
+```
+
 使用隔离工作区和测试凭证。改服务或任务生命周期时，运行[真实重启测试](tests/integration/test_restart.py)，确认 Worker 已替换，Task 的 PID 保持且进度继续增长。
 
 ## 文档与示例
@@ -86,8 +98,8 @@ python .github/scripts/check_distributions.py
 
 框架版本采用 `主版本.次版本.修订号` 三段式，只改 [flowllm/_version.py](flowllm/_version.py)。打包和运行时都从这里读取。文档中需要展示当前版本时，请引用 `flowllm.__version__` 或运行 `flowllm start job=version`。
 
-[测试工作流](.github/workflows/unittest.yml)覆盖 Python 3.11、3.12 和 3.13。用 `--cov` 跑完整测试，检查 [pyproject.toml](pyproject.toml) 中设置的 70% 覆盖率门槛。发布前在干净环境安装构建出的 wheel，在仓库外验证 CLI、预设、Skill 资源和四种调用入口。
+用 `--cov` 跑完整测试，检查 [pyproject.toml](pyproject.toml) 中设置的 70% 覆盖率门槛。发布前在干净环境安装构建出的 wheel，在仓库外验证 CLI、预设、Skill 资源和四种调用入口。
 
-发布前核对标签与 `flowllm.__version__`，并检查[发布工作流](.github/workflows/python-publish.yml)。检查通过后，工作流会将测试过的 wheel 和源码包附到 GitHub Release。预发布只上传到 GitHub，正式发布还会将同一批文件上传到 PyPI。
+发布前核对标签与 `flowllm.__version__`，并检查[发布工作流](.github/workflows/release-python.yml)。检查通过后，工作流会将测试过的 wheel 和源码包附到 GitHub Release。预发布只上传到 GitHub，正式发布还会将同一批文件上传到 PyPI。
 
 [文档首页](docs/zh/index.md) · [项目首页](README_ZH.md)
