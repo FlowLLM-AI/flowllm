@@ -6,11 +6,15 @@
 
 Use Python 3.11 or later on Linux or macOS.
 
+<!-- example setup -->
+
 ```sh
 git clone https://github.com/FlowLLM-AI/flowllm.git &&
 cd flowllm &&
 pip install -e . -e ./flowdemo
 ```
+
+<!-- example run -->
 
 ```sh
 flowdemo start job=greet name=Flow

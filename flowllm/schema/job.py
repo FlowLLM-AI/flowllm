@@ -23,6 +23,21 @@ class FlowError(Exception):
         return {"code": self.code, "message": str(self), "retryable": self.retryable}
 
 
+def compile_parameters(job: str, parameters: dict):
+    """Compile YAML parameters once per job, resolving only local schema references."""
+    from jsonschema.exceptions import SchemaError
+    from jsonschema.validators import validator_for
+    from referencing import Registry
+
+    schema = {"type": "object", "additionalProperties": False, **parameters}
+    try:
+        validator = validator_for(schema)
+        validator.check_schema(schema)
+        return validator(schema, registry=Registry())
+    except (SchemaError, TypeError) as exc:
+        raise FlowError("invalid_config", f"jobs.{job}.parameters: invalid JSON Schema") from exc
+
+
 class Request(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 

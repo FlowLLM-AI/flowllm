@@ -2,7 +2,7 @@
 
 [English](../../en/reference/02-configuration.md)
 
-在 [default.yaml](../../../flowllm/builtin/config/default.yaml) 中查看完整的应用配置。把需要修改的项写进 `app.yaml`，用 `flowdemo start config=app.yaml` 启动服务，再用 `flowdemo greet config=app.yaml name=Flow` 调用。
+查看[完整默认配置](../../defaults.yaml)，把需要修改的项写进 `app.yaml`，用 `flowdemo start config=app.yaml` 启动服务，再用 `flowdemo greet config=app.yaml name=Flow` 调用。
 
 ```yaml
 workspace_dir: .flowdemo-test
@@ -38,6 +38,8 @@ skill:
 
 `presets` 优先使用显式指定的列表，其次是应用默认值，最后是框架默认值。显式写 `[]` 可以清空继承的预设。加载器从合并后的配置中选择 `plugins`。配置模型拒绝未知字段。
 
+字段默认值来自配置模型。预设只声明 Job、组件和覆盖项。在仓库根目录运行 `python -m flowllm.config > docs/defaults.yaml` 可重新生成参考文件。YAML 同一层有重复键时会提示文件和行号。拼错字段时 CLI 会指出 `service.porrt`，端口值越界时会指出 `service.port`。角色的 `machine_status.sections` 只能填[已有分区](03-builtin-jobs.md)，帮助和 MCP 只列出获准访问的分区。
+
 ## 应用与 Skill
 
 | 字段 | 默认值 | 含义 |
@@ -64,7 +66,7 @@ skill:
 | `enabled` | `true` | 是否允许执行。关闭后仍需提供合法定义 |
 | `enable_serve` | `false` | 是否允许通过服务发布 |
 | `requires_auth` | `false` | 排除未配置令牌时的匿名调用 |
-| `parameters` | `null` | Job 输入的 JSON Schema。与单 Step 的 `input_model` 二选一 |
+| `parameters` | `null` | 字典输入的 JSON Schema。任一 Step 声明了 `input_model` 时省略此项 |
 | `steps` | `[]` | 非 Cron 必须指定非空执行步骤 |
 | `init_steps`、`cron_steps` | `[]` | Cron 初始化可选，定时执行步骤必填 |
 | `cron` | `null` | Cron 表达式，例如 `"0 9 * * *"` |

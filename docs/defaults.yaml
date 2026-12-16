@@ -1,0 +1,107 @@
+# Generated with python -m flowllm.config > docs/defaults.yaml
+workspace_dir: null
+presets: []
+plugins: []
+timezone: UTC
+job_history_limit: 100
+skill:
+  language: en
+  description: ''
+  examples: {}
+  templates: {}
+service:
+  host: 127.0.0.1
+  port: 8080
+  jobs: null
+  mcp:
+    enabled: true
+    path: /mcp
+    prefix: ''
+    jobs: null
+  token_env: FLOWLLM_TOKEN
+daemon:
+  max_running: 8
+  max_queued: 100
+  history_limit: 1000
+  retention_days: 7
+  failure_days: 30
+  dedup_days: 30
+  cleanup_interval: 21600.0
+  drain_timeout: 15.0
+  startup_timeout: 45.0
+logging:
+  level: INFO
+  max_file_mb: 50
+  backup_count: 5
+  total_limit_mb: 1024
+  task_retention_days: 7
+access:
+  roles: {}
+  tokens: {}
+components: {}
+jobs:
+  version:
+    backend: base
+    description: Return the application version.
+    description_zh: ''
+    enabled: true
+    enable_serve: true
+    requires_auth: false
+    parameters: null
+    steps:
+    - backend: version_step
+    init_steps: []
+    cron_steps: []
+    cron: null
+    lock_group: null
+    cancellable: false
+    interval: 1.0
+  help:
+    backend: base
+    description: Inspect job input schemas. Set name to inspect one job.
+    description_zh: ''
+    enabled: true
+    enable_serve: true
+    requires_auth: false
+    parameters: null
+    steps:
+    - backend: help_step
+    init_steps: []
+    cron_steps: []
+    cron: null
+    lock_group: null
+    cancellable: false
+    interval: 1.0
+  health_check:
+    backend: base
+    description: Check answer.ready on the running service. Compare answer.worker_id
+      before and after a restart.
+    description_zh: ''
+    enabled: true
+    enable_serve: true
+    requires_auth: false
+    parameters: null
+    steps:
+    - backend: health_check_step
+    init_steps: []
+    cron_steps: []
+    cron: null
+    lock_group: null
+    cancellable: false
+    interval: 1.0
+  build_skill:
+    backend: base
+    description: Generate the agent guide for the current configuration.
+    description_zh: ''
+    enabled: true
+    enable_serve: false
+    requires_auth: false
+    parameters: null
+    steps:
+    - backend: build_skill_step
+    init_steps: []
+    cron_steps: []
+    cron: null
+    lock_group: null
+    cancellable: false
+    interval: 1.0

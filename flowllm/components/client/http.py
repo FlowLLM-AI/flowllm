@@ -1,13 +1,13 @@
 import os
 
-import httpx
-
-from ...schema import Response
+from ...schema import FlowError, Response
 from .base import BaseClient
 
 
 class HttpClient(BaseClient):
     async def _start(self):
+        import httpx
+
         token = os.environ.get(self.settings.get("token_env", "FLOWLLM_TOKEN"))
         self.client = httpx.AsyncClient(
             base_url=self.settings["url"],
@@ -19,8 +19,11 @@ class HttpClient(BaseClient):
         if hasattr(self, "client"):
             await self.client.aclose()
 
-    async def call(self, job, **params):
+    async def call(self, job: str, **params) -> Response:
         return Response.model_validate((await self.client.post("/" + job, json=params)).json())
 
-    async def list_actions(self):
-        return (await self.call("help")).answer
+    async def list_actions(self) -> list[dict]:
+        result = await self.call("help")
+        if not result.success:
+            raise FlowError(**result.metadata["error"])
+        return result.answer

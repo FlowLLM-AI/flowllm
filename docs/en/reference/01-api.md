@@ -58,6 +58,8 @@ A successful ordinary request returns HTTP 200. An accepted service restart retu
 <details>
 <summary>Full response for <code>greet</code></summary>
 
+<!-- example response -->
+
 ```json
 {
   "success": true,
@@ -109,6 +111,8 @@ asyncio.run(main())
 The tool name is `service.mcp.prefix` followed directly by the original job name. The default prefix is empty. If a client adds aliases, use the name returned by discovery. On failure, check the client exception or error flag.
 
 ## Python SDK
+
+<!-- example sdk -->
 
 ```python
 import asyncio

@@ -1,4 +1,5 @@
 import asyncio
+import logging
 import signal
 import sys
 import time
@@ -6,8 +7,9 @@ import time
 from ..core.job_manager import page
 from ..schema.job import FlowError, uid
 from .channel import encode
+from .pages import log_page
+from .process import identity, signal_group
 from .storage import digest
-from .task_manager import identity, log_page, signal_group
 
 
 class ServiceManager:
@@ -132,9 +134,23 @@ class ServiceManager:
         return {"drained": self.blocked, "events": self.server.take_events()}
 
     async def log_output(self, stream):
+        levels = logging.getLevelNamesMapping()
+
+        def emit(raw):
+            text = raw.decode(errors="replace").rstrip("\r")
+            level = levels.get(text.partition(":")[0], logging.INFO)
+            self.server.logger.log(level, "worker %s", text)
+
+        pending = b""
         while data := await stream.read(8192):
-            for line in data.decode(errors="replace").splitlines():
-                self.server.logger.info("worker %s", line)
+            *lines, pending = (pending + data).split(b"\n")
+            for line in lines:
+                emit(line)
+            if len(pending) >= 65536:
+                emit(pending)
+                pending = b""
+        if pending:
+            emit(pending)
 
     async def start(self):
         self.state = "starting"

@@ -1,57 +1,16 @@
 import asyncio
-import contextlib
 import json
 import os
 import signal
 import sys
-from collections import Counter
 
 import psutil
 
-from ..core.job_manager import page
 from ..schema.job import FlowError, now, uid
 from .channel import LIMIT, encode
+from .pages import collect_page, log_page
+from .process import identity, signal_group
 from .storage import digest
-
-
-def identity(proc):
-    return proc.pid, psutil.Process(proc.pid).create_time()
-
-
-def signal_group(pid, created, sig):
-    with contextlib.suppress(psutil.NoSuchProcess, ProcessLookupError):
-        if psutil.Process(pid).create_time() == created:
-            os.killpg(pid, sig)
-
-
-def bounded_page(rows, req):
-    result = page(rows, req)
-    # Keep room for the envelope and cursor even when several rows carry large results.
-    remaining = LIMIT - 1024
-    for i, item in enumerate(result["items"]):
-        remaining -= len(encode(item))
-        if remaining < 0:
-            if not i:
-                raise FlowError("too_large")
-            result["items"] = result["items"][:i]
-            result["next_cursor"] = str(int(req.cursor or 0) + i)
-            break
-    return result
-
-
-def log_page(path, req, source=None):
-    from collections import deque
-
-    lines = deque(maxlen=5000)
-    if path.exists():
-        with path.open(errors="replace") as f:
-            for line in f:
-                if not source or f" {source} " in line:
-                    lines.append(line.rstrip()[:4096])
-    return dict(
-        bounded_page(list(reversed(lines)), req),
-        truncated=len(lines) == 5000 or path.with_name(path.name + ".1").exists(),
-    )
 
 
 class TaskManager:
@@ -96,10 +55,10 @@ class TaskManager:
             self.pump()
 
     def summary(self):
-        counts = Counter(r["state"] for r in self.store.rows(pending=True))
+        counts = self.store.counts(pending=True)
         return {
-            "running": counts["running"],
-            "queued": counts["queued"],
+            "running": counts.get("running", 0),
+            "queued": counts.get("queued", 0),
             "capacity": self.cfg.max_running,
             "states": counts,
         }
@@ -115,7 +74,7 @@ class TaskManager:
             return {"task_id": existing["task_id"], "state": existing["state"], "reused": True}
         if self.server.stopping or self.server.service.blocked:
             raise FlowError("draining")
-        if len(self.store.rows(pending=True)) >= self.cfg.max_running + self.cfg.max_queued:
+        if sum(self.store.counts(pending=True).values()) >= self.cfg.max_running + self.cfg.max_queued:
             raise FlowError("queue_full")
         tid = uid()
         record = {
@@ -142,9 +101,10 @@ class TaskManager:
     def pump(self):
         if self.server.stopping:
             return
-        for row in self.store.rows(state="queued", pending=True):
-            if len(self.runners) + len(self.unverified) >= self.cfg.max_running:
-                break
+        available = self.cfg.max_running - len(self.runners) - len(self.unverified)
+        if available <= 0:
+            return
+        for row in self.store.rows(state="queued", pending=True, limit=available):
             tid = row["task_id"]
             self.store.save(row, state="starting")
             self.runners[tid] = asyncio.create_task(self.launch(tid))
@@ -157,6 +117,7 @@ class TaskManager:
                     if log.tell() + len(block) > limit:
                         log.seek(0)
                         log.truncate()
+                        path.with_suffix(".log.truncated").touch()
                     log.write(block)
                     log.flush()
         except OSError as exc:
@@ -298,7 +259,8 @@ class TaskManager:
 
     def delete(self, tid):
         self.store.delete(tid)
-        (self.logs / (tid + ".log")).unlink(missing_ok=True)
+        for suffix in (".log", ".log.truncated"):
+            (self.logs / (tid + suffix)).unlink(missing_ok=True)
 
     def prune(self):
         for tid in self.store.candidates(self.cfg.retention_days, 500, policy=self.cfg):
@@ -307,6 +269,8 @@ class TaskManager:
 
     def manage(self, req, caller):
         op = req.action
+        if not caller.allows("manage_task", op):
+            raise FlowError("forbidden")
         owner = None if caller.rules is None else caller.subject
 
         def allowed(name):
@@ -321,13 +285,13 @@ class TaskManager:
             ]
         if op == "submit":
             return self.submit(caller, req.name, req.args, req.request_key, {}, direct=True)
-        if op in ("list", "stats"):
-            rows = [
-                r for r in self.store.rows(owner, name, getattr(req, "state", None)) if allowed(r["name"])
-            ]
-            if op == "stats":
-                return {"states": Counter(r["state"] for r in rows), "total": len(rows), "sampled_at": now()}
-            return bounded_page([self.public(r) for r in reversed(rows)], req)
+        targets = caller.options("manage_task").get("targets")
+        if op == "stats":
+            counts = self.store.counts(owner, name, targets=targets)
+            return {"states": counts, "total": sum(counts.values()), "sampled_at": now()}
+        if op == "list":
+            rows = ((f"task-{seq}", self.public(row)) for seq, row in self.store.page(req, owner, targets))
+            return collect_page(rows, req.limit)
         if op == "cleanup":
             ids = self.store.candidates(req.retention_days, req.limit, owner, name, allowed=allowed)
             if not req.dry_run:

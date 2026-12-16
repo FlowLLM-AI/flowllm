@@ -63,6 +63,8 @@ flowdemo start job=greet name=Flow
 
 [FlowDemo](https://flowllm-ai.github.io/flowllm/flowdemo/) exposes [two jobs](https://github.com/flowllm-ai/flowllm/blob/main/flowdemo/flowdemo/default.yaml). `languages` lists the supported language codes and `greet` uses one to greet a person. Both share the same [`Greeter` component](https://github.com/flowllm-ai/flowllm/blob/main/flowdemo/flowdemo/greetings.py).
 
+<!-- example tool -->
+
 ```python
 class GreetStep(BaseStep):
     input_model = GreetRequest

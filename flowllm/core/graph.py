@@ -5,91 +5,104 @@ from .dependencies import Dependency
 
 
 class ComponentGraph:
-    def __init__(self, app, borrowed):
+    def __init__(self, app, borrowed, *, lazy=False):
+        self.app = app
+        self.lazy = lazy
         self.items = {}
-        self.order = []
         self.edges = {}
-        self.started = []
-        for kind, instances in app.config.components.items():
-            for name, params in instances.items():
-                key = kind, name
-                if name in borrowed.get(kind, {}):
-                    continue
-                cls = app.registry.get(kind, params.get("backend"))
-                obj = cls(name=name, **params)
-                obj.app = app
-                self.items[key] = obj
-        external = set()
+        self.started = {}
         for kind, instances in borrowed.items():
             for name, obj in instances.items():
                 if not obj.is_started:
                     raise ValueError(f"borrowed {kind}.{name} must already be running")
                 self.items[kind, name] = obj
-                external.add((kind, name))
+                self.edges[kind, name] = []
+        self.borrowed = set(self.items)
+        if not lazy:
+            for key in self.configured():
+                self._load(key)
 
-        def resolve(key, stack):
-            if key in stack:
-                raise ValueError(f"component cycle {[*stack, key]}")
-            if key in self.edges:
-                return
-            obj = self.items[key]
-            dependencies = []
-            if key not in external:
-                for attr, dep in vars(obj).copy().items():
-                    if not isinstance(dep, Dependency):
-                        continue
-                    target = dep.base_cls.component_type, dep.name
-                    value = self.resolve(
-                        *target, dep.base_cls, dep.optional, f"components.{key[0]}.{key[1]}.{attr}"
-                    )
-                    if value is not None:
-                        resolve(target, [*stack, key])
-                        dependencies.append(target)
-                    setattr(obj, attr, value)
-                self.order.append(key)
-            self.edges[key] = dependencies
+    def configured(self):
+        for kind, names in self.app.config.components.items():
+            for name in names:
+                yield kind, name
 
-        for key in self.items:
-            resolve(key, [])
+    def _load(self, key, stack=()):
+        if key in self.items:
+            return self.items[key]
+        if key in stack:
+            raise ValueError(f"component cycle {[*stack, key]}")
+        kind, name = key
+        params = self.app.config.components.get(kind, {}).get(name)
+        if params is None:
+            return None
+        cls = self.app.registry.get(kind, params.get("backend"))
+        obj = cls(name=name, **params)
+        obj.app = self.app
+        dependencies = []
+        for attr, dep in vars(obj).copy().items():
+            if isinstance(dep, Dependency):
+                target = dep.base_cls.component_type, dep.name
+                value = self.resolve(
+                    *target, dep.base_cls, dep.optional, f"components.{kind}.{name}.{attr}", (*stack, key)
+                )
+                if value is not None:
+                    dependencies.append(target)
+                setattr(obj, attr, value)
+        self.items[key] = obj
+        self.edges[key] = dependencies
+        return obj
 
-    def resolve(self, kind, name, cls, optional, path):
+    def resolve(self, kind, name, cls, optional, path, stack=()):
         if optional and not name:
             return None
-        obj = self.items.get((kind, name))
+        obj = self._load((kind, name), stack)
+        if obj is None and kind == "daemon_client" and self.lazy:
+            raise FlowError("daemon_unavailable", f"{path} requires a managed service")
         if not isinstance(obj, cls):
             raise ValueError(f"{path}: expected {cls.__name__} at {kind}.{name}")
         return obj
 
     async def start(self, root=None):
-        # Tasks can open just their own component and its dependency tree.
-        selected = set()
+        if root is None:
+            if not self.lazy:
+                for key in self.items:
+                    await self.start(key)
+            return
 
-        def select(key):
-            if key not in selected:
-                selected.add(key)
-                for dep in self.edges[key]:
-                    select(dep)
-
-        if root:
-            select(root)
-        for key in self.order:
-            if root and key not in selected:
-                continue
-            component = self.items[key]
-            await component.start()
-            self.started.append(component)
+        component = self._load(root)
+        if component is None:
+            raise FlowError("not_found")
+        if component.is_started:
+            return
+        if root in self.borrowed:
+            raise FlowError("not_started", f"borrowed {root[0]}.{root[1]} is closed")
+        for dependency in self.edges[root]:
+            await self.start(dependency)
+        # BaseComponent serializes its own startup. Other jobs may start unrelated dependencies.
+        await component.start()
+        self.started[root] = component
 
     async def close(self):
         errors = []
         while self.started:
             try:
-                await self.started.pop().close()
+                _, component = self.started.popitem()
+                await component.close()
             except Exception as e:
                 errors.append(e)
         if errors:
             raise ExceptionGroup("component close", errors)
 
     async def inspect(self, req, caller):
+        if self.lazy:
+            for key in self.configured():
+                if req.kind and req.kind != key[0]:
+                    continue
+                if req.action != "list" and req.name != key[1]:
+                    continue
+                if caller.allows("manage_components", target=".".join(key)):
+                    self._load(key)
         visible = {
             k: o for k, o in self.items.items() if caller.allows("manage_components", target=".".join(k))
         }
@@ -106,6 +119,8 @@ class ComponentGraph:
         if req.action == "get":
             return dict(describe(k), dependencies=[".".join(d) for d in self.edges[k] if d in visible])
         try:
+            if self.lazy:
+                await self.start(k)
             check = visible[k].health if req.action == "health" else visible[k].stats
             return await asyncio.wait_for(check(), 3)
         except Exception:

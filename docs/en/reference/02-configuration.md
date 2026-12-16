@@ -2,7 +2,7 @@
 
 [中文](../../zh/reference/02-configuration.md)
 
-See [default.yaml](../../../flowllm/builtin/config/default.yaml) for the full application settings. Save just your overrides in `app.yaml`. Start the service with `flowdemo start config=app.yaml` and call it with `flowdemo greet config=app.yaml name=Flow`.
+See the [full default configuration](../../defaults.yaml). Save just your overrides in `app.yaml`. Start the service with `flowdemo start config=app.yaml` and call it with `flowdemo greet config=app.yaml name=Flow`.
 
 ```yaml
 workspace_dir: .flowdemo-test
@@ -38,6 +38,8 @@ The [loader](../../../flowllm/config/loader.py) merges these sources in order. L
 
 The loader takes `presets` from explicit overrides, then application defaults, then framework defaults. An explicit `[]` clears inherited presets. It selects `plugins` from the merged configuration. Unknown fields are rejected.
 
+The configuration models supply field defaults. Presets declare jobs, components and overrides. Regenerate the reference from the repository root with `python -m flowllm.config > docs/defaults.yaml`. Duplicate YAML keys report the file and line. The CLI reports field paths such as `service.porrt` for an unknown option and `service.port` for an invalid port. The `machine_status.sections` role setting accepts only [known sections](03-builtin-jobs.md). Help and MCP list the permitted subset.
+
 ## Application and skills
 
 | Field | Default | Meaning |
@@ -64,7 +66,7 @@ These defaults apply to new jobs. Write each step as `{backend: implementation, 
 | `enabled` | `true` | Allow execution. Disabled jobs still need valid definitions. |
 | `enable_serve` | `false` | Allow publication through the service |
 | `requires_auth` | `false` | Block anonymous calls when no token is configured |
-| `parameters` | `null` | JSON Schema for job inputs. For a single step, choose this or its `input_model`. |
+| `parameters` | `null` | JSON Schema for a dictionary request. Omit when any step declares `input_model`. |
 | `steps` | `[]` | Non-cron jobs require a nonempty list of steps |
 | `init_steps`, `cron_steps` | `[]` | Cron initialization is optional. Scheduled steps are required. |
 | `cron` | `null` | Cron expression, such as `"0 9 * * *"` |

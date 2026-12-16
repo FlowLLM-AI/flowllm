@@ -150,10 +150,13 @@ function destination(page, url) {
   return `${repo}/${statSync(file).isDirectory() ? 'tree' : 'blob'}/main/${file}${suffix}`
 }
 
+const samples = { en: {}, zh: {} }
+const example = /^<!-- example (\w+) -->\s*$/
 const md = new MarkdownIt({ html: true }).disable('html_inline')
 // Keep the collapsible API examples without accepting arbitrary HTML in guides.
 md.renderer.rules.html_block = (tokens, i) => {
   const html = tokens[i].content
+  if (example.test(html)) return ''
   if (/<(?!\/?(?:details|summary|code)>)/.test(html)) throw Error('Unexpected HTML in documentation')
   return html
 }
@@ -165,9 +168,14 @@ function parse(page) {
   const tokens = md.parse(page.body, page)
   page.toc = []
   page.anchors = []
-  page.snippets = tokens.filter(token => token.type === 'fence').map(token => token.content.trimEnd())
   page.search = [{ title: page.title, section: '', url: page.url, text: '' }]
   for (const [i, token] of tokens.entries()) {
+    if (token.type === 'html_block' && example.test(token.content)) {
+      const [, name] = token.content.match(example)
+      const block = tokens[i + 1]
+      if (block?.type !== 'fence' || name in samples[page.lang]) throw Error('Invalid example ' + name + ' in ' + page.file)
+      samples[page.lang][name] = block.content.trimEnd()
+    }
     if (token.type === 'heading_open') {
       const title = tokens[i + 1].children.map(item => item.content).join('')
       const id = slugger.slug(title)
@@ -190,6 +198,18 @@ function parse(page) {
 for (const page of sources.values()) parse(page)
 for (const page of pages) {
   const peers = pages.filter(p => p.lang === page.lang)
+  if (!page.file) {
+    const demo = samples[page.lang]
+    for (const name of ['setup', 'run', 'tool', 'sdk', 'response', 'build', 'excerpt']) {
+      if (!demo[name]) throw Error('Missing ' + page.lang + ' example ' + name)
+    }
+    const { answer, metadata } = JSON.parse(demo.response)
+    const step = demo.tool.match(/class (\w+)\(BaseStep\)/)?.[1]
+    if (!step || !demo.run.includes('job=' + metadata.job)) throw Error('Inconsistent greeting examples')
+    page.demo = { ...demo, step, answer, job: metadata.job, cli: demo.run.split(' ')[0],
+      guide: peers.find(p => p.key === 'getting-started/02-first-app.md'),
+      preview: new MarkdownIt().render(demo.excerpt) }
+  }
   const other = pages.find(p => p.lang !== page.lang && p.key === page.key)
   if (!other || other.tab !== page.tab) throw Error('Missing translation for ' + page.file)
   for (const { target, anchor } of page.anchors ?? []) {

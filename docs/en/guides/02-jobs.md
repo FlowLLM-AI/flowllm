@@ -78,7 +78,9 @@ Run `flowllm start config=schedule.yaml`. Once the worker starts scheduling, `wa
 
 - Scheduled executions in one `lock_group` run serially within an application instance.
 - Automatic runs receive an empty input object. Their steps cannot require arguments from a caller.
-- Set `scheduler=True` explicitly when embedding. Neither automatic backend accepts direct requests.
+- When embedding, set `scheduler=True` and include each automatic job in the host’s `scope` if restricted. Automatic jobs cannot be called directly.
+
+The scheduler checks enabled calendars in the configured time zone. Impossible dates such as February 31 fail configuration. A schedule with no remaining dates reports `completed`. If the scheduling loop exits with an exception, `manage_jobs action=get` reports `failed` and the exception type in `schedule.error`. Inspect `last_execution` for failures of individual runs.
 
 ## Manage running jobs
 

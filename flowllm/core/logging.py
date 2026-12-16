@@ -28,7 +28,7 @@ def prune_logs(paths, cfg, active):
     )
     size = sum(p.stat().st_size for p in files)
     for p in files:
-        if p.name == "app.log" or p.stem in active:
+        if p.name == "app.log" or p.name.split(".log", 1)[0] in active:
             continue
         stat = p.stat()
         if size > cfg.total_limit_mb * 1024**2 or (p.parent.name == "tasks" and stat.st_mtime < cutoff):

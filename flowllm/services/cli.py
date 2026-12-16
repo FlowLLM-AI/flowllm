@@ -7,6 +7,8 @@ import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from pydantic import ValidationError
+
 from ..config import ApplicationConfig, ServiceConfig, merge, parse, read_config
 from ..config.loader import base_config
 from ..core import Paths
@@ -45,12 +47,15 @@ async def cli(cls, argv):
     if command == "daemon":
         action, *args = args
     params = parse(args)
+    target = params.get("job") if command == "start" else command
+    if target in ("manage_jobs", "manage_task", "manage_service") and type(params.get("cursor")) is int:
+        params["cursor"] = str(params["cursor"])
     filename = params.pop("config", None)
     config = read_config(filename) if filename else {}
     if build_skill:
         output = params.pop("output", "skills")
         language = params.pop("language", None)
-        async with cls(**merge(config, params)) as app:
+        async with cls(lazy_components=True, **merge(config, params)) as app:
             result = await app.call("build_skill", language=language)
         if result.success:
             result.answer = await asyncio.to_thread(save_skill, output, result)
@@ -61,7 +66,7 @@ async def cli(cls, argv):
             if not isinstance(job, str) or not job.strip():
                 raise FlowError("invalid_request", "job must be a non-empty name")
             settings = {k: params.pop(k) for k in params.keys() & ApplicationConfig.model_fields.keys()}
-            async with cls(**merge(config, settings)) as app:
+            async with cls(lazy_components=True, **merge(config, settings)) as app:
                 return (await app.call(job, **params)).model_dump(mode="json")
         from ..daemon import Supervisor
 
@@ -119,6 +124,11 @@ async def cli(cls, argv):
 def run_cli(cls):
     try:
         result = asyncio.run(cli(cls, sys.argv[1:]))
+    except ValidationError as exc:
+        for error in exc.errors(include_url=False, include_input=False, include_context=False):
+            field = ".".join(map(str, error["loc"])) or "config"
+            print(f"{field}: {error['msg']}", file=sys.stderr)
+        raise SystemExit(1) from None
     except KeyboardInterrupt:
         return
     except Exception as exc:

@@ -78,7 +78,9 @@ jobs:
 
 - 同一个 `lock_group` 内的调度执行串行进行，锁的范围是当前应用实例。
 - 自动执行时输入为空对象，所用 Step 不能依赖调用者临时传参。
-- 嵌入模式需显式设置 `scheduler=True`。两个自动后端都不接受直接请求。
+- 嵌入时需显式设置 `scheduler=True`。若宿主限制了 `scope`，还要允许相应的自动 Job。两个自动后端都不接受直接请求。
+
+调度器按配置时区试算启用的日程。2 月 31 日等不可能的日期会在加载配置时报错。已过最后一次执行时间的日程显示 `completed`。调度循环异常退出时，`manage_jobs action=get` 显示 `failed`，`schedule.error` 给出异常类型。单次执行失败则查看 `last_execution`。
 
 ## 管理正在运行的 Job
 

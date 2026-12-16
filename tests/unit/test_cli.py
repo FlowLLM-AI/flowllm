@@ -33,3 +33,39 @@ def test_remote_http_errors_exit_unsuccessfully(body, monkeypatch, capsys):
         assert json.loads(captured.out) == body
     else:
         assert "404" in captured.err
+
+
+@pytest.mark.parametrize(
+    ("arg", "field"), [("service.port=0", "service.port"), ("service.porrt=sample-value", "service.porrt")]
+)
+def test_validation_location_without_input(arg, field, monkeypatch, capsys):
+    monkeypatch.setattr(sys, "argv", ["flowllm", "start", "job=version", arg])
+    with pytest.raises(SystemExit):
+        run_cli(Application)
+    error = capsys.readouterr().err
+    assert field in error
+    assert "sample-value" not in error
+
+
+def test_duplicate_config_key_includes_filename_and_line(tmp_path):
+    from flowllm.config import read_config
+
+    path = tmp_path / "duplicate.yaml"
+    path.write_text("service:\n  port: 8080\n  port: 8090\n")
+    with pytest.raises(FlowError, match=r"duplicate\.yaml.*line 3"):
+        read_config(path)
+    path.write_text("service: &base\n  port: 8080\nexample:\n  <<: *base\n  port: 8090\n")
+    assert read_config(path)["example"]["port"] == 8090
+
+
+async def test_cursor_roundtrip_does_not_change_business_fields(monkeypatch):
+    def echo(request):
+        return httpx.Response(200, json=json.loads(request.content))
+
+    monkeypatch.setattr(httpx, "AsyncClient", partial(httpx.AsyncClient, transport=httpx.MockTransport(echo)))
+    assert await cli(Application, ["manage_jobs", "cursor=2"]) == {"cursor": "2"}
+    assert await cli(Application, ["manage_orders", "cursor=2"]) == {"cursor": 2}
+    page = await cli(
+        Application, ["start", "job=manage_jobs", 'presets=["operations"]', "action=list", "cursor=2"]
+    )
+    assert page["success"]

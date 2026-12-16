@@ -51,7 +51,10 @@ def visible(app, caller, job):
     cfg = job.config
     if not cfg.enabled or not caller.allows(job.name):
         return False
-    actions = caller.options(job.name).get("actions")
+    options = caller.options(job.name)
+    if job.name == "machine_status" and options.get("sections") == []:
+        return False
+    actions = options.get("actions")
     if actions is not None and (
         not actions or (isinstance(job.model, Actions) and not job.model.models.keys() & set(actions))
     ):

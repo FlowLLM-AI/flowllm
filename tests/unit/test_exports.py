@@ -64,8 +64,12 @@ import sys
 from flowllm.config import read_config
 from flowllm.core import Application
 
-unexpected = {"fastapi", "fastmcp", "httpx", "psutil", "uvicorn", "flowllm.daemon"} & sys.modules.keys()
-assert not unexpected, unexpected
+deferred = {
+    "croniter", "fastapi", "fastmcp", "httpx", "jsonschema", "psutil", "uvicorn", "flowllm.daemon",
+}
+assert not (unexpected := deferred & sys.modules.keys()), unexpected
+Application()
+assert not (unexpected := deferred & sys.modules.keys()), unexpected
 from flowllm.services import HttpService
 assert "flowllm.services.http" in sys.modules
 """,

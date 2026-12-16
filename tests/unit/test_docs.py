@@ -14,6 +14,12 @@ from flowllm import Application
 from flowllm.schema import Actions
 
 DOCS = Path(__file__).parents[2] / "docs"
+PROJECT_GUIDES = ("README", "CONTRIBUTING", "SECURITY", "flowdemo/README")
+
+
+def test_generated_configuration_matches_models():
+    defaults = yaml.safe_load((DOCS / "defaults.yaml").read_text(encoding="utf-8"))
+    assert defaults == Application().config.model_dump(mode="json")
 
 
 def test_translations_share_examples_and_navigation():
@@ -36,10 +42,10 @@ def test_translations_share_examples_and_navigation():
         assert f"]({prefix}zh/{path.as_posix()})" in english, path
         assert f"]({prefix}en/{path.as_posix()})" in chinese, path
         assert examples(english) == examples(chinese), path
-    for project in (DOCS.parent, DOCS.parent / "flowdemo"):
-        readme = (project / "README.md").read_text(encoding="utf-8")
-        translated = (project / "README_ZH.md").read_text(encoding="utf-8")
-        assert examples(readme) == examples(translated)
+    for guide in PROJECT_GUIDES:
+        english = (DOCS.parent / f"{guide}.md").read_text(encoding="utf-8")
+        translated = (DOCS.parent / f"{guide}_ZH.md").read_text(encoding="utf-8")
+        assert examples(english) == examples(translated), guide
 
 
 @pytest.mark.parametrize("language", ["en", "zh"])
@@ -73,7 +79,8 @@ def test_management_reference_matches_action_models(language):
 
 def test_documentation_code_blocks_parse():
     root = DOCS.parent
-    paths = [*root.glob("README*.md"), *(root / "flowdemo").glob("README*.md"), *DOCS.rglob("*.md")]
+    paths = [root / f"{name}{suffix}.md" for name in PROJECT_GUIDES for suffix in ("", "_ZH")]
+    paths.extend(DOCS.rglob("*.md"))
     for path in paths:
         source = path.read_text(encoding="utf-8")
         for kind, code in re.findall(r"^```(\w+)\n(.*?)^```", source, re.MULTILINE | re.DOTALL):

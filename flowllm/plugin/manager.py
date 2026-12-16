@@ -1,3 +1,4 @@
+from functools import cached_property
 from importlib import import_module
 
 from ..schema import FlowError
@@ -10,8 +11,12 @@ class PluginManager:
         self.registry = registry
         self.loaded = {}
 
+    @cached_property
+    def entries(self):
+        return discover()
+
     def activate(self, name):
-        entry = discover().get(name)
+        entry = self.entries.get(name)
         if entry is None:
             raise ValueError(f"unknown plugin {name}")
         if name in self.loaded:

@@ -32,7 +32,7 @@ class TaskContext:
 
     @asynccontextmanager
     async def component(self, kind: str, name: str):
-        graph = ComponentGraph(self, {})
+        graph = ComponentGraph(self, {}, lazy=True)
         key = kind, name
         try:
             await graph.start(key)

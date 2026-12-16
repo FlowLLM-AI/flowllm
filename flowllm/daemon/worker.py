@@ -14,8 +14,8 @@ async def run(spec):
     cls = getattr(importlib.import_module(spec["module"]), spec["name"])
     client = DaemonClient(spec["endpoint"])
     await client.start()
-    logging.basicConfig(level=logging.INFO, stream=sys.stderr)
     app = cls(**spec["config"], launch=spec["launch"], daemon_client=client, worker_id=spec["worker_id"])
+    logging.basicConfig(level=app.config.logging.level, stream=sys.stderr)
     svc = app.config.service
     api = HttpService(app).api
     ready = asyncio.Event()

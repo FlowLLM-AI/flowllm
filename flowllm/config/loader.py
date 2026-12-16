@@ -5,7 +5,7 @@ from pathlib import Path
 import yaml
 
 from ..builtin.config import DEFAULT, MANAGED, OPERATIONS
-from ..schema import ApplicationConfig
+from ..schema import ApplicationConfig, FlowError
 
 
 def merge(base, override):
@@ -17,13 +17,39 @@ def merge(base, override):
     return result
 
 
-def resource(ref):
-    module, name = ref.split(":", 1)
-    return yaml.safe_load(files(module).joinpath(name).read_text(encoding="utf-8")) or {}
+class _ConfigLoader(yaml.SafeLoader):
+    def construct_mapping(self, node, deep=False):
+        keys = set()
+        for key, _ in node.value:
+            if key.tag == "tag:yaml.org,2002:merge":
+                continue
+            if not isinstance(key, yaml.ScalarNode):
+                raise FlowError("invalid_config", f"expected a scalar key at line {key.start_mark.line + 1}")
+            value = self.construct_object(key)
+            if value in keys:
+                raise FlowError("invalid_config", f"duplicate YAML key at line {key.start_mark.line + 1}")
+            keys.add(value)
+        return super().construct_mapping(node, deep=deep)
 
 
 def read_config(filename):
-    return yaml.safe_load(Path(filename).read_text(encoding="utf-8")) or {}
+    path = filename if hasattr(filename, "read_text") else Path(filename)
+    try:
+        data = yaml.load(path.read_text(encoding="utf-8"), Loader=_ConfigLoader)
+    except FlowError as error:
+        raise FlowError(error.code, f"{path}: {error}") from None
+    except yaml.YAMLError as error:
+        mark = getattr(error, "problem_mark", None)
+        where = f" at line {mark.line + 1}" if mark else ""
+        raise FlowError("invalid_config", f"{path}: invalid YAML{where}") from None
+    if data is not None and not isinstance(data, dict):
+        raise FlowError("invalid_config", f"{path}: expected a YAML mapping")
+    return data or {}
+
+
+def resource(ref):
+    module, name = ref.split(":", 1)
+    return read_config(files(module).joinpath(name))
 
 
 def base_config(spec, overrides, managed):

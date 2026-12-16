@@ -19,6 +19,15 @@ from .schedules import Schedules
 from .scope import Caller, current_caller
 
 
+def _job_name(name, arguments):
+    # A positional target leaves job_name available as an ordinary business argument.
+    if name is None:
+        name = arguments.pop("job_name", None)
+    if not isinstance(name, str) or not name:
+        raise TypeError("expected a job name")
+    return name
+
+
 class Application:
     spec = AppSpec("flowllm", __version__)
 
@@ -43,6 +52,7 @@ class Application:
         scheduler=False,
         launch=None,
         scope=None,
+        lazy_components=False,
         **config,
     ):
         self.registry, self.config, self.plugins = self.plan(config, daemon_client is not None)
@@ -58,7 +68,7 @@ class Application:
         borrowed = dict(borrowed or {})
         if self.daemon:
             borrowed["daemon_client"] = {"default": self.daemon}
-        self.graph = ComponentGraph(self, borrowed)
+        self.graph = ComponentGraph(self, borrowed, lazy=lazy_components)
         self.schedules = Schedules(self)
         self.job_manager = JobManager(self)
 
@@ -96,14 +106,16 @@ class Application:
     async def __aexit__(self, *exc):
         await self.close()
 
-    async def call(self, job_name, **arguments):
+    async def call(self, job_name=None, /, **arguments):
+        job_name = _job_name(job_name, arguments)
         if not self.started:
             raise FlowError("not_started")
         return await self.job_manager.call(
             job_name, arguments, (current_caller.get() or self.scope).within(self.scope)
         )
 
-    def stream(self, job_name, **arguments):
+    def stream(self, job_name=None, /, **arguments):
+        job_name = _job_name(job_name, arguments)
         if not self.started:
             raise FlowError("not_started")
         caller = (current_caller.get() or self.scope).within(self.scope)

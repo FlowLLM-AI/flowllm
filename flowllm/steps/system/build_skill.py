@@ -111,11 +111,11 @@ def argument(key, value):
     return f"{key}={raw}"
 
 
-def command(app, job, caller, args):
+def command(app, job, caller, args, schema):
     name = f"{app.spec.app_name} {job.name}"
     if args is None:
         return name
-    if sensitive("", job.schema(caller), args):
+    if sensitive("", schema, args):
         raise FlowError("invalid_example", job.name)
     # Validate examples without invoking the job or its providers.
     job.prepare_call(args, caller)
@@ -159,6 +159,17 @@ def mcp_section(service, tools, commands, examples, labels, url):
     return "\n\n".join(lines)
 
 
+def catalog(app, caller, examples):
+    """Resolve each visible schema once, within this caller's scope."""
+    mcp = app.job_manager.public(replace(caller, protocol="mcp"))
+    visible = mcp if caller.protocol == "mcp" else app.job_manager.public(replace(caller, protocol="http"))
+    jobs = {n: visible[n] for n in sorted(visible, key=SYSTEM.__contains__)}
+    schemas = {n: job.schema(caller) for n, job in jobs.items()}
+    commands = {n: command(app, job, caller, examples.get(n), schemas[n]) for n, job in jobs.items()}
+    tools = {n: app.config.service.mcp.tool_name(n) for n in jobs if n in mcp}
+    return jobs, schemas, commands, tools
+
+
 class BuildSkillStep(BaseStep):
     input_model = BuildSkill
 
@@ -175,14 +186,9 @@ class BuildSkillStep(BaseStep):
         slug = re.sub("[^a-z0-9]+", "-", name.lower())[:64].rstrip("-")
         local = caller.protocol == "sdk" and caller.rules is None
         service = app.config.service
-        # CLI commands use service visibility. An MCP caller can only see its own tools.
-        mcp = app.job_manager.public(replace(caller, protocol="mcp"))
-        jobs = mcp if caller.protocol == "mcp" else app.job_manager.public(replace(caller, protocol="http"))
-        jobs = {n: jobs[n] for n in sorted(jobs, key=SYSTEM.__contains__)}
-        url = service.client_url if local and jobs else ""
         examples = config.examples if local else {}
-        commands = {n: command(app, j, caller, examples.get(n)) for n, j in jobs.items()}
-        tools = {n: service.mcp.tool_name(n) for n in jobs if n in mcp}
+        jobs, schemas, commands, tools = catalog(app, caller, examples)
+        url = service.client_url if local and jobs else ""
         summary = Template(labels["description"]).substitute(app=name)
         quick = []
         if url:
@@ -194,6 +200,8 @@ class BuildSkillStep(BaseStep):
             quick.append(introduction(app, language, locale, commands))
             # This command writes a local file even when the job has no service route.
             jobs["build_skill"] = app.job_manager.jobs["build_skill"]
+            if "build_skill" not in schemas:
+                schemas["build_skill"] = jobs["build_skill"].schema(caller)
             commands["build_skill"] = f"{name} build skill language={language}"
         if "help" in jobs:
             quick.append(Template(labels["help"]).substitute(app=name))
@@ -209,9 +217,11 @@ class BuildSkillStep(BaseStep):
                 parts.append(description)
             if cfg.requires_auth or key in MANAGEMENT:
                 parts.append(labels["auth"])
+            if job.requires_daemon:
+                parts.append(labels["managed"])
             if cfg.backend == "stream":
                 parts.append(labels["stream"])
-            parts.extend(parameters(job.schema(caller), labels, local))
+            parts.extend(parameters(schemas[key], labels, local))
 
         layout = files("flowllm.builtin").joinpath("skill", "SKILL.md.tmpl")
         ctx.response.answer = (

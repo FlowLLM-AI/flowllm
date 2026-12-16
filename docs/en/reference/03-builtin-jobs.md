@@ -39,6 +39,13 @@ The 10 built-in jobs use the `base` backend. [Presets](02-configuration.md) dete
 - Get `expected_worker_id` from a fresh `health_check` call. If the worker changed, check the state before retrying.
 - The caller supplies `request_key`. Reuse it for retries of the same operation and create a fresh key for a new operation. Service, task, and background job operations maintain separate deduplication records.
 
+If the first page returns `next_cursor="2"`, pass `cursor=2` directly. For `manage_task action=list`, pass the `task-` cursor unchanged with the same filters. Refresh the first page to see new submissions.
+
+```sh
+flowllm manage_jobs action=list limit=2
+flowllm manage_jobs action=list limit=2 cursor=2
+```
+
 ## manage_jobs
 
 `flowllm manage_jobs action=history name=version limit=5` returns the five most recent `version` executions on the current worker.

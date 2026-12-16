@@ -25,6 +25,16 @@ class Store:
         CREATE TABLE IF NOT EXISTS tasks(
             id TEXT PRIMARY KEY, owner TEXT, name TEXT, state TEXT, finished REAL,
             reconcile INTEGER, payload TEXT, params TEXT);
+        CREATE TABLE IF NOT EXISTS task_order(seq INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT UNIQUE);
+        INSERT INTO task_order(id)
+            SELECT id FROM tasks WHERE NOT EXISTS (SELECT 1 FROM task_order) ORDER BY rowid;
+        -- Keep the sequence in sync even when an older daemon writes to this workspace.
+        CREATE TRIGGER IF NOT EXISTS tasks_order_insert AFTER INSERT ON tasks BEGIN
+            INSERT INTO task_order(id) VALUES (NEW.id);
+        END;
+        CREATE TRIGGER IF NOT EXISTS tasks_order_delete AFTER DELETE ON tasks BEGIN
+            DELETE FROM task_order WHERE id=OLD.id;
+        END;
         CREATE INDEX IF NOT EXISTS active ON tasks(state);
         CREATE INDEX IF NOT EXISTS by_owner ON tasks(owner,name);
         CREATE TABLE IF NOT EXISTS request_keys(
@@ -131,19 +141,59 @@ class TaskStore:
     def params(self, tid):
         return json.loads(self.db.execute("SELECT params FROM tasks WHERE id=?", (tid,)).fetchone()[0])
 
-    def rows(self, owner=None, name=None, state=None, *, pending=False):
+    @staticmethod
+    def _filters(owner=None, name=None, state=None, *, pending=False, targets=None):
         args = []
         filters = ["finished IS NULL" if pending else "1"]
         for col, v in (("owner", owner), ("name", name), ("state", state)):
             if v is not None:
                 filters.append(col + "=?")
                 args.append(v)
-        sql = "SELECT payload FROM tasks WHERE " + " AND ".join(filters) + " ORDER BY rowid"
-        return [json.loads(row[0]) for row in self.db.execute(sql, args)]
+        if targets is not None:
+            filters.append("name IN (" + ",".join("?" for _ in targets) + ")" if targets else "0")
+            args.extend(targets)
+        return " AND ".join(filters), args
 
-    def acknowledge(self, tid):
+    def rows(self, owner=None, name=None, state=None, *, pending=False, limit=None):
+        where, args = self._filters(owner, name, state, pending=pending)
+        sql = "SELECT payload FROM tasks WHERE " + where + " ORDER BY rowid LIMIT ?"
+        return [json.loads(row[0]) for row in self.db.execute(sql, (*args, -1 if limit is None else limit))]
+
+    def counts(self, owner=None, name=None, *, targets=None, pending=False):
+        where, args = self._filters(owner, name, pending=pending, targets=targets)
+        sql = "SELECT state, count(*) FROM tasks WHERE " + where + " GROUP BY state"
+        return dict(self.db.execute(sql, args))
+
+    def page(self, req, owner, targets):
+        where, args = self._filters(owner, req.name, req.state, targets=targets)
+        offset = 0
+        if req.cursor:
+            prefix, _, number = req.cursor.rpartition("-")
+            if not number.isdecimal() or len(number) > 19 or int(number) >= 2**63:
+                raise FlowError("invalid_request", "cursor")
+            if prefix == "task":
+                where += " AND seq < ?"
+                args.append(int(number))
+            elif req.cursor.isdecimal():
+                offset = int(number)
+            else:
+                raise FlowError("invalid_request", "cursor")
+        sql = (
+            "SELECT seq, payload FROM task_order JOIN tasks USING(id) WHERE "
+            + where
+            + " ORDER BY seq DESC LIMIT ? OFFSET ?"
+        )
+        for seq, payload in self.db.execute(sql, (*args, req.limit + 1, offset)):
+            yield seq, json.loads(payload)
+
+    def acknowledge(self, tid, owner=None):
         with self.db:
-            self.db.execute("UPDATE tasks SET reconcile=0 WHERE id=?", (tid,))
+            changed = self.db.execute(
+                "UPDATE tasks SET reconcile=0 WHERE id=? AND finished IS NOT NULL AND (? IS NULL OR owner=?)",
+                (tid, owner, owner),
+            )
+            if not changed.rowcount:
+                raise FlowError("not_found")
 
     def candidates(self, days, limit, owner=None, name=None, policy=None, *, allowed=None):
         rows = self.db.execute(

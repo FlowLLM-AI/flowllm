@@ -10,6 +10,7 @@ parameters: "| 参数 | 类型 | 必填 | 默认值 |"
 required: 是
 optional: 否
 auth: 需要授权。
+managed: 需要已启动的受管服务。
 stream: '逐条读取事件，直到收到 `[DONE]`。'
 mcp: MCP 接入
 endpoint: '通过 Streamable HTTP 连接 `$url$path`。'

@@ -39,6 +39,13 @@
 - `expected_worker_id` 取自刚查询的 `health_check`。Worker 已更换时先核对状态，再决定是否重发。
 - `request_key` 由调用方提供。同一意图的重发使用原键，新操作使用新键。服务、任务、后台 Job 的去重记录分别管理。
 
+如果第一页返回 `next_cursor="2"`，可以直接传 `cursor=2`。`manage_task action=list` 返回 `task-` 开头的游标，翻页时原样传回，保持筛选条件不变。新提交的任务会在刷新第一页时出现。
+
+```sh
+flowllm manage_jobs action=list limit=2
+flowllm manage_jobs action=list limit=2 cursor=2
+```
+
 ## manage_jobs
 
 用 `flowllm manage_jobs action=history name=version limit=5` 查询当前 Worker 上最近 5 次 `version` 执行记录。

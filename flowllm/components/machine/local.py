@@ -1,9 +1,8 @@
 import asyncio
 import platform
 import time
+from copy import deepcopy
 from typing import get_args
-
-import psutil
 
 from ...schema import Section
 from ...schema.job import now
@@ -19,6 +18,8 @@ class LocalMachineComponent(MachineComponent):
         self.locks = {k: asyncio.Lock() for k in get_args(Section)}
 
     def read(self, key):
+        import psutil
+
         data: dict[str, object]
         if key == "gpu":
             return collect()
@@ -85,6 +86,6 @@ class LocalMachineComponent(MachineComponent):
         states = {v["status"] for v in values}
         return {
             "sampled_at": now(),
-            "sections": dict(zip(keys, values, strict=True)),
+            "sections": dict(zip(keys, deepcopy(values), strict=True)),
             "status": next(iter(states)) if len(states) == 1 else "partial",
         }

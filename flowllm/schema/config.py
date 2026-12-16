@@ -1,11 +1,13 @@
 import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Any, Literal
+from datetime import UTC, datetime
+from typing import Any, Literal, get_args
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from croniter import croniter
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator, model_validator
+
+from .machine import Section
 
 Language = Literal["en", "zh"]
 
@@ -70,6 +72,18 @@ class SkillConfig(Settings):
     templates: dict[str, dict[Language, str]] = Field(default_factory=dict)
 
 
+def next_cron(expression: str, current: datetime) -> datetime | None:
+    """Distinguish an exhausted calendar from one with no possible date."""
+    from croniter import CroniterBadDateError, croniter
+
+    try:
+        return croniter(expression, current, max_years_between_matches=130).get_next(datetime).astimezone(UTC)
+    except CroniterBadDateError:
+        # Only a calendar with a previous occurrence can be complete.
+        croniter(expression, current, max_years_between_matches=130).get_prev(datetime)
+        return None
+
+
 class JobConfig(Settings):
     backend: str = "base"
     description: str = ""
@@ -89,7 +103,7 @@ class JobConfig(Settings):
     @model_validator(mode="after")
     def stages(self):
         if self.backend == "cron":
-            if self.steps or not self.cron_steps or not self.cron or not croniter.is_valid(self.cron):
+            if self.steps or not self.cron_steps or not self.cron:
                 raise ValueError("Cron needs cron and cron_steps")
         elif not self.steps or self.cron or self.init_steps or self.cron_steps:
             raise ValueError("non-Cron Job needs steps only")
@@ -122,6 +136,14 @@ JobRule = dict[Literal["actions", "targets", "sections"], list[str]]
 class Role(Settings):
     jobs: dict[str, JobRule]
 
+    @field_validator("jobs")
+    @classmethod
+    def valid_sections(cls, jobs):
+        sections = jobs.get("machine_status", {}).get("sections", [])
+        if set(sections) - set(get_args(Section)):
+            raise ValueError("unknown machine_status.sections entry")
+        return jobs
+
 
 class Access(Settings):
     roles: dict[str, Role] = Field(default_factory=dict)
@@ -153,7 +175,12 @@ class ApplicationConfig(Settings):
 
     @model_validator(mode="after")
     def names(self):
-        for name in self.jobs:
+        for name, job in self.jobs.items():
+            if job.enabled and job.cron:
+                try:
+                    next_cron(job.cron, datetime.now(ZoneInfo(self.timezone)))
+                except (ValueError, KeyError, OverflowError) as exc:
+                    raise ValueError(f"jobs.{name}.cron: invalid schedule or impossible date") from exc
             if not re.fullmatch("[a-zA-Z][a-zA-Z0-9_]*", name) or name in {
                 "start",
                 "daemon",

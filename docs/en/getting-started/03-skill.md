@@ -8,11 +8,15 @@ Run `flowdemo build skill` to generate one `SKILL.md` for the entire app. FlowLL
 
 ## Generate the guide
 
+<!-- example build -->
+
 ```sh
 flowdemo build skill
 ```
 
 Excerpt from `skills/flowdemo/SKILL.md`
+
+<!-- example excerpt -->
 
 ```markdown
 ### `flowdemo greet name=Flow`
@@ -59,6 +63,8 @@ skill:
 ```
 
 FlowLLM validates the example without running the job. The first example with a published MCP tool also supplies its JSON arguments. Without example values the guide still lists commands and parameters.
+
+Local `build skill` reads job definitions without starting business components. A published business step that requires `daemon_client` gets a managed-service note. You can [generate its guide before starting the service](../guides/03-tasks.md).
 
 For custom instructions, set `skill.description` or `skill.templates` in [configuration](../reference/02-configuration.md). A template can reference `$cli_greet`, which expands to `flowdemo greet name=Flow`. The generator skips introductions that reference unavailable commands. Packaged translations via `AppSpec.skill_locales` are optional.
 

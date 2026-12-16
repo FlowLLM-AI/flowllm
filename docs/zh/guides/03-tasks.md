@@ -90,6 +90,40 @@ class SubmitCounter(BaseStep):
 
 只有接入 Daemon 的实例才提供这个组件。由 Step 提交时，框架还会把任务 ID 加入本次 Job 的 `metadata.task_ids`，便于追踪。
 
+[示例应用](../../../tests/integration/sample_app.py)已通过 `registry.register("step", "submit_counter", SubmitCounter)` 注册这个 Step。先停止第 1 节的服务。在仓库根目录把下面的配置保存为 `counter.yaml`。
+
+```yaml
+jobs:
+  submit_counter:
+    enable_serve: true
+    requires_auth: true
+    steps: [{backend: submit_counter, daemon_client: default}]
+  manage_task:
+    enable_serve: true
+```
+
+终端 A 中先生成 Skill，再启动服务。检查 `skills/sample/SKILL.md` 中的 `submit_counter`，它会提示需要受管服务。
+
+```sh
+PYTHONPATH=tests/integration python -c 'from sample_app import Sample
+from flowllm import run_cli
+run_cli(Sample)' build skill config=counter.yaml
+PYTHONPATH=tests/integration python -c 'from sample_app import Sample
+from flowllm import run_cli
+run_cli(Sample)' start config=counter.yaml
+```
+
+终端 B 使用相同的 `FLOWLLM_TOKEN`。服务就绪后，提交并查询任务。
+
+```sh
+REQUEST_KEY="count-$(python -c 'import uuid; print(uuid.uuid4().hex)')"
+TASK_ID=$(flowllm submit_counter request_key="$REQUEST_KEY" \
+  | python -c 'import json, sys; print(json.load(sys.stdin)["answer"]["task_id"])')
+flowllm manage_task action=get task_id="$TASK_ID"
+```
+
+如果处理结果后需要业务确认，在 Task 类上设置 `reconcile = True`。任务进入终态后，应用先把处理结果持久化，再由负责确认的 Step 调用 `await self.daemon_client.acknowledge(task_id, caller=ctx.caller)`。普通调用者只能确认自己的任务。确认只解除清理保护，未确认的记录会保留。
+
 ## 4. 处理重复提交和运行中断
 
 ![任务从排队、启动进入运行，最终可能成功、失败或取消。排队时可直接取消，运行中先进入停止流程。重试符合条件的失败任务会得到新任务 ID。](../../figure/task-lifecycle.svg)

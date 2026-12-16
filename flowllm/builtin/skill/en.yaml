@@ -10,6 +10,7 @@ parameters: "| Parameter | Type | Required | Default |"
 required: "Yes"
 optional: "No"
 auth: "Requires authorization."
+managed: Requires a running managed service.
 stream: "Read events until `[DONE]`."
 mcp: "MCP access"
 endpoint: 'Connect over Streamable HTTP at `$url$path`.'

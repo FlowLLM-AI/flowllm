@@ -27,6 +27,10 @@ class DaemonClient(BaseComponent):
     async def manage_task(self, request, *, caller):
         return await self.internal("task", request=request.model_dump(), caller=asdict(caller))
 
+    async def acknowledge(self, task_id: str, *, caller) -> bool:
+        """Allow retention cleanup after the application commits a terminal task's outcome."""
+        return await self.internal("ack", task_id=task_id, caller=asdict(caller))
+
     async def submit(self, name, args, request_key, *, caller, origin=None):
         execution = current_execution.get() or {}
         source = {

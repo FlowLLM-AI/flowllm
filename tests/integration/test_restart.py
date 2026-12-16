@@ -1,4 +1,5 @@
 import asyncio
+import json
 import os
 import socket
 import subprocess
@@ -56,12 +57,23 @@ def test_same_task_survives_worker_restart(tmp_path):
         name: {"enable_serve": True}
         for name in ("manage_task", "manage_jobs", "manage_service", "machine_status")
     }
+    guide = Path(__file__).parents[2] / "docs/en/guides/03-tasks.md"
+    jobs.update(yaml.safe_load(guide.read_text().split("```yaml\n")[1].split("```")[0])["jobs"])
     jobs["greet"] = {"steps": [{"backend": "greet"}], "enable_serve": True}
     jobs["tick"] = {"backend": "cron", "cron": "0 0 * * *", "cron_steps": [{"backend": "version_step"}]}
     mcp = {"prefix": "ops.", "jobs": ["help", "version", "manage_task", "manage_service"]}
     config = {"presets": presets, "service": {"port": port, "mcp": mcp}, "jobs": jobs, **overrides}
     (tmp_path / "test.yaml").write_text(yaml.safe_dump(config))
     env = dict(os.environ, FLOWLLM_TOKEN="test-only", PYTHONPATH=os.pathsep.join(paths))
+
+    def cli(*args):
+        output = subprocess.check_output(
+            [sys.executable, *entrypoint, *args, "config=test.yaml"], env=env, cwd=tmp_path
+        )
+        return json.loads(output)
+
+    skill = cli("build", "skill")
+    assert "sample submit_counter" in (tmp_path / skill["answer"]).read_text()
     process = subprocess.Popen(
         [sys.executable, *entrypoint, "start", "config=test.yaml"],
         env=env,
@@ -85,6 +97,12 @@ def test_same_task_survives_worker_restart(tmp_path):
 
             worker = wait_for(ready)["worker_id"]
             assert client.post("/version", headers={"Authorization": "Bearer wrong"}).status_code == 401
+            first_page = cli("manage_jobs", "action=list", "limit=2")["answer"]
+            second_page = cli("manage_jobs", "action=list", "limit=2", "cursor=" + first_page["next_cursor"])[
+                "answer"
+            ]
+            assert len(second_page["items"]) == 2
+            assert first_page["items"] != second_page["items"]
             asyncio.run(check_mcp(f"http://127.0.0.1:{port}/mcp"))
             call("manage_jobs", action="pause", name="tick", expected_worker_id=worker)
 
@@ -146,9 +164,9 @@ def test_same_task_survives_worker_restart(tmp_path):
             assert call("manage_jobs", action="get", name="tick")["state"] == "paused"
             call("manage_task", action="stop", task_id=tid)
             wait_for(lambda: call("manage_task", action="get", task_id=tid)["state"] == "cancelled")
-            short = call(
-                "manage_task", action="submit", name="counter", args={"steps": 2}, request_key="short"
-            )
+            submission = cli("submit_counter", "request_key=short")
+            short = submission["answer"]
+            assert submission["metadata"]["task_ids"] == [short["task_id"]]
 
             def completed():
                 t = call("manage_task", action="get", task_id=short["task_id"])

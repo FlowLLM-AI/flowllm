@@ -1,37 +1,12 @@
-import MarkdownIt from 'markdown-it'
 import { icon, codeBlock, repo, escape } from './ui.mjs'
 
 const routes = { cli: 'CLI', mcp: 'MCP', http: 'HTTP', sdk: 'Python SDK' }
-
-// Use the same runnable examples and localized skill excerpts as the guides.
-function greeting(peers, readme) {
-  const quick = peers.find(p => p.key === 'getting-started/01-quickstart.md')
-  const setup = quick.snippets.find(code => code.startsWith('git clone '))
-  const run = quick.snippets.find(code => code.includes(' start job='))
-  const command = run?.match(/^([\w-]+) start job=([\w-]+) name=Flow$/)
-  const tool = readme.snippets.find(code => code.includes('(BaseStep):'))
-  const step = tool?.match(/class (\w+)\(BaseStep\)/)?.[1]
-  const guide = peers.find(p => p.key.startsWith('getting-started/02-'))
-  if (!setup || !command || !step || !guide) throw Error('Check the greeting examples in ' + quick.file)
-  const [, cli, job] = command
-  const api = peers.find(p => p.key === 'reference/01-api.md')
-  const sdk = api.snippets.find(code => code.includes(`await app.call("${job}"`))
-  const response = api.snippets.find(code => code.startsWith('{') && code.includes(`"job": "${job}"`))
-  if (!sdk || !response) throw Error('Check the SDK and response examples in ' + api.file)
-  const { answer } = JSON.parse(response)
-  const skill = peers.find(p => p.key === 'getting-started/03-skill.md')
-  const build = skill.snippets.find(code => code.startsWith(cli + ' build skill'))
-  const excerpt = skill.snippets.find(code => code.startsWith('### `' + cli + ' '))
-  if (!build || !excerpt) throw Error('Check the generated guide in ' + skill.file)
-  const preview = new MarkdownIt().render(excerpt)
-  return { cli, job, step, tool, sdk, guide, setup, run, answer, build, preview }
-}
 
 export function landing(page, peers, link) {
   const { t, root, version } = page
   const readme = peers.find(p => p.key === 'readme')
   const tagline = escape(readme.tagline)
-  const demo = greeting(peers, readme)
+  const demo = page.demo
   const { cli, guide, setup, run, build, preview } = demo
   const quick = link('getting-started/01-quickstart.md')
   const more = (key, label) => `<a class="more" href="${link(key)}">${label} ${icon('arrow')}</a>`

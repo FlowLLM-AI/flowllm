@@ -1,9 +1,8 @@
 import asyncio
-from datetime import UTC, datetime
+from datetime import datetime
 from zoneinfo import ZoneInfo
 
-from croniter import croniter
-
+from ..schema.config import next_cron
 from .base import BaseJob
 
 
@@ -17,6 +16,11 @@ class CronJob(BaseJob):
                 self.next_run = None
                 await asyncio.sleep(0.2)
                 continue
+            if not self.next_run:
+                self.next_run = next_cron(self.config.cron, datetime.now(zone))
+                if self.next_run is None:
+                    self.completed = True
+                    return
             if initialize:
                 response = await self.app.job_manager.scheduled(self, "init")
                 if not response.success:
@@ -25,8 +29,8 @@ class CronJob(BaseJob):
                     continue
                 initialize = False
             current = datetime.now(zone)
-            if not self.next_run:
-                self.next_run = croniter(self.config.cron, current).get_next(datetime).astimezone(UTC)
+            if self.next_run is None:
+                continue
             remaining = self.next_run.timestamp() - current.timestamp()
             if remaining > 0:
                 await asyncio.sleep(min(1, remaining))

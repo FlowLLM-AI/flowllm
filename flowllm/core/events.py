@@ -2,6 +2,7 @@ import asyncio
 from collections import defaultdict
 from contextlib import suppress
 from contextvars import Context, copy_context
+from copy import deepcopy
 
 from ..schema import RuntimeEvent
 
@@ -23,7 +24,7 @@ class EventBus:
             return
         if self.worker is None:
             self.worker = asyncio.create_task(self._consume(), context=Context())
-        event = RuntimeEvent(kind, self.name, fields, origin or {})
+        event = RuntimeEvent(kind, self.name, deepcopy(fields), deepcopy(origin or {}))
         try:
             self.queue.put_nowait((event, copy_context()))
         except asyncio.QueueFull:

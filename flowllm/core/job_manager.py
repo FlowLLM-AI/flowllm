@@ -21,6 +21,7 @@ class JobManager:
         self.history = JobHistory(app.config.job_history_limit)
         self.handles = {}
         self.restarts = {}
+        self._restarting = {}
 
     def public(self, caller):
         return {n: j for n, j in self.jobs.items() if visible(self.app, caller, j)}
@@ -35,6 +36,10 @@ class JobManager:
             return Response().fail(FlowError("not_found"))
         if isinstance(job, StreamJob):
             return Response().fail(FlowError("use_stream"))
+        return await self.call_visible(job, params, caller)
+
+    async def call_visible(self, job, params, caller):
+        """Run an already authorized job in its own cancellable task."""
         return await asyncio.create_task(self.execute(job, params, caller))
 
     async def execute(self, job, params, caller, phase="call", queue=None, due=None, prepared=None):
@@ -121,9 +126,21 @@ class JobManager:
 
     def start_loops(self):
         for j in self.jobs.values():
-            if j.config.enabled and hasattr(j, "supervise"):
-                j.next_run = None
-                j.loop = asyncio.create_task(j.supervise(), name=j.name, context=Context())
+            if j.config.enabled and hasattr(j, "supervise") and self.app.scope.allows(j.name):
+                self._start_loop(j)
+
+    def _start_loop(self, job):
+        job.next_run = job.schedule_error = None
+        job.completed = False
+        job.loop = asyncio.create_task(job.supervise(), name=job.name, context=Context())
+
+        def finished(task):
+            if not task.cancelled() and (error := task.exception()):
+                if task is job.loop:
+                    job.schedule_error = type(error).__name__
+                self.app.logger.error("scheduler job=%s error=%s", job.name, type(error).__name__)
+
+        job.loop.add_done_callback(finished, context=Context())
 
     async def close(self):
         tasks = {j.loop for j in self.jobs.values() if j.loop}
@@ -141,6 +158,10 @@ class JobManager:
         status = "active"
         if not j.config.enabled:
             status = "disabled"
+        elif j.schedule_error:
+            status = "failed"
+        elif j.completed:
+            status = "completed"
         elif self.app.schedules.blocked(j.name):
             status = "paused"
         elif hasattr(j, "supervise") and (not j.loop or j.loop.done()):
@@ -182,12 +203,13 @@ class JobManager:
             summary = self.summary(job)
             return dict(
                 summary,
-                steps=[s for s, _ in job.stages["call"]],
-                init_steps=[s for s, _ in job.stages["init"]],
-                cron_steps=[s for s, _ in job.stages["scheduled"]],
+                steps=[s["backend"] for s in job.config.steps],
+                init_steps=[s["backend"] for s in job.config.init_steps],
+                cron_steps=[s["backend"] for s in job.config.cron_steps],
                 schedule={
                     "state": summary["state"],
                     "cron": job.config.cron,
+                    "error": job.schedule_error,
                     "timezone": self.app.config.timezone,
                     "next_run_at": job.next_run and job.next_run.isoformat(),
                 },
@@ -212,21 +234,28 @@ class JobManager:
             return {"state": "cancelling", "execution_id": req.execution_id}
         if action == "restart" and job.config.backend == "background" and self.app.scheduler:
             key = caller.subject, req.request_key
+            if not self.app.scope.allows(name):
+                raise FlowError("forbidden")
             async with self.app.schedules.locks[name]:
+                if self._restarting.get(key, self.restarts.get(key, name)) != name:
+                    raise FlowError("request_conflict")
                 if key in self.restarts:
-                    if self.restarts[key] != name:
-                        raise FlowError("request_conflict")
                     return self.summary(job)
-                if job.loop and not job.loop.done():
-                    job.loop.cancel()
-                    done, _ = await asyncio.wait([job.loop], timeout=10)
-                    if not done:
-                        raise FlowError("stop_timeout")
-                job.loop = asyncio.create_task(job.supervise(), name=name, context=Context())
-                if len(self.restarts) >= 1024:
-                    self.restarts.pop(next(iter(self.restarts)))
-                self.restarts[key] = name
-                return self.summary(job)
+                # Reserve before waiting. Other jobs use different locks but share request keys.
+                self._restarting[key] = name
+                try:
+                    if job.loop and not job.loop.done():
+                        job.loop.cancel()
+                        done, _ = await asyncio.wait([job.loop], timeout=10)
+                        if not done:
+                            raise FlowError("stop_timeout")
+                    self._start_loop(job)
+                    if len(self.restarts) >= 1024:
+                        self.restarts.pop(next(iter(self.restarts)))
+                    self.restarts[key] = name
+                    return self.summary(job)
+                finally:
+                    del self._restarting[key]
         raise FlowError("unsupported_action")
 
 

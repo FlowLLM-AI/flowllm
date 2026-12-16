@@ -31,6 +31,7 @@ function inspect(path) {
     }
     if (node.tagName === 'nav') nav = attrs.class
     if (node.tagName === 'meta' && attrs.name === 'description') page.description = attrs.content
+    if (node.tagName === 'meta' && attrs.name === 'author') page.author = attrs.content
     if (node.tagName === 'meta' && attrs.name === 'keywords') page.keywords = attrs.content
     if (node.tagName === 'code' && attrs['data-language']) page.blocks.push(textContent(node))
     if (attrs.id) {
@@ -86,7 +87,13 @@ test('both homepages, READMEs and documentation indexes ship with working links 
 
 test('site keywords and the English tagline match the Python package', () => {
   const { project } = parseToml(readFileSync(new URL('../../pyproject.toml', import.meta.url), 'utf8'))
-  for (const page of pages.values()) assert.equal(page.keywords, project.keywords.join(', '), page.path)
+  assert.equal(project.authors.length, 1)
+  assert.equal(project.authors[0].name, 'FlowLLM AI Team')
+  assert.ok(!('email' in project.authors[0]))
+  for (const page of pages.values()) {
+    assert.equal(page.author, project.authors[0].name, page.path)
+    assert.equal(page.keywords, project.keywords.join(', '), page.path)
+  }
   assert.equal(pages.get('').description, project.description)
   for (const home of ['', 'zh/']) {
     assert.equal(pages.get(home).description, pages.get(home + 'readme/').description)

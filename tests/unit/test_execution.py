@@ -2,7 +2,7 @@ import asyncio
 
 import pytest
 from httpx import ASGITransport, AsyncClient
-from jsonschema import Draft202012Validator
+from jsonschema import validate
 
 from flowllm import Application, AppSpec, BaseStep, FlowError
 from flowllm.core import Caller
@@ -88,7 +88,7 @@ def test_action_schemas_accept_optional_null_fields():
         schema = model.schema()
         params = {"action": action, "name": None}
         model.validate(params)
-        Draft202012Validator(schema).validate(params)
+        validate(params, schema)
 
 
 async def test_unmanaged_app_filters_daemon_jobs_without_widening_allowlists():

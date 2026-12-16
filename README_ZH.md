@@ -63,6 +63,8 @@ flowdemo start job=greet name=Flow
 
 [FlowDemo](https://flowllm-ai.github.io/flowllm/zh/flowdemo/) 通过[应用配置](flowdemo/flowdemo/default.yaml)对外提供两个 Job。`languages` 查询支持的语言，`greet` 用指定语言问候用户。它们共用一个 [`Greeter` 组件](flowdemo/flowdemo/greetings.py)。
 
+<!-- example tool -->
+
 ```python
 class GreetStep(BaseStep):
     input_model = GreetRequest

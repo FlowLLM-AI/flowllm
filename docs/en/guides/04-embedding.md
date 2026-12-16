@@ -54,6 +54,8 @@ asyncio.run(main())
 
 Borrowed instances must already be running and match the type declared by the step. Nested calls inherit the original caller’s identity. The host’s `scope` can only narrow permissions. Keep `scheduler=False` for a single query. For periodic work, set `scheduler=True` on a designated instance to avoid duplicate runs across replicas.
 
+A restricted host must include each automatic job in `scope`. By default, setup checks all component dependencies. With `lazy_components=True` a job loads its dependencies on first use. With lazy loading, `manage_components` lists configured instances and starts only the selected component and its dependencies for `health` or `stats`. Pass the target name positionally to `call` or `stream` so that `job_name` stays available as input, as in `await app.call("lookup", job_name="report")`.
+
 ## Connect to a running application
 
 Start the service with `flowdemo start`.
@@ -75,6 +77,11 @@ async def main():
 asyncio.run(main())
 ```
 
-`HttpClient.call()` returns a `Response` for ordinary JSON calls. `MCPClient.call()` takes the tool name listed by the connection and returns structured content on success. Both clients read credentials from `FLOWLLM_TOKEN` by default. If you started FlowDemo for this example, stop it with `flowdemo daemon stop`.
+| Client | `list_actions()` | `call()` |
+| --- | --- | --- |
+| `HttpClient` | `list[dict]` with names, descriptions and parameters. A failed `help` raises `FlowError`. | Use the job name. Check `Response.success` and `metadata["error"]` for a job failure. |
+| `MCPClient` | `list[str]` with published tool names, including any prefix | Use the listed name. Returns structured content (`dict` or `None`). Tool errors raise exceptions. |
+
+Both clients read `FLOWLLM_TOKEN` by default. Connection failures raise exceptions. If you started FlowDemo for this example, stop it with `flowdemo daemon stop`.
 
 [Develop plugins](05-plugins.md) · [Application source](../../../flowllm/core/application.py) · [Documentation](../index.md)

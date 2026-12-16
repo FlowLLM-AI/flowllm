@@ -4,7 +4,7 @@ import logging
 import pytest
 from httpx import ASGITransport, AsyncClient
 
-from flowllm import Application, AppSpec, BaseComponent, BaseStep, Ref, Request
+from flowllm import Application, AppSpec, BaseComponent, BaseStep, FlowError, Ref, Request
 from flowllm.services import HttpService
 
 
@@ -97,6 +97,33 @@ async def test_failure_cycle_borrowed():
         async with Sample(borrowed={"node": {"root": node}}) as child:
             assert child.trace == ["+child"]
         assert node.is_started
+        await node.close()
+        with pytest.raises(FlowError, match=r"borrowed node\.root"):
+            await child.start()
+        assert not node.is_started
+
+
+async def test_lazy_startup_can_call_a_job_with_another_dependency(monkeypatch):
+    original = Node._start
+
+    async def start(node):
+        if node.name == "other":
+            response = await node.app.call("say")
+            assert response.answer == "child"
+        await asyncio.sleep(0)
+        await original(node)
+
+    monkeypatch.setattr(Node, "_start", start)
+    nodes = {
+        "other": {"backend": "node"},
+        "child": {"backend": "node", "parent": "root"},
+        "root": {"backend": "node"},
+    }
+    async with Sample(lazy_components=True, nodes=nodes) as app:
+        async with asyncio.timeout(2):
+            await asyncio.gather(app.graph.start(("node", "other")), app.graph.start(("node", "other")))
+        assert app.trace == ["+root", "+child", "+other"]
+    assert app.trace[-3:] == ["-other", "-child", "-root"]
 
 
 async def test_stream_backpressure_and_disconnect():
@@ -175,3 +202,27 @@ async def test_plugin_scope_and_no_replacements(monkeypatch):
     defaults["jobs"]["version"] = defaults["jobs"]["demo"]
     with pytest.raises(ValueError, match="duplicate job"):
         Application(plugins=["demo"])
+
+
+def test_plugin_discovery_is_lazy_and_scoped_to_one_plan(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+
+    from flowllm.plugin import manager
+
+    dist = SimpleNamespace(version="1", locate_file=tmp_path.joinpath)
+    plugins = {}
+    for name in ("alpha", "beta"):
+        (tmp_path / name).mkdir()
+        (tmp_path / name / "plugin.yaml").write_text("api_version: 1\n")
+        plugins[name] = SimpleNamespace(module=name, dist=dist)
+    discover = Mock(return_value=plugins)
+    monkeypatch.setattr(manager, "discover", discover)
+    Application()
+    discover.assert_not_called()
+    assert set(Application(plugins=list(plugins)).plugins.loaded) == set(plugins)
+    discover.assert_called_once_with()
+    (tmp_path / "alpha/plugin.yaml").write_text("api_version: 1\napi_version: 1\n")
+    with pytest.raises(FlowError, match="line 2"):
+        Application(plugins=["alpha"])
+    assert discover.call_count == 2

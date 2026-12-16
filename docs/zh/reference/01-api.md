@@ -58,6 +58,8 @@ curl --json '{"name":"Flow"}' http://127.0.0.1:8080/greet
 <details>
 <summary><code>greet</code> 的完整响应</summary>
 
+<!-- example response -->
+
 ```json
 {
   "success": true,
@@ -109,6 +111,8 @@ asyncio.run(main())
 工具名为 `service.mcp.prefix` 与原始 Job 名直接拼接。默认前缀为空。客户端额外添加别名时，以工具发现结果为准。工具调用失败时检查客户端异常或错误标记。
 
 ## Python SDK
+
+<!-- example sdk -->
 
 ```python
 import asyncio

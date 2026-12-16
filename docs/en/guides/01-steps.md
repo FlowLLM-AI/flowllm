@@ -57,7 +57,9 @@ jobs:
       - {backend: welcome, greeter: default}
 ```
 
-Run `flowdemo start job=welcome name=ada` and expect `Hello, Ada!`. If a single step already declares `input_model`, omit `parameters` on that job.
+Run `flowdemo start job=welcome name=ada` and expect `Hello, Ada!`. Each step gets its own copy of ordinary settings such as lists and dictionaries. Use `ctx.values` for intermediate results. Components injected through `Ref` stay shared.
+
+All steps in a call share one `ctx.request`. With YAML `parameters` it is a dictionary, so use `ctx.request["name"]`. If any step declares `input_model`, omit `parameters` and use attributes such as `ctx.request.name`. Other steps may omit the model or declare the same class. Conflicting declarations fail during setup.
 
 | Context field | Purpose |
 | --- | --- |

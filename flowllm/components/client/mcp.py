@@ -16,8 +16,8 @@ class MCPClient(BaseClient):
         if hasattr(self, "client"):
             await self.client.__aexit__(None, None, None)
 
-    async def call(self, job, **params):
+    async def call(self, job: str, **params) -> dict | None:
         return (await self.client.call_tool(job, params)).structured_content
 
-    async def list_actions(self):
+    async def list_actions(self) -> list[str]:
         return [t.name for t in await self.client.list_tools()]

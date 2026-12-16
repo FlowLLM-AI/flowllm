@@ -25,6 +25,8 @@ flowllm daemon status
 | Task stays queued | The `tasks` field in `manage_service action=status` | Check running counts, capacity, and task progress |
 | New command missing from the skill | Application, version, configuration, and `$cli_` references in the template | Rerun `build skill` for the correct application |
 
+A ready worker can still have a failed schedule. Check `manage_jobs action=get name=JOB` for `schedule.error`. Worker logs keep their severity. Plain output defaults to `INFO`. A log page with `truncated=true` omits older data or part of a long line.
+
 ## Trace a call
 
 | Identifier | Use it to |

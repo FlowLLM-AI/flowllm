@@ -90,6 +90,40 @@ class SubmitCounter(BaseStep):
 
 Only instances connected to a daemon provide this component. When a step submits work, the framework adds the task ID to the calling job’s `metadata.task_ids` for tracing.
 
+The [sample app](../../../tests/integration/sample_app.py) registers this step with `registry.register("step", "submit_counter", SubmitCounter)`. Stop the service from section 1 first. Save this configuration as `counter.yaml` at the repository root.
+
+```yaml
+jobs:
+  submit_counter:
+    enable_serve: true
+    requires_auth: true
+    steps: [{backend: submit_counter, daemon_client: default}]
+  manage_task:
+    enable_serve: true
+```
+
+In terminal A, generate the skill before starting the service. The `submit_counter` entry in `skills/sample/SKILL.md` flags the managed service requirement.
+
+```sh
+PYTHONPATH=tests/integration python -c 'from sample_app import Sample
+from flowllm import run_cli
+run_cli(Sample)' build skill config=counter.yaml
+PYTHONPATH=tests/integration python -c 'from sample_app import Sample
+from flowllm import run_cli
+run_cli(Sample)' start config=counter.yaml
+```
+
+Use the same `FLOWLLM_TOKEN` in terminal B. Once the service is ready, submit the work and query its status.
+
+```sh
+REQUEST_KEY="count-$(python -c 'import uuid; print(uuid.uuid4().hex)')"
+TASK_ID=$(flowllm submit_counter request_key="$REQUEST_KEY" \
+  | python -c 'import json, sys; print(json.load(sys.stdin)["answer"]["task_id"])')
+flowllm manage_task action=get task_id="$TASK_ID"
+```
+
+For tasks requiring confirmation, set `reconcile = True` on the task class. After the task reaches a terminal state, persist the business outcome first. Then have the responsible step call `await self.daemon_client.acknowledge(task_id, caller=ctx.caller)`. Non-admin callers can acknowledge only their own tasks. This releases cleanup protection. Unacknowledged records are retained.
+
 ## 4. Handle duplicate requests and interruptions
 
 ![A task moves from queued to starting and running. It can succeed, fail, or be cancelled. Stopping a queued task skips execution. Retrying an eligible failure creates a new task ID.](../../figure/task-lifecycle.svg)

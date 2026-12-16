@@ -101,6 +101,7 @@ testpaths = ["tests"]
 data_file = ".pytest_cache/.coverage"
 source = ["flowllm"]
 patch = ["subprocess"]
+sigterm = true
 
 [tool.coverage.report]
 fail_under = 70

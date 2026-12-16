@@ -6,11 +6,15 @@
 
 在 Linux 或 macOS 上用 Python 3.11 及以上版本运行。
 
+<!-- example setup -->
+
 ```sh
 git clone https://github.com/FlowLLM-AI/flowllm.git &&
 cd flowllm &&
 pip install -e . -e ./flowdemo
 ```
+
+<!-- example run -->
 
 ```sh
 flowdemo start job=greet name=Flow

@@ -69,17 +69,14 @@ class Supervisor:
                 raise FlowError("stale_worker")
             self.store.pause(msg["name"], msg["paused"])
             return True
-        if op == "ack":
-            self.store.tasks.acknowledge(msg["task_id"])
-            return True
         caller = Caller(**msg["caller"])
+        if op == "ack":
+            self.store.tasks.acknowledge(msg["task_id"], None if caller.rules is None else caller.subject)
+            return True
         if op == "submit":
             return self.tasks.submit(caller, msg["name"], msg["args"], msg["request_key"], msg["origin"])
         if op == "task":
-            req = ManageTaskRequest.validate(msg["request"])
-            if not caller.allows("manage_task", req.action):
-                raise FlowError("forbidden")
-            return self.tasks.manage(req, caller)
+            return self.tasks.manage(ManageTaskRequest.validate(msg["request"]), caller)
         if op == "service" and caller.rules is None and caller.protocol == "http":
             req = ManageServiceRequest.validate(msg["request"])
             result = self.service.manage(req, caller)

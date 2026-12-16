@@ -8,11 +8,15 @@
 
 ## 生成中文版
 
+<!-- example build -->
+
 ```sh
 flowdemo build skill language=zh
 ```
 
 `skills/flowdemo/SKILL.md` 节选
+
+<!-- example excerpt -->
 
 ```markdown
 ### `flowdemo greet name=Flow`
@@ -59,6 +63,8 @@ skill:
 ```
 
 FlowLLM 只校验示例参数，不执行对应 Job。生成器选取第一个已开放 MCP 的示例，给出等价的 JSON 参数。省略示例参数时，指南仍会列出命令和参数表。
+
+本地 `build skill` 从 Job 定义生成说明，无需启动业务组件。已发布的业务 Step 依赖 `daemon_client` 时，指南会标明需要受管服务。参见[先生成指南再启动服务的例子](../guides/03-tasks.md)。
 
 要补充业务说明，可在[应用配置](../reference/02-configuration.md)中设置 `skill.description` 或 `skill.templates`。引言中的 `$cli_greet` 会展开为 `flowdemo greet name=Flow`。引言引用了不可用的命令时，生成器会跳过整段引言。应用还可以通过 `AppSpec.skill_locales` 按需加载翻译文件。
 

@@ -23,12 +23,14 @@ def test_task_catalog_uses_the_frozen_application_registry():
     assert app.tasks is catalog
 
 
-def test_default_yaml_exposes_all_application_settings():
+def test_runtime_preset_only_overrides_builtin_jobs():
     defaults = resource(DEFAULT)
-    jobs = defaults.pop("jobs")
-    assert defaults == ApplicationConfig().model_dump(exclude={"jobs"})
-    for job in jobs.values():
-        assert {"backend", "enabled", "enable_serve", "requires_auth", "cancellable"} <= job.keys()
+    assert set(defaults) == {"jobs"}
+    for job in defaults["jobs"].values():
+        assert set(job) == {"description", "steps", "enable_serve"}
+    assert Application().config.model_dump(exclude={"jobs"}) == ApplicationConfig().model_dump(
+        exclude={"jobs"}
+    )
 
 
 def test_framework_presets_can_be_enabled_and_overridden(monkeypatch):

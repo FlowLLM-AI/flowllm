@@ -1,12 +1,13 @@
 from importlib.metadata import version
 
-import yaml
 from packaging.requirements import Requirement
+
+from ..config import read_config
 
 
 def manifest(entry):
     path = entry.module.replace(".", "/") + "/plugin.yaml"
-    config = yaml.safe_load(entry.dist.locate_file(path).read_text())
+    config = read_config(entry.dist.locate_file(path))
     if config.get("api_version") != 1:
         raise ValueError("plugin requires api_version=1")
     for dep in config.get("requires", []):

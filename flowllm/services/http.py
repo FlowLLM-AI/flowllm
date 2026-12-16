@@ -97,7 +97,7 @@ class HttpService:
                 wid = request.headers["if-match"].strip('"')
                 if params.setdefault("expected_worker_id", wid) != wid:
                     raise FlowError("stale_worker")
-            result = await self.app.job_manager.call(job_name, params, caller)
+            result = await self.app.job_manager.call_visible(job, params, caller)
             if restart and result.success:
                 status = 202
                 if result.answer.get("state") == "reserved":

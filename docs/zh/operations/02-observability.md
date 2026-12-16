@@ -25,6 +25,8 @@ flowllm daemon status
 | 任务一直排队 | `manage_service action=status` 的 `tasks` | 检查运行数量、容量和任务进度 |
 | Skill 中没有新命令 | 应用、版本、配置和模板中的 `$cli_` 引用 | 用对应应用重新执行 `build skill` |
 
+Worker 就绪时，某个定时任务仍可能已停止。用 `manage_jobs action=get name=JOB` 查看 `schedule.error`。Worker 日志保留原级别，普通输出按 `INFO` 处理。日志页出现 `truncated=true` 表示部分旧内容或过长的行已被截断。
+
 ## 追踪一次调用
 
 | 线索 | 何时使用 |
