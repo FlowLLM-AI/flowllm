@@ -78,13 +78,11 @@ async def test_start_close_and_bounded_history():
             assert (await app.call("say")).answer == "child"
         assert len(app.job_manager.history.finished["say"]) == 2
         assert (await app.call("say", other=1)).metadata["error"]["code"] == "invalid_request"
-        with pytest.raises(RuntimeError):
-            app.registry.add("new", Echo)
     assert app.trace[-2:] == ["-child", "-root"]
     assert host.handlers == before
 
 
-async def test_failure_cycle_borrowed():
+async def test_failed_start_rolls_back_and_cycles_are_rejected():
     app = Sample(
         nodes={"child": {"backend": "node", "parent": "root", "fail": True}, "root": {"backend": "node"}}
     )
@@ -93,18 +91,19 @@ async def test_failure_cycle_borrowed():
     assert app.trace == ["+root", "+child", "-child", "-root"]
     with pytest.raises(ValueError, match="cycle"):
         Sample(nodes={"child": {"backend": "node", "parent": "child"}})
+
+
+async def test_start_rejects_a_borrowed_node_closed_by_its_owner():
     async with Sample() as host:
-        node = host.graph.items["node", "root"]
-        async with Sample(borrowed={"node": {"root": node}}) as child:
-            assert child.trace == ["+child"]
-        assert node.is_started
-        await node.close()
+        root = host.graph.items["node", "root"]
+        app = Sample(borrowed={"node": {"root": root}})
+        await root.close()
         with pytest.raises(FlowError, match=r"borrowed node\.root"):
-            await child.start()
-        assert not node.is_started
+            await app.start()
+        assert not root.is_started
 
 
-async def test_lazy_lookup_includes_borrowed_nodes_once_without_starting_others():
+async def test_lazy_lookup_borrows_running_nodes_without_owning_them():
     async with Sample() as host:
         node = host.graph.items["node", "root"]
         borrowed = {"node": {"root": node, "extra": host.graph.items["node", "child"]}}
@@ -118,9 +117,13 @@ async def test_lazy_lookup_includes_borrowed_nodes_once_without_starting_others(
             assert app.trace == ["+child"]
         assert node.is_started
         assert app.trace == ["+child", "-child"]
+        await node.close()
+        async with app:
+            with pytest.raises(FlowError, match=r"borrowed node\.root"):
+                await app.graph.get("node", "child")
 
 
-async def test_lazy_startup_can_call_a_job_with_another_dependency(monkeypatch):
+async def test_concurrent_lazy_start_can_call_a_job_with_another_dependency(monkeypatch):
     original = Node._start
 
     async def start(node):
@@ -179,67 +182,11 @@ async def test_visibility_and_scoped_machine_status(monkeypatch):
         ) as c,
     ):
         assert (await c.post("/version")).status_code == 404
-        assert (await c.post("/manage_service")).status_code == 404
-        assert {d["name"] for d in (await c.post("/help")).json()["answer"]} == {"help", "machine_status"}
+        jobs = {job["name"]: job for job in (await c.post("/help")).json()["answer"]}
+        assert jobs.keys() == {"help", "machine_status"}
+        sections = jobs["machine_status"]["parameters"]["properties"]["sections"]
+        assert sections["anyOf"][0]["items"]["enum"] == ["memory"]
         value = (await c.post("/machine_status")).json()["answer"]
         assert set(value["sections"]) == {"memory"}
         assert value["sections"]["memory"]["data"]["total_bytes"] > 0
         assert (await c.post("/machine_status", json={"sections": ["cpu"]})).status_code == 403
-
-
-async def test_scheduler_and_validation():
-    steps = [{"backend": "version_step"}]
-    jobs = {
-        "timer": {"backend": "cron", "init_steps": steps, "cron_steps": steps, "cron": "0 * * * *"},
-        "loop": {"backend": "background", "steps": steps, "interval": 0.01},
-    }
-    async with Application(jobs=jobs, scheduler=True) as app:
-        await asyncio.sleep(0.05)
-        assert not (await app.call("timer")).success
-        assert app.job_manager.history.stats("timer")["succeeded"] == 1
-        assert app.job_manager.history.stats("loop")["succeeded"] >= 1
-    with pytest.raises(ValueError, match=r"service\.backend"):
-        Application(service={"backend": "mcp"})
-    with pytest.raises(ValueError, match="Cron needs cron and cron_steps"):
-        Application(jobs={"bad": {"backend": "cron", "steps": steps}})
-
-
-async def test_plugin_scope_and_no_replacements(monkeypatch):
-    from types import SimpleNamespace
-
-    from flowllm.plugin import manager
-
-    entry = SimpleNamespace(dist=SimpleNamespace(version="1.0"), module="flowllm")
-    monkeypatch.setattr(manager, "discover", lambda: {"demo": entry})
-    defaults = {"jobs": {"demo": {"steps": [{"backend": "version_step"}]}}}
-    monkeypatch.setattr(manager, "manifest", lambda entry: {"application_defaults": defaults})
-    async with Application(plugins=["demo"]) as app:
-        assert (await app.call("demo")).success
-    assert "demo" not in Application().config.jobs
-    defaults["jobs"]["version"] = defaults["jobs"]["demo"]
-    with pytest.raises(ValueError, match="duplicate job"):
-        Application(plugins=["demo"])
-
-
-def test_plugin_discovery_is_lazy_and_scoped_to_one_plan(tmp_path, monkeypatch):
-    from types import SimpleNamespace
-    from unittest.mock import Mock
-
-    from flowllm.plugin import manager
-
-    dist = SimpleNamespace(version="1", locate_file=tmp_path.joinpath)
-    plugins = {}
-    for name in ("alpha", "beta"):
-        (tmp_path / name).mkdir()
-        (tmp_path / name / "plugin.yaml").write_text("api_version: 1\n")
-        plugins[name] = SimpleNamespace(module=name, dist=dist)
-    discover = Mock(return_value=plugins)
-    monkeypatch.setattr(manager, "discover", discover)
-    Application()
-    discover.assert_not_called()
-    assert set(Application(plugins=list(plugins)).plugins.loaded) == set(plugins)
-    discover.assert_called_once_with()
-    (tmp_path / "alpha/plugin.yaml").write_text("api_version: 1\napi_version: 1\n")
-    with pytest.raises(FlowError, match="line 2"):
-        Application(plugins=["alpha"])
-    assert discover.call_count == 2

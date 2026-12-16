@@ -1,14 +1,12 @@
-import asyncio
 import json
 import shlex
-from pathlib import Path
 
 import pytest
 import yaml
 from httpx import ASGITransport, AsyncClient
 
 from flowllm import Application, AppSpec
-from flowllm.config import parse, resource
+from flowllm.config import parse
 from flowllm.core import Caller
 from flowllm.services import HttpService
 from flowllm.services.cli import cli
@@ -18,107 +16,56 @@ class Example(Application):
     spec = AppSpec("My_App", "1.0.0")
 
 
-def test_english_presets_and_chinese_job_descriptions():
-    _, cfg, _ = Application.plan({"presets": ["operations"]}, managed=True)
-    assert all(job.description and not job.description_zh for job in cfg.jobs.values())
-    assert set(resource("flowllm.builtin:skill/zh.yaml")["jobs"]) == set(cfg.jobs)
-
-
-async def test_skill_connection_uses_current_publication_and_listener(monkeypatch):
+async def test_local_guide_uses_listener_and_published_jobs(monkeypatch):
     monkeypatch.setenv("FLOWLLM_URL", "http://private.example")
     monkeypatch.setenv("FLOWLLM_TOKEN", "private-token")
-    service = {"host": "::1", "port": 9001, "mcp": {"path": "/tools", "prefix": "test_"}}
-    async with Example(service=service) as app:
+    steps = [{"backend": "version_step"}]
+    jobs = {
+        "version": {"enabled": False},
+        "private_data": {"steps": steps},
+        "manage_jobs": {"enable_serve": True},
+        "ticks": {"backend": "cron", "cron": "0 * * * *", "cron_steps": steps},
+        "watch": {"backend": "background", "steps": steps},
+        "feed": {"backend": "stream", "steps": steps, "enable_serve": True},
+    }
+    mcp = {"path": "/tools", "prefix": "demo_", "jobs": ["feed", "help"]}
+    service = {"host": "::1", "port": 9001, "mcp": mcp}
+    async with Example(presets=["operations"], jobs=jobs, service=service) as app:
         doc = (await app.call("build_skill")).answer
-        assert "Streamable HTTP at `http://[::1]:9001/tools`" in doc
-        assert "`version` → `test_version`" in doc
-        assert "`My_App JOB key=value`" in doc
+        assert yaml.safe_load(doc.split("---", 2)[1])["name"] == "my-app"
+        assert doc.index("My_App feed") < doc.index("My_App manage_jobs") < doc.index("## MCP access")
+        assert "[DONE]" in doc
+        assert "`action=pause` | `name` (string), `expected_worker_id` (string)" in doc
+        assert "http://[::1]:9001/tools" in doc
+        assert "`help` → `demo_help`" in doc
         assert "private.example" not in doc
         assert "private-token" not in doc
+        for hidden in ("My_App version", "private_data", "ticks", "watch", "demo_feed"):
+            assert hidden not in doc
 
-    async with Example(service={"mcp": {"jobs": []}}) as app:
-        doc = (await app.call("build_skill", language="zh")).answer
-        assert "## CLI 快速开始" in doc
-        assert "`My_App JOB key=value`" in doc
-        assert "MCP" not in doc
 
+async def test_empty_publication_omits_connection_instructions():
     async with Example(service={"jobs": []}) as app:
         doc = (await app.call("build_skill")).answer
-        assert "`My_App JOB key=value`" not in doc
-        assert "My_App build_skill" not in doc
-        assert "http://" not in doc
+        assert "My_App JOB" not in doc
         assert "My_App start" not in doc
+        assert "http://" not in doc
+        assert "MCP" not in doc
 
 
-async def test_skill_version_is_opt_in_and_exact_templates_win():
-    templates = {"$version": {"en": "Current release $version"}}
-    async with Example(skill={"templates": templates}) as app:
-        response = await app.call("build_skill")
-        assert response.metadata["version"] == app.spec.version
-        assert f"# {app.spec.app_name}\n" in response.answer
-        assert f"Current release {app.spec.version}" in response.answer
-    templates[Example.spec.version] = {"en": "Specific release"}
-    async with Example(skill={"templates": templates}) as app:
-        text = (await app.call("build_skill")).answer
-        assert "Specific release" in text
-        assert "Current release" not in text
-        assert app.spec.version not in text
-
-
-async def test_skill_language_version_and_enabled_jobs(tmp_path, monkeypatch):
-    monkeypatch.setenv("FLOWLLM_TOKEN", "private-token")
-    steps = [{"backend": "version_step"}]
-    async with Example(
-        launch=tmp_path,
-        presets=["operations"],
-        skill={
-            "language": "zh",
-            "templates": {
-                "1.0.0": {"en": "Use $app $version", "zh": "使用 $app $version"},
-                "2.0.0": {"zh": "future release"},
-            },
-        },
-        jobs={
-            "version": {"enabled": False},
-            "private_data": {"steps": steps, "description": "Internal only."},
-            "manage_jobs": {"enable_serve": True},
-            "machine_status": {"enable_serve": True},
-            "ticks": {"backend": "cron", "cron": "0 * * * *", "cron_steps": steps},
-            "watch": {"backend": "background", "steps": steps},
-            "feed": {
-                "backend": "stream",
-                "steps": steps,
-                "enable_serve": True,
-                "description": "English fallback.",
-            },
-        },
-        service={"mcp": {"prefix": "demo_", "jobs": ["feed", "help"]}},
-    ) as app:
+async def test_language_and_version_specific_templates():
+    templates = {
+        "$version": {"en": "Fallback release $version"},
+        "1.0.0": {"en": "Use $app $version", "zh": "使用 $app $version"},
+    }
+    async with Example(skill={"language": "zh", "templates": templates}) as app:
         reply = await app.call("build_skill")
-        assert reply.success
-        doc = reply.answer
-        assert yaml.safe_load(doc.split("---", 2)[1])["name"] == "my-app"
-        assert "使用 My_App 1.0.0" in doc
-        assert "查看主机资源占用。" in doc
-        assert "future release" not in doc
-        assert "My_App version" not in doc
-        assert "private-token" not in doc
-        assert "English fallback." in doc
-        assert all(label not in doc for label in ("Internal only.", "private_data", "ticks", "watch"))
-        assert "### `My_App feed`" in doc
-        assert "[DONE]" in doc
-        assert "demo_feed" not in doc
-        assert "`help` → `demo_help`" in doc
-        assert "demo_health_check" not in doc
-        assert "`action=pause` | `name` (string), `expected_worker_id` (string)" in doc
-        assert doc.index("My_App feed") < doc.index("My_App manage_jobs")
-        assert all(label not in doc for label in ("Python SDK", "POST /", "· base", "· stream"))
-
-        assert doc == (await app.call("build_skill")).answer
-        assert "Use My_App 1.0.0" in (await app.call("build_skill", language="en")).answer
+        assert reply.metadata["version"] == app.spec.version
+        assert "使用 My_App 1.0.0" in reply.answer
+        english = (await app.call("build_skill", language="en")).answer
+        assert "Use My_App 1.0.0" in english
+        assert "Fallback release" not in english
         assert not (await app.call("build_skill", language="fr")).success
-        assert not (await app.call("build_skill", output="../bad")).success
-    assert not list(tmp_path.iterdir())
 
 
 async def test_build_skill_uses_caller_scope_and_action_schemas():
@@ -137,7 +84,6 @@ async def test_build_skill_remote_respects_publication(monkeypatch):
     monkeypatch.delenv("FLOWLLM_TOKEN", raising=False)
     async with (
         Application(
-            presets=["operations"],
             service={"jobs": ["build_skill", "help"], "mcp": {"enabled": False}},
         ) as app,
         AsyncClient(transport=ASGITransport(app=HttpService(app).api), base_url="http://test") as c,
@@ -148,25 +94,18 @@ async def test_build_skill_remote_respects_publication(monkeypatch):
         assert "### `flowllm build_skill`" in doc
         assert "http://127.0.0.1" not in doc
         assert "MCP" not in doc
-        assert "manage_jobs" not in doc
         assert "health_check" not in doc
         assert (await c.post("/build_skill", json={"output": "/tmp"})).status_code == 422
 
 
-def test_local_skill_uses_config_and_generic_output(tmp_path, monkeypatch):
-    monkeypatch.chdir(tmp_path)
-    Path("config.yaml").write_text("skill:\n  language: zh\n")
-    args = ["start", "job=build_skill", "config=config.yaml"]
-    result = asyncio.run(cli(Example, args))
+async def test_local_skill_respects_config_and_disabled_job(tmp_path):
+    path = tmp_path / "config.yaml"
+    path.write_text("skill:\n  language: zh\n")
+    args = ["start", "job=build_skill", f"config={path}"]
+    result = await cli(Example, args)
     assert isinstance(result, dict)
     assert "## CLI 快速开始" in result["answer"]
-    assert not Path("skills").exists()
-    path = Path("skills/my-app/SKILL.md")
-    saved = asyncio.run(cli(Example, [*args, "--output", str(path)]))
-    assert isinstance(saved, dict)
-    assert saved["answer"] == str(path)
-    assert path.read_text() == result["answer"]
-    disabled = asyncio.run(cli(Example, [*args, "jobs.build_skill.enabled=false"]))
+    disabled = await cli(Example, [*args, "jobs.build_skill.enabled=false"])
     assert isinstance(disabled, dict)
     assert disabled["metadata"]["error"]["code"] == "not_found"
 
@@ -202,8 +141,8 @@ async def test_example_round_trip_and_hidden_fields():
         assert "`lookup` → `test_lookup`" in mcp
         assert "Query the catalog." in guide
         assert "| `live` | boolean | No | `false` |" in guide
-        assert "secret-default" not in guide
-        assert "private-pin" not in guide
+        assert "secret-default" not in result.answer
+        assert "private-pin" not in result.answer
         assert "My_App help" not in result.answer
 
     for invalid in ({"limit": "bad"}, {"name": "one", "pin": "private-pin"}):

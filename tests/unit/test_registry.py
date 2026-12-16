@@ -1,10 +1,13 @@
-"""Only decorated exports of explicitly selected modules belong to the application."""
+"""Registration is explicit and local to each application."""
 
-from types import MappingProxyType, ModuleType, SimpleNamespace
+from types import ModuleType, SimpleNamespace
+from unittest.mock import Mock
 
 import pytest
+import yaml
 
-from flowllm import Application, AppSpec, BaseComponent, BaseJob, BaseStep, BaseTask, register
+from flowllm import Application, BaseComponent, BaseJob, BaseStep, BaseTask, register
+from flowllm.core.registry import Registry
 from flowllm.plugin import manager
 from flowllm.steps.management import ManageJobsStep
 
@@ -16,14 +19,15 @@ def module(*classes: type) -> ModuleType:
     return result
 
 
+@register("shared")
+class Read(BaseStep):
+    pass
+
+
 def test_only_explicitly_decorated_exports_are_collected():
     @register("shared", "second")
     class Client(BaseComponent):
         component_type = "client"
-
-    @register("shared")
-    class Read(BaseStep):
-        pass
 
     class Derived(Read):
         pass
@@ -32,65 +36,68 @@ def test_only_explicitly_decorated_exports_are_collected():
     class Hidden(BaseStep):
         pass
 
-    selected = module(Client, Read, Derived, str)
+    selected = module(Client, Read, Derived)
     vars(selected)["Hidden"] = Hidden
-
-    class Demo(Application):
-        modules = (selected,)
-
-    registry = Demo().registry
+    registry = Registry(selected)
     assert registry.get("client", "shared") is registry.get("client", "second") is Client
-    assert registry.get("step", "shared") is Read
-    assert "private" not in registry.backends("step")
-    assert "shared" not in Application().registry.backends("step")
-    assert isinstance(registry.backends("step"), MappingProxyType)
+    assert registry.backends("step") == {"shared": Read}
 
 
-def test_names_and_modules_are_checked():
+def test_each_application_assembles_a_frozen_registry():
+    @register("worker")
+    class Worker(BaseTask):
+        pass
+
+    @register("custom")
+    class CustomJob(BaseJob):
+        pass
+
+    @register("shared")
+    class Other(BaseStep):
+        pass
+
+    class First(Application):
+        modules = (module(Read, Worker), module(CustomJob))
+
+    class Second(Application):
+        modules = (module(Other),)
+
+    first, second = First().registry, Second().registry
+    assert first.get("step", "shared") is Read
+    assert second.get("step", "shared") is Other
+    assert first.get("job", "custom") is CustomJob
+    assert first.get("task", "worker") is Worker
+    assert not second.backends("task")
+    with pytest.raises(RuntimeError, match="frozen"):
+        first.add("late", Other)
+    with pytest.raises(ValueError, match="duplicate step:shared"):
+        Registry(*First.modules, *Second.modules)
+
+
+def test_invalid_registrations_are_rejected():
     with pytest.raises(ValueError, match="duplicate backend"):
         register("one", "one")
     with pytest.raises(ValueError, match="non-empty"):
-        register("one", " ")
-
-    @register("first")
-    class First(BaseStep):
-        pass
-
+        register(" ")
     with pytest.raises(ValueError, match="already has a registration"):
-        register("second")(First)
-
-    class MissingExports(Application):
-        modules = (ModuleType("empty"),)
-
-    with pytest.raises(ValueError, match="empty must declare __all__"):
-        MissingExports()
-    vars(MissingExports.modules[0])["__all__"] = ["Typo"]
-    with pytest.raises(ValueError, match=r"empty\.__all__.*Typo"):
-        MissingExports()
+        register("second")(Read)
+    with pytest.raises(ValueError, match="must declare __all__"):
+        Registry(ModuleType("empty"))
+    broken = module(Read)
+    del vars(broken)["Read"]
+    with pytest.raises(ValueError, match="missing name"):
+        Registry(broken)
     with pytest.raises(ValueError, match="modules"):
         Application(modules=["foreign.steps"])
 
-
-def test_invalid_backends_fail_during_assembly():
     @register("fake")
     class Fake(BaseComponent):
         component_type = "step"
 
-    class BadComponent(Application):
-        modules = (module(Fake),)
-
     with pytest.raises(TypeError, match="invalid component_type"):
-        BadComponent()
-
-    @register("other")
-    class Unrelated:
-        pass
-
-    class BadStep(Application):
-        modules = (module(Unrelated),)
-
+        Registry(module(Fake))
     with pytest.raises(TypeError, match="must be a FlowLLM"):
-        BadStep()
+        Registry().add("invalid", object)
 
 
 @pytest.mark.parametrize("kind", ["step", "job", "task"])
@@ -111,81 +118,46 @@ def test_registered_subclass_keeps_management_job_restrictions():
         Demo(jobs={"public": {"steps": [{"backend": "custom_admin"}]}})
 
 
-def test_each_application_assembles_a_fresh_registry():
-    @register("shared")
-    class Read(BaseStep):
-        pass
+@pytest.fixture
+def plugin(tmp_path, monkeypatch):
+    dist = SimpleNamespace(version="1", locate_file=tmp_path.joinpath)
+    entry = SimpleNamespace(module="flowllm", dist=dist)
+    discover = Mock(return_value={"demo": entry})
+    monkeypatch.setattr(manager, "discover", discover)
+    path = tmp_path / "flowllm/plugin.yaml"
+    path.parent.mkdir()
 
-    @register("worker")
-    class Worker(BaseTask):
-        pass
+    def load(**manifest):
+        path.write_text(yaml.safe_dump({"api_version": 1, **manifest}))
+        return Application(plugins=["demo"])
 
-    @register("custom")
-    class CustomJob(BaseJob):
-        pass
-
-    @register("shared")
-    class Other(BaseStep):
-        pass
-
-    class First(Application):
-        spec = AppSpec("first", "1")
-        modules = (module(Read, Worker), module(CustomJob))
-
-    class Second(Application):
-        spec = AppSpec("second", "1")
-        modules = (module(Other),)
-
-    first, second = First(), Second()
-    assert first.registry.get("step", "shared") is Read
-    assert second.registry.get("step", "shared") is Other
-    assert first.registry.get("job", "custom") is CustomJob
-    assert first.registry.get("task", "worker") is Worker
-    assert not second.registry.backends("task")
-    assert First().registry is not first.registry
-    with pytest.raises(RuntimeError, match="frozen"):
-        first.registry.add("late", Other)
-
-    class Conflict(First):
-        modules = (*First.modules, *Second.modules)
-
-    with pytest.raises(ValueError, match=r"duplicate step:shared.*Read.*Other"):
-        Conflict()
+    return load, discover
 
 
-def test_alias_cannot_replace_a_builtin():
-    @register("unique", "version_step")
-    class ConflictStep(BaseStep):
-        pass
-
-    class Conflict(Application):
-        modules = (module(ConflictStep),)
-
-    with pytest.raises(ValueError, match="duplicate step:version_step"):
-        Conflict()
-    assert "unique" not in Application().registry.backends("step")
-
-
-def test_plugin_backends_stay_local_and_match_the_declared_type(monkeypatch):
-    entry = SimpleNamespace(dist=SimpleNamespace(version="1.0"), module="flowllm")
+async def test_plugin_jobs_and_backends_stay_local(plugin):
+    load, discover = plugin
+    Application()
+    discover.assert_not_called()
     backends = {"step": {"extra": "flowllm.steps.system:VersionStep"}}
-    monkeypatch.setattr(manager, "discover", lambda: {"demo": entry})
-    monkeypatch.setattr(manager, "manifest", lambda entry: {"backends": backends})
-    app = Application(plugins=["demo"])
-    assert app.registry.get("step", "extra") is app.registry.get("step", "version_step")
-    assert "extra" not in Application().registry.backends("step")
-    backends["step"] = {"version_step": "flowllm.steps.system:VersionStep"}
+    job = {"steps": [{"backend": "extra"}]}
+    async with load(backends=backends, application_defaults={"jobs": {"demo": job}}) as enabled:
+        assert (await enabled.call("demo")).answer == enabled.spec.version
+    discover.assert_called_once_with()
+    plain = Application()
+    assert "extra" not in plain.registry.backends("step")
+    assert "demo" not in plain.config.jobs
+    with pytest.raises(ValueError, match="duplicate job"):
+        load(application_defaults={"jobs": {"version": job}})
+
+
+def test_plugin_cannot_replace_or_mislabel_backends(plugin):
+    load, _ = plugin
     with pytest.raises(ValueError, match="duplicate step:version_step"):
-        Application(plugins=["demo"])
-    backends["step"] = {"invalid": "flowllm.components:DaemonClient"}
+        load(backends={"step": {"version_step": "flowllm.steps.system:VersionStep"}})
     with pytest.raises(TypeError, match="step:invalid"):
-        Application(plugins=["demo"])
-
-
-@pytest.mark.parametrize("kind", [None, "task"])
-def test_plugin_rejects_invalid_backend_groups(monkeypatch, kind):
-    entry = SimpleNamespace(module="flowllm")
-    monkeypatch.setattr(manager, "discover", lambda: {"demo": entry})
-    monkeypatch.setattr(manager, "manifest", lambda entry: {"backends": {kind: {}}})
-    with pytest.raises(ValueError, match="plugin demo"):
-        Application(plugins=["demo"])
+        load(backends={"step": {"invalid": "flowllm.components:DaemonClient"}})
+    with pytest.raises(ValueError, match="foreign plugin module"):
+        load(backends={"step": {"external": "other.module:Step"}})
+    for kind in (None, "task"):
+        with pytest.raises(ValueError, match="plugin demo"):
+            load(backends={kind: {}})

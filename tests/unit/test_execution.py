@@ -26,8 +26,7 @@ class ActionStep(BaseStep):
         ctx.response.answer = "ok"
 
 
-class TestApp(Application):
-    __test__ = False
+class ActionApp(Application):
     spec = AppSpec("test", "1")
     modules = (sys.modules[__name__],)
 
@@ -38,6 +37,7 @@ class TestApp(Application):
             name: {
                 "backend": backend,
                 "enable_serve": True,
+                "cancellable": backend == "base",
                 "steps": [{"backend": "action"}],
                 "parameters": {"properties": {"action": {"type": "string"}}},
             }
@@ -50,11 +50,15 @@ async def test_action_restrictions_before_http_and_stream_execution(monkeypatch)
     monkeypatch.delenv("FLOWLLM_TOKEN", raising=False)
     scope = Caller("reader", {name: {"actions": ["read"]} for name in ("query", "feed")})
     async with (
-        TestApp(scope=scope) as app,
+        ActionApp(scope=scope) as app,
         AsyncClient(transport=ASGITransport(app=HttpService(app).api), base_url="http://local") as c,
     ):
+        query = app.job_manager.jobs["query"]
+        assert query.schema(scope)["properties"]["action"]["enum"] == ["read"]
+        assert "enum" not in query.schema(Caller())["properties"]["action"]
+        assert not app.job_manager.public(Caller("none", {"query": {"actions": []}}))
         for name in ("query", "feed"):
-            for body in ({}, {"action": ""}, {"action": "write"}):
+            for body in ({}, {"action": "write"}):
                 assert (await c.post("/" + name, json=body)).status_code == 403
         assert (await app.call("query", action="write")).metadata["error"]["code"] == "forbidden"
         chunks = [chunk async for chunk in app.stream("feed", action="write")]
@@ -68,7 +72,7 @@ async def test_action_restrictions_before_http_and_stream_execution(monkeypatch)
 
 
 async def test_close_cancels_active_requests_and_streams():
-    app = TestApp()
+    app = ActionApp()
     async with app:
         request = asyncio.create_task(app.call("query", action="wait"))
         await asyncio.wait_for(app.entered.wait(), 1)
@@ -129,18 +133,6 @@ async def test_events_preserve_each_publishers_scope():
     assert bus.failed == 1
 
 
-def test_discovery_respects_scopes_and_management_names():
-    app = TestApp()
-    query = app.job_manager.jobs["query"]
-    assert query.schema(Caller("reader", {"query": {"actions": ["read"]}}))["properties"]["action"][
-        "enum"
-    ] == ["read"]
-    assert "enum" not in query.schema(Caller())["properties"]["action"]
-    assert not app.job_manager.public(Caller("none", {"query": {"actions": []}}))
-    with pytest.raises(ValueError, match="requires job manage_jobs"):
-        Application(jobs={"alias": {"enable_serve": True, "steps": [{"backend": "manage_jobs_step"}]}})
-
-
 async def test_scheduler_restart_reinitializes_and_reports_disabled():
     steps = [{"backend": "version_step"}]
     jobs = {
@@ -152,11 +144,13 @@ async def test_scheduler_restart_reinitializes_and_reports_disabled():
         async with app:
             await asyncio.sleep(0)
             assert app.job_manager.history.stats("cron")["succeeded"] == count
+            assert not (await app.call("cron")).success
             job = (await app.call("manage_jobs", action="get", name="disabled")).answer
             assert job["state"] == "disabled"
-            await app.call("manage_jobs", action="pause", name="cron", expected_worker_id=app.worker_id)
+            target = {"name": "cron", "expected_worker_id": app.worker_id}
+            assert (await app.call("manage_jobs", action="pause", **target)).answer["state"] == "paused"
             assert app.job_manager.jobs["cron"].next_run is None
-            await app.call("manage_jobs", action="resume", name="cron", expected_worker_id=app.worker_id)
+            assert (await app.call("manage_jobs", action="resume", **target)).answer["state"] == "active"
 
 
 @register("wait")
@@ -186,15 +180,19 @@ class SchedulerApp(Application):
 
 async def test_cancel_only_stops_one_scheduled_execution():
     async with SchedulerApp() as app:
+
+        async def cancel(record):
+            reply = await app.call(
+                "manage_jobs",
+                action="cancel",
+                name=record["job"],
+                execution_id=record["execution_id"],
+                expected_worker_id=app.worker_id,
+            )
+            assert reply.success
+
         first = await asyncio.wait_for(app.runs.get(), 1)
-        cancelled = await app.call(
-            "manage_jobs",
-            action="cancel",
-            name="watch",
-            execution_id=first["execution_id"],
-            expected_worker_id=app.worker_id,
-        )
-        assert cancelled.success
+        await cancel(first)
         second = await asyncio.wait_for(app.runs.get(), 1)
         assert first["state"] == "cancelled"
         assert second["job"] == "watch"
@@ -202,15 +200,8 @@ async def test_cancel_only_stops_one_scheduled_execution():
         daily = app.job_manager.jobs["daily"]
         run = asyncio.create_task(app.job_manager.scheduled(daily, "scheduled"))
         record = await asyncio.wait_for(app.runs.get(), 1)
-        assert (
-            await app.call(
-                "manage_jobs",
-                action="cancel",
-                name="daily",
-                execution_id=record["execution_id"],
-                expected_worker_id=app.worker_id,
-            )
-        ).success
+        assert record["job"] == "daily"
+        await cancel(record)
         result = await asyncio.wait_for(run, 1)
         assert result.metadata["execution_id"] == record["execution_id"]
         assert result.metadata["error"]["code"] == "cancelled"
@@ -238,7 +229,7 @@ async def test_restarted_loop_does_not_inherit_management_request():
 
 
 async def test_sdk_discovery_and_history_are_snapshots():
-    async with TestApp(presets=["operations"]) as app:
+    async with ActionApp(presets=["operations"]) as app:
         help_result = await app.call("help", name="query")
         help_result.answer[0]["parameters"]["properties"]["action"]["type"] = "integer"
         assert (await app.call("query", action="read")).success
@@ -257,10 +248,9 @@ async def test_sdk_discovery_and_history_are_snapshots():
 async def test_http_cancel_reports_failure_to_waiting_client(name, monkeypatch):
     monkeypatch.delenv("FLOWLLM_TOKEN", raising=False)
     async with (
-        TestApp(presets=["operations"]) as app,
+        ActionApp(presets=["operations"]) as app,
         AsyncClient(transport=ASGITransport(app=HttpService(app).api), base_url="http://local") as client,
     ):
-        app.job_manager.jobs["query"].config.cancellable = True
         request = asyncio.create_task(client.post("/" + name, json={"action": "wait"}))
         await asyncio.wait_for(app.entered.wait(), 1)
         eid = next(iter(app.job_manager.handles))

@@ -1,5 +1,7 @@
 import os
+import sqlite3
 import time
+from contextlib import closing
 
 import psutil
 import pytest
@@ -17,11 +19,9 @@ from flowllm.schema import ManageTaskRequest
 def manager(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     server = Supervisor(Application, {"workspace_dir": str(tmp_path), "daemon": {"max_running": 1}})
-    server.store = Store(tmp_path / "state.db")
-    try:
+    with closing(Store(tmp_path / "state.db")) as store:
+        server.store = store
         yield TaskManager(server)
-    finally:
-        server.store.close()
 
 
 def test_recovery_does_not_duplicate_unverified_processes(manager):
@@ -144,50 +144,25 @@ def test_paging_survives_insert_delete_and_filters_targets(manager, monkeypatch)
     assert manager.summary()["running"] == 0
 
 
-def test_existing_database_gets_stable_submission_order(tmp_path):
-    import sqlite3
-
-    path = tmp_path / "existing.db"
-    db = sqlite3.connect(path)
-    db.execute(
-        "CREATE TABLE tasks(id TEXT PRIMARY KEY, owner TEXT, name TEXT, state TEXT, finished REAL, reconcile INTEGER, payload TEXT, params TEXT)"
-    )
-    db.executemany("INSERT INTO tasks(id,payload) VALUES(?,?)", [("old", '{"id":1}'), ("recent", '{"id":2}')])
-    db.commit()
-    db.close()
-    for _ in range(2):
-        store = Store(path)
-        try:
-            rows = list(store.tasks.page(ManageTaskRequest.validate({"action": "list"}), None, None))
-            assert rows == [(2, {"id": 2}), (1, {"id": 1})]
-        finally:
-            store.close()
-
-
-def test_older_daemon_writes_preserve_task_pagination(tmp_path):
-    import sqlite3
-
+def test_task_pagination_survives_migration_and_older_writers(tmp_path):
     path = tmp_path / "shared.db"
-    store = Store(path)
-    store.tasks.insert(
-        "one", "sig", {"task_id": "a", "owner": "me", "name": "job", "state": "queued"}, {}, False, 60
-    )
-    store.close()
-    # An older writer knows only the original tasks table.
-    db = sqlite3.connect(path)
-    with db:
-        db.execute("INSERT INTO tasks(id, payload) VALUES('b', '{}')")
-        db.execute("DELETE FROM tasks WHERE id='a'")
-        db.execute("INSERT INTO tasks(id, payload) VALUES('c', '{}')")
-    db.close()
-    store = Store(path)
-    try:
-        assert [tuple(r) for r in store.db.execute("SELECT seq,id FROM task_order ORDER BY seq")] == [
-            (2, "b"),
-            (3, "c"),
-        ]
-    finally:
-        store.close()
+    request = ManageTaskRequest.validate({"action": "list"})
+    with closing(sqlite3.connect(path)) as db:
+        db.executescript("""
+            CREATE TABLE tasks(id TEXT PRIMARY KEY, owner TEXT, name TEXT, state TEXT,
+                               finished REAL, reconcile INTEGER, payload TEXT, params TEXT);
+            INSERT INTO tasks(id, payload) VALUES ('a', '{"id":"a"}'), ('b', '{"id":"b"}');
+        """)
+        with closing(Store(path)) as store:
+            assert list(store.tasks.page(request, None, None)) == [(2, {"id": "b"}), (1, {"id": "a"})]
+
+        # An older daemon only writes to the original tasks table.
+        db.executescript("""
+            DELETE FROM tasks WHERE id='a';
+            INSERT INTO tasks(id, payload) VALUES ('c', '{"id":"c"}');
+        """)
+    with closing(Store(path)) as store:
+        assert list(store.tasks.page(request, None, None)) == [(3, {"id": "c"}), (2, {"id": "b"})]
 
 
 async def test_log_severity_and_task_truncation(manager, caplog):
@@ -221,7 +196,7 @@ async def test_log_severity_and_task_truncation(manager, caplog):
     assert log_page(path, req) == {"items": ["latest"], "next_cursor": None, "truncated": True}
 
 
-async def test_acknowledge_only_after_completion_for_owner(manager, monkeypatch):
+async def test_retention_protects_results_until_owner_acknowledges(manager, monkeypatch, tmp_path):
     from flowllm.components import DaemonClient
 
     row = {"task_id": "ack", "owner": "owner", "name": "task", "state": "running"}
@@ -240,5 +215,15 @@ async def test_acknowledge_only_after_completion_for_owner(manager, monkeypatch)
         await client.acknowledge("ack", caller=Caller("other", {}))
     with pytest.raises(FlowError, match="protected_task"):
         manager.delete("ack")
+    future = time.time() + 10 * 86400
+    monkeypatch.setattr(time, "time", lambda: future)
+    assert not manager.store.candidates(7, 5)
     assert await client.acknowledge("ack", caller=caller)
+    with closing(Store(tmp_path / "state.db")) as reopened:
+        restored = reopened.tasks.lookup("req")
+        assert restored is not None
+        assert restored["state"] == "succeeded"
+        assert reopened.tasks.candidates(7, 5) == ["ack"]
     manager.delete("ack")
+    with pytest.raises(FlowError, match="task_deleted"):
+        manager.store.lookup("req")

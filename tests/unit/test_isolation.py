@@ -115,12 +115,7 @@ async def test_event_and_machine_results_are_snapshots():
         )
 
 
-def test_restricted_machine_schema_and_invalid_sections():
-    app = Application(presets=["operations"])
-    job = app.job_manager.jobs["machine_status"]
-    caller = Caller("host", {"machine_status": {"sections": ["memory"]}})
-    schema = job.schema(caller)["properties"]["sections"]
-    assert schema["anyOf"][0]["items"]["enum"] == ["memory"]
+def test_invalid_machine_section_is_rejected():
     with pytest.raises(ValueError, match=r"machine_status\.sections"):
         Application(access={"roles": {"reader": {"jobs": {"machine_status": {"sections": ["memroy"]}}}}})
 
@@ -128,6 +123,8 @@ def test_restricted_machine_schema_and_invalid_sections():
 async def test_calendar_and_scheduler_scope():
     steps = [{"backend": "version_step"}]
     cron = {"backend": "cron", "cron_steps": steps}
+    with pytest.raises(ValueError, match="Cron needs cron and cron_steps"):
+        Application(jobs={"bad": {"backend": "cron", "steps": steps}})
     with pytest.raises(ValueError, match=r"jobs\.bad\.cron"):
         Application(jobs={"bad": {**cron, "cron": "0 0 31 2 *"}})
     jobs = {
