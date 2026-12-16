@@ -37,9 +37,9 @@ FlowLLM helps you build and run Python applications that AI agents can use. Impl
 
 ## 🚀 Quickstart
 
-Use the included FlowDemo application for this walkthrough. Use Python 3.11 or newer on Linux or macOS. Activate the same Python environment in both terminals.
+Open two terminals on Linux or macOS and use the same Python 3.11+ environment in both.
 
-**1. Install from source**
+**1. Install FlowLLM and the FlowDemo sample app**
 
 ```sh
 git clone https://github.com/FlowLLM-AI/flowllm.git
@@ -47,51 +47,23 @@ cd flowllm
 pip install -e . -e ./flowdemo
 ```
 
-**2. Start the service in terminal A and leave it running**
+**2. Start FlowDemo in terminal A and leave it running**
 
 ```sh
-# HTTP  http://127.0.0.1:8080
-# MCP   http://127.0.0.1:8080/mcp
-# Optional on loopback. Uncomment and replace the token to enable authentication.
-# export FLOWLLM_TOKEN="<your-private-token>"
-
-# Host and port are optional. For these defaults, run flowdemo start.
-flowdemo start service.host=127.0.0.1 service.port=8080
+flowdemo start
 ```
 
-`flowdemo start` serves `greet` and `languages`. Use `flowllm start` to serve the framework alone and `flowllm version` to check it. [Four examples with the built-in app](https://flowllm-ai.github.io/flowllm/docs/en/reference/03-builtin-jobs/)
-
-**The local service needs no token by default.** Once the server has `FLOWLLM_TOKEN` or role credentials, all remote calls require a token, including health checks. The CLI reads its environment. HTTP and MCP use `Authorization: Bearer <token>`. Non-loopback listeners require authentication.
-
-To switch ports, run `flowdemo daemon stop` in the launch directory, then start with `flowdemo start service.host=127.0.0.1 service.port=8090 workspace_dir=.flowdemo`. Run `export FLOWLLM_URL=http://127.0.0.1:8090` in terminal B. The CLI, HTTP and MCP examples below all use this address.
-
-**3. Check readiness and make a call in terminal B**
+**3. Call `greet` in terminal B**
 
 ```sh
-# Optional. Override the service root if the host or port changed.
-# export FLOWLLM_URL="http://127.0.0.1:8080"
-# Required only for authenticated services. Use a valid token for this server.
-# export FLOWLLM_TOKEN="<your-private-token>"
-
-flowdemo health_check
 flowdemo greet name=Flow
 ```
 
-Check that `answer.ready` is `true`. The second command calls `greet` and returns `Hello, Flow!` in `answer`.
-
-Successful response, abbreviated · [Response fields](https://flowllm-ai.github.io/flowllm/docs/en/reference/01-api/#response-fields)
-
-```json
-{
-  "success": true,
-  "answer": "Hello, Flow!",
-  "metadata": { "job": "greet" }
-}
-```
+The `answer` field contains `Hello, Flow!`. [More ways to install, start and call FlowDemo](https://flowllm-ai.github.io/flowllm/docs/en/getting-started/01-quickstart/)
 
 ## Four ways to call the app
 
-Try the same greeting in Chinese. Each example returns **你好，Flow！**
+With `language` set to `zh`, the CLI and HTTP examples return `你好，Flow！` in the JSON `answer` field. The MCP and Python SDK examples print the greeting directly.
 
 CLI, HTTP and MCP use the service in terminal A.
 

@@ -37,9 +37,9 @@ FlowLLM 帮助你开发和运行供 AI Agent 调用的 Python 应用。业务逻
 
 ## 🚀 快速开始
 
-这里用随仓库提供的 FlowDemo 演示完整流程。在 Linux 或 macOS 上使用 Python 3.11 及以上版本。两个终端使用同一个 Python 环境。
+在 Linux 或 macOS 上打开两个终端，使用同一个 Python 3.11+ 环境。
 
-**1. 从源码安装**
+**1. 安装 FlowLLM 和示例应用 FlowDemo**
 
 ```sh
 git clone https://github.com/FlowLLM-AI/flowllm.git
@@ -47,51 +47,23 @@ cd flowllm
 pip install -e . -e ./flowdemo
 ```
 
-**2. 终端 A 启动服务，保持运行**
+**2. 在终端 A 启动 FlowDemo，保持运行**
 
 ```sh
-# HTTP  http://127.0.0.1:8080
-# MCP   http://127.0.0.1:8080/mcp
-# 可选：本机默认免鉴权。启用鉴权时取消下一行注释并替换令牌
-# export FLOWLLM_TOKEN="<your-private-token>"
-
-# 地址和端口均可选。使用默认值时可简写为 flowdemo start
-flowdemo start service.host=127.0.0.1 service.port=8080
+flowdemo start
 ```
 
-`flowdemo start` 提供 `greet` 和 `languages`。`flowllm start` 只启动框架内置应用，可用 `flowllm version` 检查框架版本。[内置应用的四种调用示例](https://flowllm-ai.github.io/flowllm/docs/zh/reference/03-builtin-jobs/)
-
-**只在本机使用时，默认无需 token。** 服务端设置 `FLOWLLM_TOKEN` 或配置角色令牌后，每次远程调用都必须带有效 token，包括健康检查。CLI 自动读取环境变量，HTTP 和 MCP 使用 `Authorization: Bearer <token>`。监听非回环地址必须启用鉴权。
-
-如需换端口，可先在启动目录执行 `flowdemo daemon stop`，再用 `flowdemo start service.host=127.0.0.1 service.port=8090 workspace_dir=.flowdemo` 启动服务。在终端 B 执行 `export FLOWLLM_URL=http://127.0.0.1:8090`。下面的 CLI、HTTP 和 MCP 示例都会使用这个地址。
-
-**3. 终端 B 检查服务并调用**
+**3. 在终端 B 调用 `greet`**
 
 ```sh
-# 可选：改了地址或端口时，填服务根地址
-# export FLOWLLM_URL="http://127.0.0.1:8080"
-# 仅在服务启用鉴权时必填，使用服务端认可的令牌
-# export FLOWLLM_TOKEN="<your-private-token>"
-
-flowdemo health_check
 flowdemo greet name=Flow
 ```
 
-确认 `answer.ready` 为 `true`。第二条调用 `greet`，在 `answer` 中返回 `Hello, Flow!`。
-
-成功响应节选 · [返回字段](https://flowllm-ai.github.io/flowllm/docs/zh/reference/01-api/#响应字段)
-
-```json
-{
-  "success": true,
-  "answer": "Hello, Flow!",
-  "metadata": { "job": "greet" }
-}
-```
+你会在 `answer` 中看到 `Hello, Flow!`。[更多安装、启动和调用示例](https://flowllm-ai.github.io/flowllm/docs/zh/getting-started/01-quickstart/)
 
 ## 四种接入方式
 
-把刚才的问候换成中文。下面四个示例任选一个，都会得到 **你好，Flow！**
+把 `language` 设为 `zh` 后，CLI 和 HTTP 返回的 JSON 中，`answer` 为 `你好，Flow！`。MCP 和 Python SDK 示例直接打印这句问候。
 
 CLI、HTTP 和 MCP 使用终端 A 的服务。
 

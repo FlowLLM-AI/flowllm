@@ -4,46 +4,33 @@
 
 FlowDemo 是用 FlowLLM 开发的双语问候应用。`languages` 和 `greet` 两个 Job 共用一个 [Greeter 组件](flowdemo/greetings.py)和一份[应用配置](flowdemo/default.yaml)。
 
-## 安装并启动
+## 快速开始
 
-从 FlowLLM 仓库根目录执行，保持终端 A 运行。
+在 Linux 或 macOS 上打开两个终端，使用同一个 Python 3.11+ 环境。
+
+**1. 从 FlowLLM 仓库根目录安装**
 
 ```sh
 pip install -e . -e ./flowdemo
 ```
 
-```sh
-# HTTP  http://127.0.0.1:8080
-# MCP   http://127.0.0.1:8080/mcp
-# 可选：本机默认免鉴权。启用鉴权时取消下一行注释并替换令牌
-# export FLOWLLM_TOKEN="<your-private-token>"
+**2. 在终端 A 启动 FlowDemo，保持运行**
 
-# 地址和端口均可选。使用默认值时可简写为 flowdemo start
-flowdemo start service.host=127.0.0.1 service.port=8080
+```sh
+flowdemo start
 ```
 
-**只在本机使用时，默认无需 token。** 服务端设置 `FLOWLLM_TOKEN` 或配置角色令牌后，每次远程调用都必须带有效 token，包括健康检查。CLI 自动读取环境变量，HTTP 和 MCP 使用 `Authorization: Bearer <token>`。监听非回环地址必须启用鉴权。
-
-要同时运行其他应用，可以用 `flowdemo start service.host=127.0.0.1 service.port=8090` 启动本例，在终端 B 执行 `export FLOWLLM_URL=http://127.0.0.1:8090`。
-
-终端 B 使用同一个 Python 环境。
+**3. 在终端 B 调用 `greet`**
 
 ```sh
-# 可选：改了地址或端口时，填服务根地址
-# export FLOWLLM_URL="http://127.0.0.1:8080"
-# 仅在服务启用鉴权时必填，使用服务端认可的令牌
-# export FLOWLLM_TOKEN="<your-private-token>"
-
-flowdemo health_check
-flowdemo languages
 flowdemo greet name=Flow
 ```
 
-确认 `answer.ready=true`。后两条命令的 `answer` 分别是 `["en", "zh"]` 和 `Hello, Flow!`。
+你会在 `answer` 中看到 `Hello, Flow!`。[更多安装、启动和调用示例](../docs/zh/getting-started/01-quickstart.md)
 
 ## 四种接入方式
 
-把刚才的问候换成中文。下面四个示例任选一个，都会得到 **你好，Flow！**
+把 `language` 设为 `zh` 后，CLI 和 HTTP 返回的 JSON 中，`answer` 为 `你好，Flow！`。MCP 和 Python SDK 示例直接打印这句问候。
 
 CLI、HTTP 和 MCP 使用终端 A 的服务。
 

@@ -79,7 +79,7 @@ export function landing(page, peers, link) {
         <p>${t('Run FlowDemo on Linux or macOS with', '在 Linux 或 macOS 上运行 FlowDemo，使用')} Python ${escape(page.python)}${t('.', '。')}</p>
         ${codeBlock(setup, 'sh', t, t('Install', '安装'))}
         ${codeBlock(start, 'sh', t, t('Terminal A · Start the service', '终端 A · 启动服务'))}
-        ${codeBlock(run, 'sh', t, t('Terminal B · Check and call', '终端 B · 检查并调用'))}
+        ${codeBlock(run, 'sh', t, t('Terminal B · Call greet', '终端 B · 调用 greet'))}
         <div class="answer">${icon('check')}${escape(demo.answer)}</div>
         <div class="actions">${cta}${more('readme', t('Read the README', '阅读 README'))}</div>
       </div>

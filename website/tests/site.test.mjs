@@ -20,7 +20,7 @@ function textContent(node) {
 
 // Track links as the browser resolves them, including the project path on GitHub Pages.
 function inspect(path) {
-  const page = { path, refs: [], blocks: [], ids: new Set(), sidebar: new Set(), pager: new Set(), tabs: new Set() }
+  const page = { path, refs: [], blocks: [], sections: [], ids: new Set(), sidebar: new Set(), pager: new Set(), tabs: new Set() }
   const base = new URL(path, site)
   function visit(node, nav) {
     const attrs = Object.fromEntries((node.attrs ?? []).map(({ name, value }) => [name, value]))
@@ -33,6 +33,13 @@ function inspect(path) {
     if (node.tagName === 'meta' && attrs.name === 'description') page.description = attrs.content
     if (node.tagName === 'meta' && attrs.name === 'author') page.author = attrs.content
     if (node.tagName === 'meta' && attrs.name === 'keywords') page.keywords = attrs.content
+    if (node.tagName === 'h2') page.sections.push({ firstBlock: page.blocks.length, examples: [] })
+    if (node.tagName === 'td' && page.sections.length) {
+      const examples = page.sections.at(-1).examples
+      for (const child of node.childNodes) {
+        if (child.tagName === 'code') examples.push(textContent(child))
+      }
+    }
     if (node.tagName === 'code' && attrs['data-language']) page.blocks.push(textContent(node))
     if (attrs.id) {
       assert.ok(!page.ids.has(attrs.id), `Duplicate id ${attrs.id} in ${path}`)
@@ -149,29 +156,25 @@ test('old contribution URLs redirect to the same language and preserve badge anc
   }
 })
 
-test('quickstarts separate installation, service startup and the first client calls', () => {
+test('quickstarts install FlowDemo, start it with defaults and call greet', () => {
+  const install = 'pip install -e . -e ./flowdemo'
+  const setup = 'git clone https://github.com/FlowLLM-AI/flowllm.git\ncd flowllm\n' + install
+  const calls = ['flowdemo start', 'flowdemo greet name=Flow']
   for (const [lang, prefix] of [['en', ''], ['zh', 'zh/']]) {
-    for (const path of [prefix, prefix + 'readme/', 'docs/' + lang + '/getting-started/01-quickstart/']) {
-      const { blocks, refs } = pages.get(path)
-      const start = blocks.findIndex(code => code.startsWith('git clone '))
-      assert.ok(start >= 0, path)
-      assert.ok(blocks[start].endsWith('pip install -e . -e ./flowdemo'), path)
-      const server = blocks[start + 1]
-      const client = blocks[start + 2]
-      assert.match(server, /^flowdemo start service\.host=127\.0\.0\.1 service\.port=8080$/m, path)
-      assert.ok(server.includes('http://127.0.0.1:8080/mcp'), path)
-      for (const code of [server, client]) {
-        assert.match(code, /^# export FLOWLLM_TOKEN=/m, path)
-        assert.doesNotMatch(code, /^export FLOWLLM_TOKEN=/m, path)
+    const guide = `docs/${lang}/getting-started/01-quickstart/`
+    for (const path of [prefix, prefix + 'readme/', prefix + 'flowdemo/', guide]) {
+      const { blocks, refs, sections } = pages.get(path)
+      if (path === guide) {
+        assert.deepEqual(sections.map(s => blocks[s.firstBlock]), [setup, ...calls], path)
+        assert.ok(refs.some(([to, id]) => to === `docs/${lang}/reference/01-api/` && id), path)
+      } else {
+        const first = path === prefix + 'flowdemo/' ? install : setup
+        const start = blocks.indexOf(first)
+        assert.deepEqual(blocks.slice(start, start + 3), [first, ...calls], path)
+        assert.ok(refs.some(([to]) => to === guide), path)
       }
-      assert.match(client, /^# export FLOWLLM_URL=/m, path)
-      assert.ok(client.endsWith('flowdemo health_check\nflowdemo greet name=Flow'), path)
+      assert.ok(read(path + 'index.html').includes('Hello, Flow!'), path)
       assert.ok(blocks.includes(`flowdemo build_skill language=${lang} --output skills/flowdemo/SKILL.md`), path)
-      if (path === prefix) continue
-      assert.deepEqual(JSON.parse(blocks[start + 3]), {
-        success: true, answer: 'Hello, Flow!', metadata: { job: 'greet' },
-      }, path)
-      assert.ok(refs.some(([to, id]) => to === `docs/${lang}/reference/01-api/` && id), path)
     }
     const landing = pages.get(prefix).blocks
     const examples = pages.get(`docs/${lang}/reference/01-api/`).blocks
@@ -182,6 +185,16 @@ test('quickstarts separate installation, service startup and the first client ca
     const api = read('docs/' + lang + '/reference/01-api/index.html')
     assert.match(api, /<details>\s*<summary>.*<\/summary>\s*<div class="code-block">/)
   }
+})
+
+test('each quickstart step has matching examples in the English and Chinese tables', () => {
+  const examples = lang => pages.get(`docs/${lang}/getting-started/01-quickstart/`).sections.map(s => s.examples)
+  const en = examples('en')
+  assert.deepEqual(examples('zh'), en)
+  assert.ok(en[0].includes('pip install . ./flowdemo'))
+  assert.ok(en[1].includes('flowdemo start service.port=8090'))
+  assert.ok(en[1].includes('FLOWLLM_URL=http://127.0.0.1:8090 flowdemo greet name=Flow'))
+  assert.ok(en[2].includes('flowdemo greet name=Flow --output greeting.txt'))
 })
 
 test('each getting-started page has four copyable calls for the same job', () => {

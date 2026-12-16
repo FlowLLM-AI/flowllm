@@ -4,46 +4,33 @@
 
 FlowDemo is a bilingual greeting app built with FlowLLM. The `languages` and `greet` jobs share a [Greeter](flowdemo/greetings.py) and a single [application configuration](flowdemo/default.yaml).
 
-## Install and start
+## Quickstart
 
-Run these commands from the FlowLLM repository root and leave terminal A open.
+Open two terminals on Linux or macOS and use the same Python 3.11+ environment in both.
+
+**1. Install from the FlowLLM repository root**
 
 ```sh
 pip install -e . -e ./flowdemo
 ```
 
-```sh
-# HTTP  http://127.0.0.1:8080
-# MCP   http://127.0.0.1:8080/mcp
-# Optional on loopback. Uncomment and replace the token to enable authentication.
-# export FLOWLLM_TOKEN="<your-private-token>"
+**2. Start FlowDemo in terminal A and leave it running**
 
-# Host and port are optional. For these defaults, run flowdemo start.
-flowdemo start service.host=127.0.0.1 service.port=8080
+```sh
+flowdemo start
 ```
 
-**The local service needs no token by default.** Once the server has `FLOWLLM_TOKEN` or role credentials, all remote calls require a token, including health checks. The CLI reads its environment. HTTP and MCP use `Authorization: Bearer <token>`. Non-loopback listeners require authentication.
-
-To run alongside another app, use `flowdemo start service.host=127.0.0.1 service.port=8090` for this example. Run `export FLOWLLM_URL=http://127.0.0.1:8090` in terminal B.
-
-Use the same Python environment in terminal B.
+**3. Call `greet` in terminal B**
 
 ```sh
-# Optional. Override the service root if the host or port changed.
-# export FLOWLLM_URL="http://127.0.0.1:8080"
-# Required only for authenticated services. Use a valid token for this server.
-# export FLOWLLM_TOKEN="<your-private-token>"
-
-flowdemo health_check
-flowdemo languages
 flowdemo greet name=Flow
 ```
 
-Check for `answer.ready=true`. The last two commands return `["en", "zh"]` and `Hello, Flow!` in `answer`.
+The `answer` field contains `Hello, Flow!`. [More ways to install, start and call FlowDemo](../docs/en/getting-started/01-quickstart.md)
 
 ## Four ways to call the app
 
-Try the same greeting in Chinese. Each example returns **你好，Flow！**
+With `language` set to `zh`, the CLI and HTTP examples return `你好，Flow！` in the JSON `answer` field. The MCP and Python SDK examples print the greeting directly.
 
 CLI, HTTP and MCP use the service in terminal A.
 

@@ -8,7 +8,7 @@
 
 | 指南 | 你将学会 |
 | --- | --- |
-| [快速开始](getting-started/01-quickstart.md) | 安装并启动 FlowDemo，在另一个终端检查就绪状态、发起问候 |
+| [快速开始](getting-started/01-quickstart.md) | 用三步跑通 `greet`，按需查看每一步的参数和示例 |
 | [启动参数与鉴权](operations/01-deployment.md) | 修改端口和工作区，选择本机免鉴权或令牌访问 |
 | [四种接入方式](reference/01-api.md) | 用 CLI、MCP、HTTP 或进程内 SDK 调用同一个 `greet` |
 | [开发第一个应用](getting-started/02-first-app.md) | 让两个 Job 共用一个组件，并对外提供服务 |
