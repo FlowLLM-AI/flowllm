@@ -48,6 +48,10 @@ function inspect(path) {
         const to = decodeURIComponent(url.pathname.slice(site.pathname.length))
         page.refs.push([to, decodeURIComponent(url.hash.slice(1))])
         if (attrs.rel === 'alternate') page.translation = to
+        if (node.tagName === 'a' && attrs.class === 'locale') {
+          assert.ok(attrs['aria-label'], path)
+          page.switchTo = [to, attrs.hreflang]
+        }
         if (node.tagName === 'a' && nav) page[nav].add(to)
       }
     }
@@ -204,6 +208,7 @@ test('language switches are reciprocal and stay in the same tab', () => {
   for (const page of pages.values()) {
     const other = pages.get(page.translation)
     assert.ok(other, page.path)
+    assert.deepEqual(page.switchTo, [other.path, other.lang], page.path)
     assert.notEqual(page.lang, other.lang, page.path)
     assert.equal(other.translation, page.path)
     assert.equal(other.tab, page.tab, page.path)

@@ -1,13 +1,13 @@
 import { icon, escape, repo } from './ui.mjs'
 import { landing } from './landing.mjs'
 
-function navigation(page, peers, other, link) {
+function navigation(page, peers, alternate, link) {
   const { t, root } = page
   const tabs = peers.filter((p, i) => p.tab !== peers[i - 1]?.tab).map(p =>
     `<a href="${link(p.key)}" ${p.tab === page.tab ? 'aria-current="page"' : ''}>${p.group}</a>`).join('')
   const search = t('Search docs', '搜索文档')
   const scope = page.file ? t('Search ' + page.group, '搜索' + page.group) : search
-  const translation = root + (other.url || './')
+  const language = t('Switch to Simplified Chinese', '切换到英文')
   return `<a class="skip" href="#main">${t('Skip to content', '跳到正文')}</a>
     <header class="navbar"><div class="nav-inner">
       <a class="brand" href="${link('home')}"><img width="31" height="29" alt="" src="${root}assets/mark.svg">FlowLLM</a>
@@ -15,11 +15,7 @@ function navigation(page, peers, other, link) {
         ${icon('search')}<span>${search}</span><kbd>⌘ K</kbd></button>
       <nav class="tabs">${tabs}</nav>
       <div class="tools">
-        <details class="locale">
-          <summary aria-label="${t('Language', '语言')}">${icon('language')}${icon('next')}</summary>
-          <div><a lang="en" hreflang="en" href="${t(link(page.key), translation)}">English ${t(icon('check'), '')}</a>
-            <a lang="zh-CN" hreflang="zh" href="${t(translation, link(page.key))}">简体中文 ${t('', icon('check'))}</a></div>
-        </details>
+        <a class="locale" ${alternate} aria-label="${language}" title="${language}">${icon('language')}</a>
         <button class="theme" type="button" role="switch" aria-checked="false" aria-label="${t('Dark mode', '深色模式')}"><span>${icon('sun')}${icon('moon')}</span></button>
         <a class="repo" aria-label="GitHub" href="${repo}">${icon('github')}</a>
         <button class="menu-button" type="button" aria-label="${t('Menu', '目录')}" aria-expanded="false" aria-controls="drawer">
@@ -64,6 +60,7 @@ function reader(page, peers) {
 
 export function renderPage(page, peers, other) {
   const { t, root, lang, file } = page
+  const alternate = `hreflang="${other.lang}" href="${root}${other.url || './'}"`
   function link(key) {
     const target = peers.find(p => p.key === key)
     if (!target) throw Error('Missing page ' + key)
@@ -81,7 +78,7 @@ export function renderPage(page, peers, other) {
   <meta name="description" content="${escape(description)}">
   <meta name="keywords" content="${escape(page.keywords)}">
   <link rel="icon" type="image/svg+xml" href="${root}assets/mark.svg">
-  <link rel="alternate" hreflang="${other.lang}" href="${root}${other.url || './'}">
+  <link rel="alternate" ${alternate}>
   <link rel="preload" href="${root}assets/geist.woff2" as="font" type="font/woff2" crossorigin>
   <script>try { if (localStorage.getItem('theme') === 'dark') document.documentElement.dataset.theme = 'dark' } catch {}</script>
   <link rel="stylesheet" href="${root}assets/base.css">
@@ -90,7 +87,7 @@ export function renderPage(page, peers, other) {
   ${file ? '' : `<script defer src="${root}assets/landing.js"></script>`}
 </head>
 <body>
-  ${navigation(page, peers, other, link)}
+  ${navigation(page, peers, alternate, link)}
   ${file ? reader(page, peers.filter(p => p.tab === page.tab)) : landing(page, peers, link)}
   <footer><div><a class="brand" href="${link('home')}"><img src="${root}assets/mark.svg" width="27" height="26" alt="">FlowLLM</a>
     <span>${escape(page.author)} · <a href="${repo}/blob/main/LICENSE">Apache 2.0</a></span>

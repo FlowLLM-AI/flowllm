@@ -36,26 +36,17 @@ code,pre,kbd { font-family:var(--mono) }
 .nav-inner { height:calc(var(--bar) - 1px); font-size:14px; font-weight:500; white-space:nowrap }
 .brand { display:inline-flex; align-items:center; gap:7px; font:700 21px Space,sans-serif; letter-spacing:-.045em }
 .brand:hover { color:var(--ink) }
-.tabs,.tools,.tools a,.search-btn,.locale summary { display:flex; align-items:center }
+.tabs,.tools,.tools a,.search-btn { display:flex; align-items:center }
 .tabs { margin-left:auto; height:100%; gap:clamp(18px,1.75vw,32px); color:var(--body); font-weight:550 }
 .tabs a { height:100%; display:grid; place-items:center }
 .tabs a[aria-current],.tabs a:hover,#drawer [aria-current] { color:var(--link) }
-.tools { position:relative; gap:17px; color:var(--body); padding-left:20px; border-left:1px solid var(--border); height:24px }
-.tools a,.locale summary { gap:5px; min-height:36px }
+.tools { gap:17px; color:var(--body); padding-left:20px; border-left:1px solid var(--border); height:24px }
+.tools a { min-height:36px }
 .search-btn { width:191px; height:40px; color:var(--muted); font-size:13px; gap:9px; padding:0 12px; border:1px solid var(--border); border-radius:11px; background:var(--hover) }
 .search-btn:hover { color:var(--ink); border-color:var(--muted) }
 .search-btn .icon { width:17px }
 kbd,dialog form button { font:12px Geist,sans-serif; padding:2px 6px; border-radius:5px; border:1px solid var(--border); margin-left:auto }
-.locale { font-size:14px; position:relative }
-.locale summary { cursor:pointer; list-style:none }
-.locale summary::-webkit-details-marker { display:none }
-.locale summary:hover { color:var(--link) }
-.locale .next { width:14px; transform:rotate(90deg) }
-.locale[open] .next { transform:rotate(-90deg) }
-.locale div { position:absolute; top:45px; right:-10px; background:var(--overlay); padding:6px; border-radius:12px; border:1px solid var(--border); box-shadow:0 10px 44px #1d3b681c }
-.locale div a { padding:5px 12px; border-radius:7px; justify-content:space-between; min-width:125px }
-.locale div a:hover { background:var(--hover) }
-.locale .check { width:15px; color:var(--link) }
+.locale { width:36px; justify-content:center }
 .theme { width:41px; height:23px; border-radius:16px; background:var(--hover); border:1px solid color-mix(in srgb,var(--ink) 27%,transparent); padding:1px }
 .theme span { display:grid; place-items:center; width:19px; height:19px; border-radius:50%; background:var(--overlay); box-shadow:0 1px 4px #17356330; transition:transform .25s }
 .theme svg { width:14px; height:14px }
@@ -122,7 +113,6 @@ pre { overflow:auto; padding:19px; font:14px/1.8 var(--mono); tab-size:4; color:
 }
 @media(max-width:380px) {
   .tools,.nav-inner { gap:12px }
-  .locale .next { display:none }
 }
 @media(prefers-reduced-motion:reduce) {
   *,*::before,*::after { scroll-behavior:auto!important; animation:none!important; transition:none!important }

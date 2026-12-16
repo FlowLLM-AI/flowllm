@@ -11,10 +11,6 @@ theme.onclick = () => {
   try { localStorage.setItem('theme', root.dataset.theme) } catch {}
 }
 
-const locale = select('.locale')
-document.addEventListener('click', event => {
-  if (!locale.contains(event.target)) locale.open = false
-})
 const drawer = select('#drawer')
 const toggle = select('.menu-button')
 function setMenu(open) {
@@ -85,7 +81,6 @@ function search() {
 
 async function openSearch() {
   setMenu(false)
-  locale.open = false
   if (!dialog.open) dialog.showModal()
   input.select()
   if (!index) {
@@ -123,7 +118,6 @@ document.addEventListener('keydown', event => {
       dialog.close()
     }
     setMenu(false)
-    locale.open = false
   }
   if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
     event.preventDefault()
