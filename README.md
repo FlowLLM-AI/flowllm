@@ -96,6 +96,13 @@ Copy `skills/flowdemo/` to your agent’s skills directory. The generated `SKILL
 
 The agent can call `languages`, then `greet` with `name=Flow language=zh` to get `你好，Flow！`. Stop the service with `flowdemo daemon stop`.
 
+## 🧩 FlowLLM apps and related projects
+
+| GitHub repository | What you can do | Application code |
+| --- | --- | --- |
+| [Finance MCP](https://github.com/FlowLLM-AI/finance-mcp) | Collect market data and news, then retrieve the version used in an analysis. | [Built with FlowLLM](https://github.com/FlowLLM-AI/finance-mcp/blob/main/finance_mcp/app.py) |
+| [AxonX](https://github.com/FlowLLM-AI/AxonX) | Run quantitative research experiments and compare backtest results in Studio. | [AxonX runtime](https://github.com/FlowLLM-AI/AxonX/blob/main/axonx/app/core/application.py) |
+
 ## 📚 Documentation
 
 | Goal | Guides |

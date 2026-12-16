@@ -96,6 +96,13 @@ flowdemo build skill language=zh
 
 Agent 可以先调用 `languages`，再用 `name=Flow language=zh` 调用 `greet`，得到 `你好，Flow！`。用 `flowdemo daemon stop` 停止服务。
 
+## 🧩 FlowLLM 应用与相关项目
+
+| GitHub 仓库 | 用途 | 应用实现 |
+| --- | --- | --- |
+| [Finance MCP](https://github.com/FlowLLM-AI/finance-mcp) | 采集行情和新闻，按版本读取分析时使用的数据。 | [基于 FlowLLM 构建](https://github.com/FlowLLM-AI/finance-mcp/blob/main/finance_mcp/app.py) |
+| [AxonX](https://github.com/FlowLLM-AI/AxonX) | 运行量化研究实验，在 Studio 中比较回测结果。 | [AxonX 独立实现](https://github.com/FlowLLM-AI/AxonX/blob/main/axonx/app/core/application.py) |
+
 ## 📚 文档
 
 | 想要完成的事 | 阅读入口 |
