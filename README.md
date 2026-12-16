@@ -37,9 +37,9 @@ FlowLLM helps you build and run Python applications that AI agents can use. Impl
 
 ## 🚀 Quickstart
 
-Try FlowDemo locally with Python 3.11+ on Linux or macOS.
+Use the included FlowDemo application for this walkthrough. Use Python 3.11 or newer on Linux or macOS. Activate the same Python environment in both terminals.
 
-**1. Install**
+**1. Install from source**
 
 ```sh
 git clone https://github.com/FlowLLM-AI/flowllm.git
@@ -47,13 +47,39 @@ cd flowllm
 pip install -e . -e ./flowdemo
 ```
 
-**2. Run**
+**2. Start the service in terminal A and leave it running**
 
 ```sh
-flowdemo start job=greet name=Flow
+# HTTP  http://127.0.0.1:8080
+# MCP   http://127.0.0.1:8080/mcp
+# Optional on loopback. Uncomment and replace the token to enable authentication.
+# export FLOWLLM_TOKEN="<your-private-token>"
+
+# Host and port are optional. For these defaults, run flowdemo start.
+flowdemo start service.host=127.0.0.1 service.port=8080
 ```
 
-**3. Sample output** · [Full response](https://flowllm-ai.github.io/flowllm/docs/en/reference/01-api/#response-fields)
+`flowdemo start` serves `greet` and `languages`. Use `flowllm start` to serve the framework alone and `flowllm version` to check it. [Four examples with the built-in app](https://flowllm-ai.github.io/flowllm/docs/en/reference/03-builtin-jobs/)
+
+**The local service needs no token by default.** Once the server has `FLOWLLM_TOKEN` or role credentials, all remote calls require a token, including health checks. The CLI reads its environment. HTTP and MCP use `Authorization: Bearer <token>`. Non-loopback listeners require authentication.
+
+To switch ports, run `flowdemo daemon stop` in the launch directory, then start with `flowdemo start service.host=127.0.0.1 service.port=8090 workspace_dir=.flowdemo`. Run `export FLOWLLM_URL=http://127.0.0.1:8090` in terminal B. The CLI, HTTP and MCP examples below all use this address.
+
+**3. Check readiness and make a call in terminal B**
+
+```sh
+# Optional. Override the service root if the host or port changed.
+# export FLOWLLM_URL="http://127.0.0.1:8080"
+# Required only for authenticated services. Use a valid token for this server.
+# export FLOWLLM_TOKEN="<your-private-token>"
+
+flowdemo health_check
+flowdemo greet name=Flow
+```
+
+Check that `answer.ready` is `true`. The second command calls `greet` and returns `Hello, Flow!` in `answer`.
+
+Successful response, abbreviated · [Response fields](https://flowllm-ai.github.io/flowllm/docs/en/reference/01-api/#response-fields)
 
 ```json
 {
@@ -63,6 +89,87 @@ flowdemo start job=greet name=Flow
 }
 ```
 
+## Four ways to call the app
+
+Try the same greeting in Chinese. Each example returns **你好，Flow！**
+
+CLI, HTTP and MCP use the service in terminal A.
+
+### CLI
+
+```sh
+flowdemo greet name=Flow language=zh
+```
+
+### HTTP
+
+If authentication is enabled, add `-H "Authorization: Bearer $FLOWLLM_TOKEN"` to `curl`.
+
+```sh
+curl --json '{"name":"Flow","language":"zh"}' \
+  "${FLOWLLM_URL:-http://127.0.0.1:8080}/greet"
+```
+
+### MCP
+
+Call `greet` over Streamable HTTP. In an existing MCP client, pass `{"name":"Flow","language":"zh"}` as the tool arguments.
+
+```python
+import asyncio
+import os
+from fastmcp import Client
+
+async def main():
+    url = os.getenv("FLOWLLM_URL") or "http://127.0.0.1:8080"
+    token = os.getenv("FLOWLLM_TOKEN") or None
+    async with Client(url.rstrip("/") + "/mcp", auth=token) as client:
+        result = await client.call_tool("greet", {"name": "Flow", "language": "zh"})
+        print(result.structured_content["answer"])
+
+asyncio.run(main())
+```
+
+### Python SDK
+
+Call the app in process without a server or token.
+
+```python
+import asyncio
+from flowdemo import FlowDemo
+
+async def main():
+    async with FlowDemo() as app:
+        result = await app.call("greet", name="Flow", language="zh")
+        print(result.answer)
+
+asyncio.run(main())
+```
+
+[API details and more examples](https://flowllm-ai.github.io/flowllm/docs/en/reference/01-api/) · [Startup options and authentication](https://flowllm-ai.github.io/flowllm/docs/en/operations/01-deployment/)
+
+## Generate an agent skill
+
+With the service running, use terminal B to save a guide. Copy the `skills/flowdemo/` folder to your agent’s skills directory and give it CLI or MCP access.
+
+```sh
+flowdemo build_skill language=en --output skills/flowdemo/SKILL.md
+```
+
+> Use FlowDemo to list supported languages, then greet Flow in Chinese.
+
+The guide lists CLI commands and MCP tools visible to the caller. The agent can call `languages` and then `greet` to get `你好，Flow！`. [Connect an agent](https://flowllm-ai.github.io/flowllm/docs/en/getting-started/04-agent/)
+
+## Check status and stop
+
+Run these from the service launch directory. Repeat `workspace_dir=…` if you changed the workspace.
+
+```sh
+flowdemo daemon status
+flowdemo daemon stop
+```
+
+For a one-off local run, use `flowdemo start job=greet name=Flow`. The `start job=…` form runs in the current process and exits without contacting the service.
+
 ## 🛠️ Build your first app
 
 [FlowDemo](https://flowllm-ai.github.io/flowllm/flowdemo/) exposes [two jobs](https://github.com/flowllm-ai/flowllm/blob/main/flowdemo/flowdemo/default.yaml). `languages` lists the supported language codes and `greet` uses one to greet a person. Both share the same [`Greeter` component](https://github.com/flowllm-ai/flowllm/blob/main/flowdemo/flowdemo/greetings.py).
@@ -70,7 +177,7 @@ flowdemo start job=greet name=Flow
 1. **Write a component.** Extend `BaseComponent` and declare the shared `Greeter` with `@register("local")`.
 2. **Write a step.** Extend `BaseStep`, name it with `@register("greet_step")`, and use `Ref(Greeter)` to call the component in `execute()`.
 3. **Define the app.** Export the classes in `greetings.py` through `__all__`. Extend `Application`, point `AppSpec` at the configuration file, and set `modules = (greetings,)`.
-4. **Assemble a job.** In `default.yaml`, configure the component instance and add `greet_step` to `greet`. Try it with `flowdemo start job=greet name=Flow`.
+4. **Assemble a job.** In `default.yaml`, configure the component instance and add `greet_step` to `greet`. Restart the service and try `flowdemo greet name=Flow`.
 
 [See the complete code and configuration](https://flowllm-ai.github.io/flowllm/docs/en/getting-started/02-first-app/)
 
@@ -87,34 +194,11 @@ class GreetStep(BaseStep):
         ctx.response.answer = self.greeter.greet(ctx.request.name, ctx.request.language)
 ```
 
-**Build once. Call via CLI, MCP, HTTP, or the Python SDK.**
-
-For CLI, MCP, and HTTP, run `flowdemo start` in a separate terminal. The Python SDK runs in the same process as your code.
-
-| Interface | Call the same `greet` job |
-| --- | --- |
-| CLI | `flowdemo greet name=Flow` |
-| MCP | Connect to `http://127.0.0.1:8080/mcp` over Streamable HTTP. Call `greet` with `{"name":"Flow"}`. |
-| HTTP | `curl --json '{"name":"Flow"}' http://127.0.0.1:8080/greet` |
-| Python SDK | `await app.call("greet", name="Flow")` inside [`async with FlowDemo() as app`](https://flowllm-ai.github.io/flowllm/docs/en/reference/01-api/#python-sdk) |
-
-## 🤖 Generate an agent skill
-
-```sh
-flowdemo build_skill --output skills/flowdemo/SKILL.md
-```
-
-Copy `skills/flowdemo/` to your agent’s skills directory. The generated `SKILL.md` includes the CLI commands and their MCP equivalents. Give the agent CLI or MCP access and try this request.
-
-> Use FlowDemo to list the supported languages, then greet Flow in Chinese.
-
-The agent can call `languages`, then `greet` with `name=Flow language=zh` to get `你好，Flow！`. Stop the service with `flowdemo daemon stop`.
-
 ## 🧩 FlowLLM apps and related projects
 
 | GitHub repository | What you can do | Application code |
 | --- | --- | --- |
-| [Finance MCP](https://github.com/FlowLLM-AI/finance-mcp) | Collect market data and news, then retrieve the version used in an analysis. | [Built with FlowLLM](https://github.com/FlowLLM-AI/finance-mcp/blob/main/finance_mcp/app.py) |
+| [Finance MCP](https://github.com/FlowLLM-AI/finance-mcp) | Download CLS news and Binance spot candles to local files. | [Built with FlowLLM](https://github.com/FlowLLM-AI/finance-mcp/blob/main/finance_mcp/app.py) |
 | [AxonX](https://github.com/FlowLLM-AI/AxonX) | Run quantitative research experiments and compare backtest results in Studio. | [AxonX runtime](https://github.com/FlowLLM-AI/AxonX/blob/main/axonx/app/core/application.py) |
 
 ## 📚 Documentation

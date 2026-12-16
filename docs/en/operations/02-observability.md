@@ -6,13 +6,15 @@ Use the command for the application you started. The examples below use `flowllm
 
 ## Start with three checks
 
+These checks assume `flowllm start` is running in terminal A. In terminal B use the default `http://127.0.0.1:8080`, or set `FLOWLLM_URL` if the port differs. When authentication is enabled, even health checks require `FLOWLLM_TOKEN`.
+
 ```sh
 flowllm health_check
 flowllm help
 flowllm daemon status
 ```
 
-`health_check` and `help` use HTTP. `daemon status` reads the local workspace, so run it on the service host.
+`health_check` and `help` use HTTP. `daemon status` reads the local workspace, so run it in the launch directory on the service host. For a custom workspace, repeat the original `workspace_dir=...` or `config=...`.
 
 | Symptom | Check first | Next step |
 | --- | --- | --- |

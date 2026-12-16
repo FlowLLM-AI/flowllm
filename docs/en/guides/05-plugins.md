@@ -73,11 +73,21 @@ flowllm plugins list
 flowllm plugins inspect ping
 ```
 
+Start the service with the plugin enabled in terminal A.
+
 ```sh
-flowllm start job=ping 'plugins=["ping"]'
+flowllm start 'plugins=["ping"]'
 ```
 
-`ping` returns `pong` when enabled and `not_found` otherwise. To serve it, run `flowllm start 'plugins=["ping"]'`, then `flowllm ping` in another terminal. Stop with `flowllm daemon stop`.
+In terminal B, enter the same `ping-plugin/` directory and check the default service at `http://127.0.0.1:8080`. Set `FLOWLLM_TOKEN` if the service requires it. Stop the service when finished.
+
+```sh
+flowllm health_check
+flowllm ping
+flowllm daemon stop
+```
+
+Expect `pong` when enabled and `not_found` otherwise.
 
 ## 3. Extend and publish
 

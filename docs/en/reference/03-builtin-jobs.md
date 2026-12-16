@@ -2,7 +2,88 @@
 
 [中文](../../zh/reference/03-builtin-jobs.md)
 
-Applications inherit the built-in jobs alongside their own. For example, `flowdemo help name=greet` inspects FlowDemo’s job and `flowdemo build_skill` generates a guide for that app. The commands below use the built-in `flowllm` application.
+In terminal A, start the built-in app on `http://127.0.0.1:8080`. If FlowDemo is running, stop it with `flowdemo daemon stop` or choose [another port](../operations/01-deployment.md).
+
+```sh
+# HTTP  http://127.0.0.1:8080
+# MCP   http://127.0.0.1:8080/mcp
+# Optional on loopback. Uncomment and replace the token to enable authentication.
+# export FLOWLLM_TOKEN="<your-private-token>"
+
+# Host and port are optional. For these defaults, run flowllm start.
+flowllm start service.host=127.0.0.1 service.port=8080
+```
+
+Use terminal B to check readiness. Local calls need no token by default. Set `FLOWLLM_TOKEN` for an authenticated server.
+
+```sh
+# Optional. Override the service root if the host or port changed.
+# export FLOWLLM_URL="http://127.0.0.1:8080"
+# Required only for authenticated services. Use a valid token for this server.
+# export FLOWLLM_TOKEN="<your-private-token>"
+
+flowllm health_check
+flowllm help
+flowllm build_skill language=en --output skills/flowllm/SKILL.md
+```
+
+## Four ways to check the version
+
+CLI, HTTP and MCP return the framework version on the server in terminal A. The SDK reports the version installed in the current Python environment.
+
+### CLI
+
+```sh
+flowllm version
+```
+
+### HTTP
+
+If authentication is enabled, add `-H "Authorization: Bearer $FLOWLLM_TOKEN"` to `curl`.
+
+```sh
+curl --json '{}' \
+  "${FLOWLLM_URL:-http://127.0.0.1:8080}/version"
+```
+
+### MCP
+
+Connect to `/mcp` over Streamable HTTP and call `version` with `{}`.
+
+```python
+import asyncio
+import os
+from fastmcp import Client
+
+async def main():
+    url = os.getenv("FLOWLLM_URL") or "http://127.0.0.1:8080"
+    token = os.getenv("FLOWLLM_TOKEN") or None
+    async with Client(url.rstrip("/") + "/mcp", auth=token) as client:
+        result = await client.call_tool("version", {})
+        print(result.structured_content["answer"])
+
+asyncio.run(main())
+```
+
+### Python SDK
+
+Run in process without a service or token.
+
+```python
+import asyncio
+from flowllm import Application
+
+async def main():
+    async with Application() as app:
+        result = await app.call("version")
+        print(result.answer)
+
+asyncio.run(main())
+```
+
+Before switching apps, run `flowllm daemon stop` from the launch directory. Use the command and application class for that app, as in the [FlowDemo examples](01-api.md).
+
+## Built-in jobs at a glance
 
 The 10 built-in jobs use the `base` backend. [Presets](02-configuration.md) determine which jobs load. `flowllm help` lists the HTTP tools visible to the caller. `flowllm help name=manage_jobs` shows the parameters of a published tool.
 

@@ -45,6 +45,7 @@ class Welcome(BaseStep):
 ```yaml
 jobs:
   welcome:
+    enable_serve: true
     parameters:
       properties:
         name: {type: string, minLength: 1}
@@ -54,7 +55,7 @@ jobs:
       - {backend: welcome, greeter: default}
 ```
 
-运行 `flowdemo start job=welcome name=ada` 应得到 `Hello, Ada!`。每次执行 Step 都会复制列表、字典等普通配置。在 `ctx.values` 中保存中间结果。通过 `Ref` 注入的组件仍然共享。
+在终端 A 用 `flowdemo start` 启动更新后的应用。在终端 B 运行 `flowdemo welcome name=ada`，应得到 `Hello, Ada!`。要在 MCP 中调用，还要把 `welcome` 加入 FlowDemo 的 `service.mcp.jobs`。每次执行 Step 都会复制列表、字典等普通配置。在 `ctx.values` 中保存中间结果。通过 `Ref` 注入的组件仍然共享。
 
 同一次调用的 Step 共用一个 `ctx.request`。用 YAML `parameters` 时它是字典，读取 `ctx.request["name"]`。任一 Step 声明了 `input_model` 时，省略 `parameters`，用 `ctx.request.name` 读取属性。其他 Step 可省略模型或声明同一个类。模型冲突会在装配时报告。
 

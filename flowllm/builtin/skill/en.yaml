@@ -1,7 +1,7 @@
 description: "Use $app to run the available tools and check their results."
 quick: "CLI quick start"
-service: 'Use the running service at `$url` or set `FLOWLLM_URL` to its deployed address. For local setup, run `$app start` with the same configuration.'
-cli: 'Run `$app JOB key=value`. Omit the arguments when none are needed.'
+service: 'Use the running service at `$url`. For local setup, run `$app start` with the same configuration.'
+cli: 'Run `$app JOB key=value`. Omit the arguments when none are needed. Set `FLOWLLM_URL` to the service root if its address changes. If authentication is enabled, the CLI reads the token from the configured environment variable (`FLOWLLM_TOKEN` by default).'
 help: 'Inspect a command with `$app help name=JOB`.'
 result: 'Check `success` before reading `answer`. On failure, inspect `metadata.error`. Confirm intent before changing state and keep credentials private.'
 tools: "Available tools"
@@ -15,5 +15,5 @@ stream: "Read events until `[DONE]`."
 mcp: "MCP access"
 endpoint: 'Connect over Streamable HTTP at `$url$path`.'
 published: 'Configured tools (subject to authorization) — $names'
-mapping: 'Use only tools available to your client. Pass CLI arguments as a JSON object, preserving their types. Use `{}` for no arguments.'
+mapping: 'For an authenticated service, configure a Bearer token in the MCP client. Use only tools available to your client. Pass CLI arguments as a JSON object, preserving their types. Use `{}` for no arguments.'
 equivalent: 'For example, `$command` maps to `$tool` with `$args`.'

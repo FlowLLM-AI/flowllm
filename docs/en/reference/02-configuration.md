@@ -2,7 +2,7 @@
 
 [中文](../../zh/reference/02-configuration.md)
 
-See the [full default configuration](../../defaults.yaml). Save just your overrides in `app.yaml`. Start the service with `flowdemo start config=app.yaml` and call it with `flowdemo greet config=app.yaml name=Flow`.
+For a single override, use `flowdemo start service.port=8090`. To reuse the configuration, save the following as `app.yaml`. See the [full defaults](../../defaults.yaml).
 
 ```yaml
 workspace_dir: .flowdemo-test
@@ -15,7 +15,21 @@ skill:
   language: zh
 ```
 
-This override publishes only `flowdemo_greet` over MCP. Both `/greet` and `/languages` remain available over HTTP. Generate matching instructions with `flowdemo start job=build_skill config=app.yaml --output SKILL.md`. When finished, run `flowdemo daemon stop config=app.yaml`.
+Choose one launch method in terminal A. The following uses the file. Command-line overrides take precedence.
+
+```sh
+flowdemo start config=app.yaml
+```
+
+Run these in the same directory in terminal B. An existing `FLOWLLM_URL` overrides the client address from the file.
+
+```sh
+flowdemo health_check config=app.yaml
+flowdemo greet config=app.yaml name=Flow
+flowdemo build_skill config=app.yaml --output skills/flowdemo/SKILL.md
+```
+
+MCP at `http://127.0.0.1:8090/mcp` exposes only `flowdemo_greet`. HTTP still serves `/greet` and `/languages`. Stop with `flowdemo daemon stop config=app.yaml`.
 
 ## Configuration sources
 
@@ -52,7 +66,7 @@ The configuration models supply field defaults. Presets declare jobs, components
 | `job_history_limit` | `100` | Completed records retained per job. Set to 0 to keep none. |
 | `skill.language` | `en` | Either `en` or `zh` |
 | `skill.description` | Empty string | App purpose and trigger for the skill. A packaged translation can set `description`. |
-| `skill.examples` | `{}` | JSON arguments by raw job name. The generator validates them and uses them for both CLI and MCP. |
+| `skill.examples` | `{}` | JSON arguments by raw job name. Local generation validates them for CLI and MCP examples. Remote generation omits them. |
 | `skill.templates` | `{}` | Introductions by application version and language. Set `AppSpec.skill_locales` in Python for packaged translations. See [Generate an agent skill](../getting-started/03-skill.md). |
 | `components` | `{}` | `backend` and constructor arguments by component type and instance name |
 | `jobs` | Merged from presets | Configure the fields below under each original job name |
@@ -60,6 +74,8 @@ The configuration models supply field defaults. Presets declare jobs, components
 ## Job settings
 
 These defaults apply to new jobs. Write each step as `{backend: implementation, option: value}`. Refer to dependencies by instance name.
+
+FlowDemo already sets `enable_serve: true` for `greet` and `languages`. Explicitly publish new jobs. Without credentials, only local clients can call published jobs that permit anonymous access. Once authentication is enabled, even jobs with `requires_auth=false` require a token.
 
 | Field under `jobs.<name>` | Default | Meaning |
 | --- | --- | --- |
@@ -93,7 +109,7 @@ Start job names with an ASCII letter, followed by letters, digits, or underscore
 
 In both allowlists, `null` adds no restriction and `[]` hides every job. Use **original job names** for allowlists, roles, and permissions. Publication requires `enabled`, `enable_serve`, allowlist membership, and role access. MCP publishes only `base` jobs and excludes `manage_service`.
 
-`FLOWLLM_URL` overrides the service URL for remote CLI calls only. For wildcard listeners (`0.0.0.0` or `::`), the CLI and generated skill use the local loopback address. Export variables in the launch environment. FlowLLM does not load `.env` automatically. See [example.env](../../../example.env).
+`FLOWLLM_URL` overrides the CLI destination and leaves the listener unchanged. For wildcard listeners (`0.0.0.0` or `::`), the CLI defaults to loopback and a locally generated skill uses that address. A remotely generated skill omits the address. Export variables in the launch environment. FlowLLM does not load `.env` automatically. See [example.env](../../../example.env).
 
 Once any token is configured, every HTTP job request and MCP connection needs a valid bearer token, including `help` and `health_check`. See [Deployment and authentication](../operations/01-deployment.md).
 

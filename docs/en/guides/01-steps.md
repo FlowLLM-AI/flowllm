@@ -45,6 +45,7 @@ A multi-step job declares its inputs once in the configuration. Merge `welcome` 
 ```yaml
 jobs:
   welcome:
+    enable_serve: true
     parameters:
       properties:
         name: {type: string, minLength: 1}
@@ -54,7 +55,7 @@ jobs:
       - {backend: welcome, greeter: default}
 ```
 
-Run `flowdemo start job=welcome name=ada` and expect `Hello, Ada!`. Each step gets its own copy of ordinary settings such as lists and dictionaries. Use `ctx.values` for intermediate results. Components injected through `Ref` stay shared.
+Run `flowdemo start` in terminal A with the updated application. Run `flowdemo welcome name=ada` in terminal B and expect `Hello, Ada!`. For MCP, also add `welcome` to FlowDemo’s `service.mcp.jobs`. Each step gets its own copy of ordinary settings such as lists and dictionaries. Use `ctx.values` for intermediate results. Components injected through `Ref` stay shared.
 
 All steps in a call share one `ctx.request`. With YAML `parameters` it is a dictionary, so use `ctx.request["name"]`. If any step declares `input_model`, omit `parameters` and use attributes such as `ctx.request.name`. Other steps may omit the model or declare the same class. Conflicting declarations fail during setup.
 

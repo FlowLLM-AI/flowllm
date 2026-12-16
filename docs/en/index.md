@@ -8,7 +8,9 @@ Build a Python application once and call it through CLI, MCP, HTTP, or the Pytho
 
 | Guide | What you’ll do |
 | --- | --- |
-| [Quickstart](getting-started/01-quickstart.md) | Install FlowDemo and run a greeting locally |
+| [Quickstart](getting-started/01-quickstart.md) | Install and start FlowDemo, check readiness and greet someone from another terminal |
+| [Startup and authentication](operations/01-deployment.md) | Change the port and workspace or enable tokens |
+| [Four interfaces](reference/01-api.md) | Call `greet` via CLI, MCP, HTTP or the in-process SDK |
 | [Build your first app](getting-started/02-first-app.md) | Connect two jobs to a shared component and publish them |
 | [Generate an agent skill](getting-started/03-skill.md) | Create an English or Chinese guide for your application |
 | [Connect an agent](getting-started/04-agent.md) | Ask an agent to discover the available languages and greet someone |

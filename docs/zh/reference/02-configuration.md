@@ -2,7 +2,7 @@
 
 [English](../../en/reference/02-configuration.md)
 
-查看[完整默认配置](../../defaults.yaml)，把需要修改的项写进 `app.yaml`，用 `flowdemo start config=app.yaml` 启动服务，再用 `flowdemo greet config=app.yaml name=Flow` 调用。
+只需要修改个别参数时，可以直接用 `flowdemo start service.port=8090`。要复用配置，参照[完整默认配置](../../defaults.yaml)，将以下内容保存为 `app.yaml`。
 
 ```yaml
 workspace_dir: .flowdemo-test
@@ -15,7 +15,21 @@ skill:
   language: zh
 ```
 
-这份配置只向 MCP 发布 `flowdemo_greet`。HTTP 仍可访问 `/greet` 和 `/languages`。用 `flowdemo start job=build_skill config=app.yaml --output SKILL.md` 生成对应说明。结束时运行 `flowdemo daemon stop config=app.yaml`。
+终端 A 选择一种启动方式。下面使用文件，命令行同名参数优先。
+
+```sh
+flowdemo start config=app.yaml
+```
+
+终端 B 在同一目录执行。若已设置 `FLOWLLM_URL`，它会覆盖文件中的客户端地址。
+
+```sh
+flowdemo health_check config=app.yaml
+flowdemo greet config=app.yaml name=Flow
+flowdemo build_skill config=app.yaml --output skills/flowdemo/SKILL.md
+```
+
+MCP 连接 `http://127.0.0.1:8090/mcp`，仅发布 `flowdemo_greet`。HTTP 仍可访问 `/greet` 和 `/languages`。用完后执行 `flowdemo daemon stop config=app.yaml`。
 
 ## 配置从哪里来
 
@@ -52,7 +66,7 @@ skill:
 | `job_history_limit` | `100` | 每个 Job 保留的已结束记录数，0 表示不保留 |
 | `skill.language` | `en` | 可选 `en` 或 `zh` |
 | `skill.description` | 空字符串 | 应用用途与触发场景。中文描述放在应用语言文件的 `description` 中 |
-| `skill.examples` | `{}` | 按 Job 原名配置 JSON 示例参数。CLI 和 MCP 共用，生成时只校验参数 |
+| `skill.examples` | `{}` | 按 Job 原名配置 JSON 示例参数。本地生成时校验并用于 CLI 和 MCP 示例。远程生成时省略 |
 | `skill.templates` | `{}` | 按应用版本和语言组织的引言。包内翻译由 Python 侧 `AppSpec.skill_locales` 指定，见[生成 Skill](../getting-started/03-skill.md) |
 | `components` | `{}` | 按组件类型、实例名配置 `backend` 和构造参数 |
 | `jobs` | 由预设合并 | 按原始 Job 名配置下表字段 |
@@ -60,6 +74,8 @@ skill:
 ## Job 配置
 
 以下默认值针对新建的 Job。每个 Step 都写作 `{backend: 实现名, 参数名: 值}`，依赖用实例名引用。
+
+FlowDemo 已为 `greet` 和 `languages` 设置 `enable_serve: true`，启动即可调用。新建 Job 要显式发布。未配置令牌时，只有本机可以匿名访问已发布且允许匿名的 Job。开启鉴权后，即使 `requires_auth=false` 也要提供有效令牌。
 
 | `jobs.<name>` 下的字段 | 默认值 | 含义 |
 | --- | --- | --- |
@@ -93,7 +109,7 @@ Job 名以英文字母开头，后续可用英文字母、数字和下划线。�
 
 两个名单的 `null` 表示不额外限制，`[]` 表示全部隐藏。名单、角色和权限都写**原始 Job 名**。必须同时通过 `enabled`、`enable_serve`、名单和角色检查。MCP 只发布 `base`，且排除 `manage_service`。
 
-`FLOWLLM_URL` 仅覆盖远程 CLI 使用的服务地址。服务监听 `0.0.0.0` 或 `::` 时，CLI 和生成的 Skill 使用本机回环地址。请在启动环境中导出变量。FlowLLM 不会自动读取 `.env`，变量名见 [example.env](../../../example.env)。
+`FLOWLLM_URL` 覆盖 CLI 连接的服务根地址，不改变监听地址。服务监听 `0.0.0.0` 或 `::` 时，CLI 默认连接本机回环地址，本地生成的 Skill 也使用该地址。远程生成的 Skill 省略地址。请在启动环境中导出变量。FlowLLM 不会自动读取 `.env`，变量名见 [example.env](../../../example.env)。
 
 只要配置了任意令牌，调用 HTTP 工具和连接 MCP 都要提供有效的 Bearer 令牌，包括查询 `help` 和 `health_check`。角色示例见[部署与鉴权](../operations/01-deployment.md)。
 

@@ -4,7 +4,7 @@
 
 每个 [Application](../../flowllm/core/application.py) 都有自己的配置、组件和 Job。[FlowDemo](../../flowdemo/flowdemo/__init__.py) 定义了 `greet` 和 `languages` 两个 Job，共用一个 `Greeter`。CLI、MCP、HTTP 和 Python SDK 都能调用同一份实现。
 
-`flowdemo build_skill` 读取同一份应用配置，生成[供 Agent 使用的指南](getting-started/03-skill.md)。Agent 发起调用时，由服务检查访问权限。
+在终端 A 执行 `flowdemo start`，终端 B 运行 `flowdemo greet name=Flow`。`flowdemo build_skill` 从同一服务生成[当前身份可用的命令清单](getting-started/03-skill.md)。
 
 ![CLI、HTTP 和 MCP 共用 HttpService，进程内 SDK 直接进入 Application。JobManager 调用 greet，GreetStep 生成问候语。](../figure/architecture.svg)
 
@@ -32,9 +32,9 @@
 
 | 需求 | 入口 | 生命周期 |
 | --- | --- | --- |
+| 为多个客户端提供服务 | `flowdemo start` | Daemon 管理 Worker，Worker 提供 HTTP、MCP 并运行调度器 |
 | 在终端验证一次逻辑 | `flowdemo start job=greet name=Flow` | 创建应用，执行一次后退出 |
 | 在已有程序中调用 | `async with FlowDemo() as app` | 宿主管理，默认不开端口、不启动调度器 |
-| 为多个客户端提供服务 | `flowdemo start` | Daemon 管理 Worker，Worker 提供 HTTP、MCP 并运行调度器 |
 | 执行需要独立进程的计算 | 应用注册 `BaseTask` 后提交 | Daemon 单独管理任务进程，重启 Worker 时可继续运行 |
 
 [Step 与组件](guides/01-steps.md) · [进程关系](operations/01-deployment.md) · [文档首页](index.md)

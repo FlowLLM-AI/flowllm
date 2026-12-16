@@ -2,11 +2,11 @@
 
 [中文](../../zh/getting-started/02-first-app.md)
 
-[FlowDemo](../../../flowdemo/README.md) is a small Python application. It can list supported languages and greet a person in either language. [Install it](01-quickstart.md), then try both jobs.
+[FlowDemo](../../../flowdemo/README.md) is a small Python application. It can list supported languages and greet a person in either language. [Install it](01-quickstart.md), run `flowdemo start` in terminal A and call both jobs from terminal B at the default `http://127.0.0.1:8080`.
 
 ```sh
-flowdemo start job=languages
-flowdemo start job=greet name=Flow language=zh
+flowdemo languages
+flowdemo greet name=Flow language=zh
 ```
 
 The first job returns `["en", "zh"]` and the second returns `"你好，Flow！"` in `answer`.
@@ -125,19 +125,19 @@ jobs:
     steps: [{backend: languages_step, greeter: default}]
 ```
 
-`enable_serve` makes a job available over HTTP and the remote CLI. `service.mcp.jobs` selects which jobs to expose as MCP tools. The `skill.examples` entry supplies sample arguments for the generated guide.
+`enable_serve` makes a job available over HTTP and the remote CLI. `service.mcp.jobs` selects which jobs to expose as MCP tools. The `skill.examples` entry supplies sample arguments for locally generated guides.
 
 ## Run the app
 
-Run `flowdemo start` in one terminal. In another, call the running app.
+After changing code or settings, stop the service with `flowdemo daemon stop` and run `flowdemo start` again in terminal A. In terminal B, try the default local service. Set `FLOWLLM_TOKEN` first if you [enabled authentication](../operations/01-deployment.md).
 
 ```sh
 flowdemo help name=greet
 flowdemo greet name=Flow
-curl --json '{"name":"Flow"}' http://127.0.0.1:8080/greet
+curl --json '{"name":"Flow"}' "${FLOWLLM_URL:-http://127.0.0.1:8080}/greet"
 ```
 
-Both greeting calls return `Hello, Flow!`. Try the [MCP and Python SDK examples](../reference/01-api.md), then stop the service with `flowdemo daemon stop`.
+If authentication is enabled, add `-H "Authorization: Bearer $FLOWLLM_TOKEN"` to `curl`. Both greeting calls return `Hello, Flow!`. Try the [MCP and Python SDK examples](../reference/01-api.md), then stop the service with `flowdemo daemon stop`.
 
 ## Start your own app from FlowDemo
 
@@ -149,7 +149,14 @@ With FlowLLM installed, get your own command running before changing the busines
 
 ```sh
 pip install -e .
-myapp start job=greet name=Flow language=zh
+myapp start
+```
+
+In terminal B, enter the same `myapp/` project directory, check the new app and stop it.
+
+```sh
+myapp greet name=Flow language=zh
+myapp daemon stop
 ```
 
 Once you see `你好，Flow！`, write your own components and steps in `myapp/greetings.py` and assemble jobs in `myapp/default.yaml`.

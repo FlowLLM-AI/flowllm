@@ -4,6 +4,8 @@
 
 A job defines how the application runs a set of steps. [FlowDemo](../getting-started/02-first-app.md) uses `base` for `greet` and `languages`. For larger workloads, choose a backend based on who starts the job and when the caller needs results.
 
+Run `flowdemo start` in terminal A and `flowdemo greet name=Flow` in terminal B. See which backends support the [other interfaces](../reference/01-api.md). Before starting the scheduler example, free the port with `flowdemo daemon stop`.
+
 ![A base job returns one answer and a stream sends chunks. In these examples the background job waits 30 seconds between runs and the cron job runs daily at 09:00.](../../figure/jobs.svg)
 
 | Backend | Trigger | Example | Configuration |

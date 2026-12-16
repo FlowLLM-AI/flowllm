@@ -2,7 +2,23 @@
 
 [中文](../../zh/reference/01-api.md)
 
-Start [FlowDemo](../getting-started/02-first-app.md) with `flowdemo start` for remote calls. The SDK runs in process.
+**Terminal A** starts the service. Leave it running. With the defaults you can also run `flowdemo start`.
+
+```sh
+# HTTP  http://127.0.0.1:8080
+# MCP   http://127.0.0.1:8080/mcp
+# Optional on loopback. Uncomment and replace the token to enable authentication.
+# export FLOWLLM_TOKEN="<your-private-token>"
+
+# Host and port are optional. For these defaults, run flowdemo start.
+flowdemo start service.host=127.0.0.1 service.port=8080
+```
+
+The default listener is `http://127.0.0.1:8080` on this machine. No token is needed until you set `FLOWLLM_TOKEN` on the server or configure role tokens. Then every remote request, including health checks, needs a valid token. The CLI reads it from the environment. HTTP and MCP use Bearer authentication. Binding to a non-loopback address requires authentication.
+
+If the host or port changes, set `FLOWLLM_URL` in terminal B to the service root without a trailing slash. In a separate MCP client, use the new address with `/mcp` appended. See [startup options and authentication](../operations/01-deployment.md).
+
+In **terminal B**, set `FLOWLLM_TOKEN` if authentication is enabled, then check readiness with `flowdemo health_check`. Look for `answer.ready=true`. The four examples call `greet`. Skip startup and the health check for the embedded SDK.
 
 | Job type | Remote CLI | HTTP | MCP | Embedded SDK |
 | --- | --- | --- | --- | --- |
@@ -16,6 +32,11 @@ Remote calls require [publication and caller access](02-configuration.md).
 ## CLI
 
 ```sh
+# Optional. Override the service root if the host or port changed.
+# export FLOWLLM_URL="http://127.0.0.1:8080"
+# Required only for authenticated services. Use a valid token for this server.
+# export FLOWLLM_TOKEN="<your-private-token>"
+
 flowdemo help name=greet
 flowdemo languages
 flowdemo greet name=Flow
@@ -40,8 +61,14 @@ Local and remote jobs share `--output FILE`. For example, `flowdemo greet name=F
 
 ## HTTP
 
+<!-- example http -->
+
 ```sh
-curl --json '{"name":"Flow"}' http://127.0.0.1:8080/greet
+# Default local service
+curl --json '{"name":"Flow"}' "${FLOWLLM_URL:-http://127.0.0.1:8080}/greet"
+
+# For authenticated services, use this command instead
+# curl -H "Authorization: Bearer $FLOWLLM_TOKEN" --json '{"name":"Flow"}' "${FLOWLLM_URL:-http://127.0.0.1:8080}/greet"
 ```
 
 Send `POST /<job_name>` with a JSON object. An empty body is equivalent to `{}`. With authentication enabled, add `Authorization: Bearer <token>`. A Python `Request` model trims strings and rejects unknown fields by default. `greet` uses [GreetRequest](../../../flowdemo/flowdemo/greetings.py). Jobs that declare YAML `parameters` use JSON Schema. They preserve whitespace and reject extra fields unless the schema allows them.
@@ -95,14 +122,19 @@ During idle periods, the server may send `: ping`. Once streaming starts, errors
 
 ## MCP
 
-FlowDemo exposes `greet` and `languages` over Streamable HTTP at `/mcp`.
+In an MCP client, select Streamable HTTP and enter `http://127.0.0.1:8080/mcp`. Call `greet` with `{"name":"Flow"}`. Set a Bearer token if authentication is enabled. This Python example reads the optional URL and token from the environment.
+
+<!-- example mcp -->
 
 ```python
 import asyncio
+import os
 from fastmcp import Client
 
 async def main():
-    async with Client("http://127.0.0.1:8080/mcp") as client:
+    url = os.getenv("FLOWLLM_URL") or "http://127.0.0.1:8080"
+    token = os.getenv("FLOWLLM_TOKEN") or None
+    async with Client(url.rstrip("/") + "/mcp", auth=token) as client:
         print([tool.name for tool in await client.list_tools()])
         result = await client.call_tool("greet", {"name": "Flow"})
         print(result.structured_content["answer"])
@@ -113,6 +145,8 @@ asyncio.run(main())
 The tool name is `service.mcp.prefix` followed directly by the original job name. The default prefix is empty. If a client adds aliases, use the name returned by discovery. On failure, check the client exception or error flag.
 
 ## Python SDK
+
+The SDK creates the app in the current Python process. It needs no server, port or token.
 
 <!-- example sdk -->
 

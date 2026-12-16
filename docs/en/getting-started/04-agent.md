@@ -2,16 +2,32 @@
 
 [中文](../../zh/getting-started/04-agent.md)
 
-## 1. Start FlowDemo and load its skill
+## 1. Start the service and generate a skill
 
-[Install FlowDemo](01-quickstart.md). Add `language=zh` to generate Chinese instructions.
+[Install FlowDemo](01-quickstart.md). If the service is not running, start it in terminal A.
 
 ```sh
-flowdemo start job=build_skill --output skills/flowdemo/SKILL.md
-flowdemo start
+# HTTP  http://127.0.0.1:8080
+# MCP   http://127.0.0.1:8080/mcp
+# Optional on loopback. Uncomment and replace the token to enable authentication.
+# export FLOWLLM_TOKEN="<your-private-token>"
+
+# Host and port are optional. For these defaults, run flowdemo start.
+flowdemo start service.host=127.0.0.1 service.port=8080
 ```
 
-Copy `skills/flowdemo/` into the agent’s skills directory and reload its skills.
+In terminal B, use the agent’s credentials to generate the guide.
+
+```sh
+# Optional. Override the service root if the host or port changed.
+# export FLOWLLM_URL="http://127.0.0.1:8080"
+# Required only for authenticated services. Use a valid token for this server.
+# export FLOWLLM_TOKEN="<your-private-token>"
+
+flowdemo build_skill language=en --output skills/flowdemo/SKILL.md
+```
+
+Copy `skills/flowdemo/` to the agent’s skills directory and reload it. Local access needs no token by default. When authentication is enabled, set `FLOWLLM_TOKEN` for the CLI or supply the Bearer token in MCP. A restricted role needs access to `build_skill` to generate the guide.
 
 ## 2. Choose an interface
 

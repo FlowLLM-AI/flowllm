@@ -200,13 +200,16 @@ for (const page of pages) {
   const peers = pages.filter(p => p.lang === page.lang)
   if (!page.file) {
     const demo = samples[page.lang]
-    for (const name of ['setup', 'run', 'tool', 'sdk', 'response', 'build', 'excerpt']) {
+    for (const name of ['setup', 'start', 'run', 'tool', 'http', 'mcp', 'sdk', 'response', 'build', 'excerpt']) {
       if (!demo[name]) throw Error('Missing ' + page.lang + ' example ' + name)
     }
     const { answer, metadata } = JSON.parse(demo.response)
     const step = demo.tool.match(/class (\w+)\(BaseStep\)/)?.[1]
-    if (!step || !demo.run.includes('job=' + metadata.job)) throw Error('Inconsistent greeting examples')
-    page.demo = { ...demo, step, answer, job: metadata.job, cli: demo.run.split(' ')[0],
+    const cli = demo.start.match(/^([\w-]+) start(?: |$)/m)?.[1]
+    if (!step || !cli || !demo.run.includes(cli + ' ' + metadata.job + ' ')) {
+      throw Error('Inconsistent greeting examples')
+    }
+    page.demo = { ...demo, step, answer, job: metadata.job, cli,
       guide: peers.find(p => p.key === 'getting-started/02-first-app.md'),
       preview: new MarkdownIt().render(demo.excerpt) }
   }

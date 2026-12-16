@@ -2,16 +2,32 @@
 
 [English](../../en/getting-started/04-agent.md)
 
-## 1. 启动 FlowDemo 并加载 Skill
+## 1. 启动服务并生成 Skill
 
-[安装 FlowDemo](01-quickstart.md)。省略 `language=zh` 生成英文版。
+[安装 FlowDemo](01-quickstart.md)。如果还没有服务，在终端 A 运行以下命令。
 
 ```sh
-flowdemo start job=build_skill language=zh --output skills/flowdemo/SKILL.md
-flowdemo start
+# HTTP  http://127.0.0.1:8080
+# MCP   http://127.0.0.1:8080/mcp
+# 可选：本机默认免鉴权。启用鉴权时取消下一行注释并替换令牌
+# export FLOWLLM_TOKEN="<your-private-token>"
+
+# 地址和端口均可选。使用默认值时可简写为 flowdemo start
+flowdemo start service.host=127.0.0.1 service.port=8080
 ```
 
-将 `skills/flowdemo/` 复制到 Agent 的技能目录，重新加载技能。
+在终端 B 设置 Agent 的访问凭证并生成指南。
+
+```sh
+# 可选：改了地址或端口时，填服务根地址
+# export FLOWLLM_URL="http://127.0.0.1:8080"
+# 仅在服务启用鉴权时必填，使用服务端认可的令牌
+# export FLOWLLM_TOKEN="<your-private-token>"
+
+flowdemo build_skill language=zh --output skills/flowdemo/SKILL.md
+```
+
+将 `skills/flowdemo/` 复制到 Agent 的技能目录，重新加载技能。默认在本机免鉴权。启用鉴权后，CLI 需要 `FLOWLLM_TOKEN`，MCP 需要对应的 Bearer Token。若使用受限角色，生成指南时需允许 `build_skill`。
 
 ## 2. 选择一种调用方式
 

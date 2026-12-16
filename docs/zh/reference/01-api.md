@@ -2,7 +2,23 @@
 
 [English](../../en/reference/01-api.md)
 
-远程调用前用 `flowdemo start` 启动 [FlowDemo](../getting-started/02-first-app.md)。SDK 在进程内直接调用。
+**终端 A** 启动服务并保持运行。用默认值时也可以直接执行 `flowdemo start`。
+
+```sh
+# HTTP  http://127.0.0.1:8080
+# MCP   http://127.0.0.1:8080/mcp
+# 可选：本机默认免鉴权。启用鉴权时取消下一行注释并替换令牌
+# export FLOWLLM_TOKEN="<your-private-token>"
+
+# 地址和端口均可选。使用默认值时可简写为 flowdemo start
+flowdemo start service.host=127.0.0.1 service.port=8080
+```
+
+默认只监听本机 `http://127.0.0.1:8080`，未配置鉴权时无需 token。服务端设置 `FLOWLLM_TOKEN` 或配置角色令牌后，所有远程请求都要带有效 token，包括健康检查。CLI 从环境变量读取，HTTP 和 MCP 使用 Bearer 认证。监听非回环地址必须配置鉴权。
+
+更换地址或端口时，将终端 B 的 `FLOWLLM_URL` 设为服务根地址（不带末尾的 `/`）。独立的 MCP 客户端需要单独配置新地址和 `/mcp` 路径。详见[启动参数与鉴权](../operations/01-deployment.md)。
+
+**终端 B** 在启用鉴权时先设置 `FLOWLLM_TOKEN`，然后用 `flowdemo health_check` 确认 `answer.ready=true`。以下四种方式都调用 `greet`。使用进程内 SDK 时可以跳过启动和健康检查。
 
 | 调用类型 | 远程 CLI | HTTP | MCP | 进程内 SDK |
 | --- | --- | --- | --- | --- |
@@ -16,6 +32,11 @@
 ## CLI
 
 ```sh
+# 可选：改了地址或端口时，填服务根地址
+# export FLOWLLM_URL="http://127.0.0.1:8080"
+# 仅在服务启用鉴权时必填，使用服务端认可的令牌
+# export FLOWLLM_TOKEN="<your-private-token>"
+
 flowdemo help name=greet
 flowdemo languages
 flowdemo greet name=Flow
@@ -40,8 +61,14 @@ flowdemo greet name=Flow
 
 ## HTTP
 
+<!-- example http -->
+
 ```sh
-curl --json '{"name":"Flow"}' http://127.0.0.1:8080/greet
+# 本机默认免鉴权
+curl --json '{"name":"Flow"}' "${FLOWLLM_URL:-http://127.0.0.1:8080}/greet"
+
+# 可选：开启鉴权时，改用下面这条命令
+# curl -H "Authorization: Bearer $FLOWLLM_TOKEN" --json '{"name":"Flow"}' "${FLOWLLM_URL:-http://127.0.0.1:8080}/greet"
 ```
 
 请求格式为 `POST /<job_name>`，请求体为 JSON 对象，空请求体等价于 `{}`。启用认证后附带 `Authorization: Bearer <token>`。Python 的 `Request` 模型默认去除字符串首尾空白并拒绝未知字段。`greet` 使用 [GreetRequest](../../../flowdemo/flowdemo/greetings.py)。在 YAML 中声明 `parameters` 的 Job 使用 JSON Schema 校验，会保留空白，默认拒绝额外字段。
@@ -95,14 +122,19 @@ data: [DONE]
 
 ## MCP
 
-FlowDemo 通过 `/mcp` 提供 Streamable HTTP 服务，默认发布 `greet` 和 `languages`。
+在 MCP 客户端选择 Streamable HTTP，填写 `http://127.0.0.1:8080/mcp`。选择工具 `greet`，传入 `{"name":"Flow"}`。如果服务启用了鉴权，再填写 Bearer Token。下面的 Python 示例会从环境变量读取地址和令牌。
+
+<!-- example mcp -->
 
 ```python
 import asyncio
+import os
 from fastmcp import Client
 
 async def main():
-    async with Client("http://127.0.0.1:8080/mcp") as client:
+    url = os.getenv("FLOWLLM_URL") or "http://127.0.0.1:8080"
+    token = os.getenv("FLOWLLM_TOKEN") or None
+    async with Client(url.rstrip("/") + "/mcp", auth=token) as client:
         print([tool.name for tool in await client.list_tools()])
         result = await client.call_tool("greet", {"name": "Flow"})
         print(result.structured_content["answer"])
@@ -113,6 +145,8 @@ asyncio.run(main())
 工具名为 `service.mcp.prefix` 与原始 Job 名直接拼接。默认前缀为空。客户端额外添加别名时，以工具发现结果为准。工具调用失败时检查客户端异常或错误标记。
 
 ## Python SDK
+
+SDK 在当前 Python 进程中创建应用，无需后台服务、端口或令牌。
 
 <!-- example sdk -->
 

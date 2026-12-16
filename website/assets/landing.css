@@ -70,7 +70,8 @@ h1 span,em { color:transparent; background:var(--gradient); background-clip:text
 .editor .code-block { border:0; background:none }
 .editor .code-head { padding:10px 17px 10px 25px; font-size:13px }
 .editor pre { padding:25px; min-height:94px; white-space:pre; font-size:clamp(12px,1.05vw,13px) }
-.editor small { color:var(--muted); display:block; padding-inline:25px; overflow-wrap:anywhere }
+.editor code[data-language=sh],.finale code[data-language=sh] { white-space:pre-wrap; overflow-wrap:anywhere }
+.editor small { color:var(--muted); display:block; padding:0 25px 18px; overflow-wrap:anywhere }
 .answer { margin:22px 25px 25px; border-top:1px solid var(--border); padding-top:20px; font:15px var(--mono); color:var(--accent) }
 .answer svg { margin-right:10px }
 .example-links { display:flex; gap:12px 30px; flex-wrap:wrap; justify-content:center; margin-top:30px }

@@ -18,6 +18,8 @@ run_cli(Sample)' start jobs.manage_task.enable_serve=true
 
 **Terminal B** · Submit a task
 
+Run from the repository root. The CLI connects to `http://127.0.0.1:8080` by default. Run `unset FLOWLLM_URL` if a previous example pointed to a different server.
+
 ```sh
 flowllm manage_task action=types
 REQUEST_KEY="count-$(python -c 'import uuid; print(uuid.uuid4().hex)')"
@@ -93,7 +95,7 @@ class SubmitCounter(BaseStep):
 
 Only instances connected to a daemon provide this component. When a step submits work, the framework adds the task ID to the calling job’s `metadata.task_ids` for tracing.
 
-The [sample app](../../../tests/integration/sample_app.py) registers this step with `@register("submit_counter")`. Stop the service from section 1 first. Save this configuration as `counter.yaml` at the repository root.
+The [sample app](../../../tests/integration/sample_app.py) registers this step with `@register("submit_counter")`. First stop the service from section 1 with `flowllm daemon stop workspace_dir=.sample` in the repository root. Save this configuration as `counter.yaml` at the repository root.
 
 ```yaml
 jobs:
@@ -105,18 +107,22 @@ jobs:
     enable_serve: true
 ```
 
-In terminal A, generate the skill before starting the service. The `submit_counter` entry in `skills/sample/SKILL.md` flags the managed service requirement.
+Start the service in terminal A with that configuration.
 
 ```sh
-PYTHONPATH=tests/integration python -c 'from sample_app import Sample
-from flowllm import run_cli
-run_cli(Sample)' start job=build_skill config=counter.yaml --output skills/sample/SKILL.md
 PYTHONPATH=tests/integration python -c 'from sample_app import Sample
 from flowllm import run_cli
 run_cli(Sample)' start config=counter.yaml
 ```
 
-Use the same `FLOWLLM_TOKEN` in terminal B. Once the service is ready, submit the work and query its status.
+Set the same `FLOWLLM_TOKEN` in terminal B. Use the framework CLI to request a skill from the running service. The resulting `skills/sample/SKILL.md` lists `submit_counter` and any authorized management jobs.
+
+```sh
+flowllm health_check
+flowllm build_skill language=en --output skills/sample/SKILL.md
+```
+
+The guide uses the application name `sample` as its command. This example has no installed `sample` executable. For remote calls, use `flowllm` with the same job name and arguments.
 
 ```sh
 REQUEST_KEY="count-$(python -c 'import uuid; print(uuid.uuid4().hex)')"

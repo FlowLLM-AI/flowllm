@@ -4,7 +4,7 @@
 
 Each [Application](../../flowllm/core/application.py) owns its configuration, components and jobs. [FlowDemo](../../flowdemo/flowdemo/__init__.py) defines two jobs, `greet` and `languages`. Both use one `Greeter`. The CLI, MCP, HTTP and Python SDK call those jobs without separate implementations.
 
-`flowdemo build_skill` reads the same application configuration to generate [one guide for the agent](getting-started/03-skill.md). The service checks permissions when the agent calls a job.
+Run `flowdemo start` in terminal A and call `flowdemo greet name=Flow` in terminal B. Run `flowdemo build_skill` against that service for a [guide to the current caller’s commands](getting-started/03-skill.md).
 
 ![Remote CLI, HTTP, and MCP share HttpService. The embedded SDK calls the app directly. Both paths run the greet job and return the greeting from GreetStep.](../figure/architecture.svg)
 
@@ -32,9 +32,9 @@ Steps share a context for the duration of one call. The [response metadata](refe
 
 | Goal | Entry point | Lifecycle |
 | --- | --- | --- |
+| Serve multiple clients | `flowdemo start` | The daemon supervises a worker that serves HTTP and MCP and runs the scheduler. |
 | Try a single call in a terminal | `flowdemo start job=greet name=Flow` | Create the application, run once, and exit |
 | Call from an existing program | `async with FlowDemo() as app` | The host manages the instance. By default it opens no port and starts no scheduler. |
-| Serve multiple clients | `flowdemo start` | The daemon supervises a worker that serves HTTP and MCP and runs the scheduler. |
 | Run a computation in a separate process | Register a `BaseTask` and submit it | The daemon manages task processes independently. They can survive a worker restart. |
 
 [Steps and components](guides/01-steps.md) · [Process model](operations/01-deployment.md) · [Documentation](index.md)

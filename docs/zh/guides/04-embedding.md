@@ -58,14 +58,15 @@ asyncio.run(main())
 
 ## 连接已运行的应用
 
-用 `flowdemo start` 启动服务。
+要从 Python 访问已有服务，请使用下面的 HTTP 或 MCP 客户端。在终端 A 执行 `flowdemo start`，在终端 B 运行脚本。本机默认无需令牌。服务开启鉴权时，在终端 B 设置 `FLOWLLM_TOKEN`。
 
 ```python
 import asyncio
+import os
 from flowllm.components import HttpClient, MCPClient
 
 async def main():
-    root = "http://127.0.0.1:8080"
+    root = (os.getenv("FLOWLLM_URL") or "http://127.0.0.1:8080").rstrip("/")
     for client in (HttpClient(url=root), MCPClient(url=root + "/mcp")):
         await client.start()
         try:

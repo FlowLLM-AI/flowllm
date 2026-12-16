@@ -18,6 +18,8 @@ run_cli(Sample)' start jobs.manage_task.enable_serve=true
 
 **终端 B** · 提交任务
 
+在仓库根目录执行。框架 CLI 默认向 `http://127.0.0.1:8080` 发送请求。若之前设置过其他地址，先执行 `unset FLOWLLM_URL`。
+
 ```sh
 flowllm manage_task action=types
 REQUEST_KEY="count-$(python -c 'import uuid; print(uuid.uuid4().hex)')"
@@ -93,7 +95,7 @@ class SubmitCounter(BaseStep):
 
 只有接入 Daemon 的实例才提供这个组件。由 Step 提交时，框架还会把任务 ID 加入本次 Job 的 `metadata.task_ids`，便于追踪。
 
-[示例应用](../../../tests/integration/sample_app.py)已通过 `@register("submit_counter")` 注册这个 Step。先停止第 1 节的服务。在仓库根目录把下面的配置保存为 `counter.yaml`。
+[示例应用](../../../tests/integration/sample_app.py)已通过 `@register("submit_counter")` 注册这个 Step。在仓库根目录执行 `flowllm daemon stop workspace_dir=.sample` 停止第 1 节的服务，等待还在运行的任务结束。在仓库根目录把下面的配置保存为 `counter.yaml`。
 
 ```yaml
 jobs:
@@ -105,18 +107,22 @@ jobs:
     enable_serve: true
 ```
 
-终端 A 中先生成 Skill，再启动服务。检查 `skills/sample/SKILL.md` 中的 `submit_counter`，它会提示需要受管服务。
+终端 A 用上述配置启动服务。
 
 ```sh
-PYTHONPATH=tests/integration python -c 'from sample_app import Sample
-from flowllm import run_cli
-run_cli(Sample)' start job=build_skill config=counter.yaml --output skills/sample/SKILL.md
 PYTHONPATH=tests/integration python -c 'from sample_app import Sample
 from flowllm import run_cli
 run_cli(Sample)' start config=counter.yaml
 ```
 
-终端 B 使用相同的 `FLOWLLM_TOKEN`。服务就绪后，提交并查询任务。
+终端 B 设置相同的 `FLOWLLM_TOKEN`。用框架 CLI 向该服务请求 Skill。生成的 `skills/sample/SKILL.md` 会列出 `submit_counter` 和已授权的管理任务。
+
+```sh
+flowllm health_check
+flowllm build_skill language=zh --output skills/sample/SKILL.md
+```
+
+示例应用名为 `sample`，因此指南里的命令以 `sample` 开头。仓库没有安装同名命令。使用本例时，将远程调用的命令名换成 `flowllm`，任务名和参数保持不变。
 
 ```sh
 REQUEST_KEY="count-$(python -c 'import uuid; print(uuid.uuid4().hex)')"

@@ -1,7 +1,7 @@
 description: "使用 $app 调用可用工具并检查执行结果。"
 quick: CLI 快速开始
-service: '使用已运行的服务 `$url`，也可以通过 `FLOWLLM_URL` 指定部署地址。在本地部署时，使用相同配置运行 `$app start`。'
-cli: '执行 `$app JOB key=value`，无参数时省略 `key=value`。'
+service: '使用已运行的服务 `$url`。在本地部署时，使用相同配置运行 `$app start`。'
+cli: '执行 `$app JOB key=value`，无参数时省略 `key=value`。服务地址有变时，用 `FLOWLLM_URL` 指定服务根地址。服务开启鉴权时，CLI 从配置的环境变量（默认 `FLOWLLM_TOKEN`）读取令牌。'
 help: '用 `$app help name=JOB` 查看命令的详细参数。'
 result: '先检查 `success`，成功时读取 `answer`，失败时查看 `metadata.error`。改变状态前确认用户意图，避免泄露凭证。'
 tools: 可用工具
@@ -15,7 +15,7 @@ stream: '逐条读取事件，直到收到 `[DONE]`。'
 mcp: MCP 接入
 endpoint: '通过 Streamable HTTP 连接 `$url$path`。'
 published: '已配置的工具（以实际授权为准）包括 $names。'
-mapping: '只调用客户端可见的工具。将 CLI 的键值参数转换为 JSON 对象，保留参数类型。无参数时传 `{}`。'
+mapping: '服务开启鉴权时，在 MCP 客户端配置 Bearer 令牌。只调用客户端可见的工具。将 CLI 的键值参数转换为 JSON 对象，保留参数类型。无参数时传 `{}`。'
 equivalent: '例如，`$command` 等价于调用 `$tool`，传入 `$args`。'
 
 jobs:

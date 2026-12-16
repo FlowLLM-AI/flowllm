@@ -2,11 +2,11 @@
 
 [English](../../en/getting-started/02-first-app.md)
 
-[FlowDemo](../../../flowdemo/README_ZH.md) 是一个可以独立安装的 Python 应用。它能查询支持的语言，也能按指定语言问候用户。[安装后](01-quickstart.md)可以分别运行这两个 Job。
+[FlowDemo](../../../flowdemo/README_ZH.md) 是一个可以独立安装的 Python 应用。它能查询支持的语言，也能按指定语言问候用户。[安装后](01-quickstart.md)在终端 A 运行 `flowdemo start`。终端 B 通过默认的 `http://127.0.0.1:8080` 调用两个 Job。
 
 ```sh
-flowdemo start job=languages
-flowdemo start job=greet name=Flow language=zh
+flowdemo languages
+flowdemo greet name=Flow language=zh
 ```
 
 两次调用的 `answer` 分别是 `["en", "zh"]` 和 `"你好，Flow！"`。
@@ -125,19 +125,19 @@ jobs:
     steps: [{backend: languages_step, greeter: default}]
 ```
 
-`enable_serve` 允许通过 HTTP 和远程 CLI 调用 Job。`service.mcp.jobs` 选择哪些 Job 对外提供 MCP 工具。`skill.examples` 为自动生成的使用指南提供示例参数。
+`enable_serve` 允许通过 HTTP 和远程 CLI 调用 Job。`service.mcp.jobs` 选择哪些 Job 对外提供 MCP 工具。`skill.examples` 为本地生成的使用指南提供示例参数。
 
 ## 运行应用
 
-在一个终端执行 `flowdemo start`，在另一个终端调用应用。
+修改代码或配置后，先运行 `flowdemo daemon stop`，再在终端 A 执行 `flowdemo start`。终端 B 验证参数和调用结果。若[启用了鉴权](../operations/01-deployment.md)，先在终端 B 设置 `FLOWLLM_TOKEN`。
 
 ```sh
 flowdemo help name=greet
 flowdemo greet name=Flow
-curl --json '{"name":"Flow"}' http://127.0.0.1:8080/greet
+curl --json '{"name":"Flow"}' "${FLOWLLM_URL:-http://127.0.0.1:8080}/greet"
 ```
 
-两次问候都返回 `Hello, Flow!`。还可以试试 [MCP 和 Python SDK](../reference/01-api.md)，结束后执行 `flowdemo daemon stop`。
+启用鉴权时，给 `curl` 加上 `-H "Authorization: Bearer $FLOWLLM_TOKEN"`。两次问候都返回 `Hello, Flow!`。还可以试试 [MCP 和 Python SDK](../reference/01-api.md)，结束后执行 `flowdemo daemon stop`。
 
 ## 用 FlowDemo 创建自己的应用
 
@@ -149,7 +149,14 @@ curl --json '{"name":"Flow"}' http://127.0.0.1:8080/greet
 
 ```sh
 pip install -e .
-myapp start job=greet name=Flow language=zh
+myapp start
+```
+
+在终端 B 进入同一个 `myapp/` 项目目录，验证新应用并停服。
+
+```sh
+myapp greet name=Flow language=zh
+myapp daemon stop
 ```
 
 看到 `你好，Flow！` 后，就可以在 `myapp/greetings.py` 里写自己的组件和 Step，在 `myapp/default.yaml` 里组装 Job。

@@ -58,14 +58,15 @@ A restricted host must include each automatic job in `scope`. By default, setup 
 
 ## Connect to a running application
 
-Start the service with `flowdemo start`.
+Use an HTTP or MCP client to call a running service from Python. Run `flowdemo start` in terminal A and the script in terminal B. The default local service needs no token. For authenticated access set `FLOWLLM_TOKEN` in terminal B.
 
 ```python
 import asyncio
+import os
 from flowllm.components import HttpClient, MCPClient
 
 async def main():
-    root = "http://127.0.0.1:8080"
+    root = (os.getenv("FLOWLLM_URL") or "http://127.0.0.1:8080").rstrip("/")
     for client in (HttpClient(url=root), MCPClient(url=root + "/mcp")):
         await client.start()
         try:

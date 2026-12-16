@@ -6,13 +6,15 @@
 
 ## 先做三项检查
 
+本例假定终端 A 已执行 `flowllm start`。在终端 B 使用默认地址 `http://127.0.0.1:8080` 检查。若端口不同，先设置 `FLOWLLM_URL`。配置了鉴权时，健康检查也需要 `FLOWLLM_TOKEN`。
+
 ```sh
 flowllm health_check
 flowllm help
 flowllm daemon status
 ```
 
-`health_check` 和 `help` 通过 HTTP 调用。`daemon status` 读取本地工作区，需在服务所在主机执行。
+`health_check` 和 `help` 通过 HTTP 调用。`daemon status` 读取本地工作区，需在服务所在主机的启动目录执行。使用自定义工作区时，附上启动时的 `workspace_dir=...` 或 `config=...`。
 
 | 症状 | 先看什么 | 下一步 |
 | --- | --- | --- |

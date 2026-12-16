@@ -178,16 +178,24 @@ async def test_skill_checks_nested_examples(example, allowed):
             assert result.metadata["error"]["code"] == "invalid_example"
 
 
-async def test_mcp_caller_only_sees_authorized_tools():
+@pytest.mark.parametrize("language", ["en", "zh"])
+async def test_mcp_caller_only_sees_authorized_tools(monkeypatch, language):
+    monkeypatch.setenv("FLOWLLM_TOKEN", "private-token")
+    monkeypatch.setenv("FLOWLLM_URL", "https://private.example")
     scope = Caller("reader", {"build_skill": {}, "help": {}, "version": {}}, protocol="mcp")
     async with Example(
         scope=scope,
         service={"mcp": {"jobs": ["build_skill", "version"], "prefix": "x_"}},
         skill={"description": "local-only", "templates": {"$version": {"en": "local-only"}}},
     ) as app:
-        result = await app.call("build_skill")
+        result = await app.call("build_skill", language=language)
         assert result.metadata["jobs"] == 2
         assert "x_version" in result.answer
         assert "My_App help" not in result.answer
         assert "local-only" not in result.answer
         assert "http://" not in result.answer
+        assert "FLOWLLM_URL" in result.answer
+        assert "FLOWLLM_TOKEN" in result.answer
+        assert "Bearer" in result.answer
+        assert "private-token" not in result.answer
+        assert "private.example" not in result.answer

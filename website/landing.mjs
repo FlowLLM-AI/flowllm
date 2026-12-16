@@ -7,7 +7,7 @@ export function landing(page, peers, link) {
   const readme = peers.find(p => p.key === 'readme')
   const tagline = escape(readme.tagline)
   const demo = page.demo
-  const { cli, guide, setup, run, build, preview } = demo
+  const { cli, guide, setup, start, run, build, preview } = demo
   const quick = link('getting-started/01-quickstart.md')
   const more = (key, label) => `<a class="more" href="${link(key)}">${label} ${icon('arrow')}</a>`
   const cta = `<a class="btn primary" href="${quick}">${t('Get started', '快速开始')}${icon('arrow')}</a>`
@@ -34,11 +34,11 @@ export function landing(page, peers, link) {
       <div class="reveal">
         <div class="eyebrow">${t('Interfaces', '调用方式')}</div>
         <h2>${t('One app.', '一个应用，')} <em>${t('Four interfaces.', '四种调用方式。')}</em></h2>
-        <p>${t('FlowDemo lists languages and greets people. Try the same greeting through each interface.', 'FlowDemo 可以查询支持的语言，也能用指定语言问候用户。切换入口，看看同一次问候怎么调用。')}</p>
+        <p>${t('Start FlowDemo in terminal A. Call greet in terminal B using CLI, MCP or HTTP. The Python SDK runs in process.', '在终端 A 启动 FlowDemo，用终端 B 通过 CLI、MCP 或 HTTP 调用 greet。Python SDK 可直接在进程内运行。')}</p>
       </div>
       ${examples(t, demo)}
       <div class="example-links">
-        ${more('flowdemo', t('Explore FlowDemo', '查看 FlowDemo 示例'))}
+        ${more('operations/01-deployment.md', t('Startup and authentication', '启动参数和鉴权'))}
         ${more(guide.key, escape(guide.title))}
         ${more('reference/01-api.md', t('Explore the API', '查看接口文档'))}
       </div>
@@ -47,7 +47,7 @@ export function landing(page, peers, link) {
       <div class="reveal">
         <div class="eyebrow">Agent Skills</div>
         <h2>${t('Generate', '一条命令生成')}<br><em>${t('SKILL.md', 'SKILL.md')}</em></h2>
-        <p>${t('Generate one guide for your app with CLI examples, arguments and the MCP tools you publish. Choose English or Chinese.', 'FlowLLM 根据应用配置生成一份中文或英文指南，列出 CLI 命令、示例参数和已发布的 MCP 工具。')}</p>
+        <p>${t('With FlowDemo running, save a guide to the CLI commands and MCP tools available to your agent.', '保持 FlowDemo 运行，在客户端生成一份指南，列出当前身份可用的 CLI 命令、参数和 MCP 工具。')}</p>
         ${codeBlock(build, 'sh', t, '')}
         ${more('getting-started/03-skill.md', t('Generate an agent skill', '查看 Skill 生成指南'))}
       </div>
@@ -78,29 +78,33 @@ export function landing(page, peers, link) {
         <h2>${t('Build your first app.', '开始开发第一个应用。')}</h2>
         <p>${t('Run FlowDemo on Linux or macOS with', '在 Linux 或 macOS 上运行 FlowDemo，使用')} Python ${escape(page.python)}${t('.', '。')}</p>
         ${codeBlock(setup, 'sh', t, t('Install', '安装'))}
-        ${codeBlock(run, 'sh', t, t('Run', '运行'))}
+        ${codeBlock(start, 'sh', t, t('Terminal A · Start the service', '终端 A · 启动服务'))}
+        ${codeBlock(run, 'sh', t, t('Terminal B · Check and call', '终端 B · 检查并调用'))}
         <div class="answer">${icon('check')}${escape(demo.answer)}</div>
         <div class="actions">${cta}${more('readme', t('Read the README', '阅读 README'))}</div>
       </div>
     </section></main>`
 }
 
-function examples(t, { cli, job, tool, sdk, answer }) {
-  const start = t('Start the service with ', '先启动服务 ') + `<code>${cli} start</code>`
+function examples(t, { start, run, http, mcp, sdk, answer }) {
   const samples = {
-    cli: ['sh', `${cli} ${job} name=Flow`, start],
-    mcp: ['json', `{\n  "name": "${job}",\n  "arguments": { "name": "Flow" }\n}`, t('Call tools/call at ', '调用 tools/call，连接 ') + '<code>http://127.0.0.1:8080/mcp</code>'],
-    http: ['sh', `curl --json '{"name":"Flow"}' \\\n  http://127.0.0.1:8080/${job}`, start],
-    sdk: ['python', sdk, t('Run in your Python process.', '直接在 Python 进程中运行。')],
+    cli: ['sh', run, t('The CLI reads FLOWLLM_URL and FLOWLLM_TOKEN.', 'CLI 从环境读取 FLOWLLM_URL 和 FLOWLLM_TOKEN。')],
+    mcp: ['python', mcp, 'Streamable HTTP · http://127.0.0.1:8080/mcp'],
+    http: ['sh', http, t('For an authenticated service, add a Bearer token.', '启用鉴权时，添加 Bearer 令牌。')],
+    sdk: ['python', sdk, t('No server or token required.', '无需启动服务或提供令牌。')],
   }
+
   return `<div class="demo reveal">
     <div class="switcher" role="group" aria-label="${t('Interface', '调用方式')}">
       ${Object.entries(routes).map(([id, name]) => `<button type="button" data-demo="${id}" aria-pressed="${id === 'cli'}">${icon(id)}${name}</button>`).join('')}
     </div>
-    <div class="editor"><div>${codeBlock(tool, 'python', t, cli + '/greetings.py')}</div>
+    <div class="editor"><div>
+      ${codeBlock(start, 'sh', t, t('Terminal A · CLI, MCP and HTTP', '终端 A · CLI、MCP 和 HTTP'))}
+      <small>${t('Local access needs no token by default. Once credentials are configured, all remote calls need a token.', '本机默认无需令牌。启用鉴权后，所有远程调用都要提供令牌。')}</small>
+    </div>
       <div aria-live="polite">${Object.entries(samples).map(([id, [lang, code, hint]]) => `
         <div data-panel="${id}" ${id === 'cli' ? '' : 'hidden'}>
-        ${codeBlock(code, lang, t, routes[id])}<small>${hint}</small>
+        ${codeBlock(code, lang, t, id === 'sdk' ? routes[id] : t('Terminal B · ', '终端 B · ') + routes[id])}<small>${hint}</small>
         <div class="answer">${icon('check')} ${escape(answer)}</div></div>`).join('')}</div>
     </div>
   </div>`

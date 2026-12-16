@@ -73,11 +73,21 @@ flowllm plugins list
 flowllm plugins inspect ping
 ```
 
+终端 A 启动服务并启用插件。
+
 ```sh
-flowllm start job=ping 'plugins=["ping"]'
+flowllm start 'plugins=["ping"]'
 ```
 
-启用插件后，`ping` 返回 `pong`，未启用时返回 `not_found`。用 `flowllm start 'plugins=["ping"]'` 启动服务，在另一终端执行 `flowllm ping`，结束后执行 `flowllm daemon stop`。
+终端 B 进入同一 `ping-plugin/` 目录，连接默认的 `http://127.0.0.1:8080`。若服务开启了鉴权，先设置 `FLOWLLM_TOKEN`。验证后停服。
+
+```sh
+flowllm health_check
+flowllm ping
+flowllm daemon stop
+```
+
+已启用时 `ping` 返回 `pong`。未启用时返回 `not_found`。
 
 ## 3. 扩展和发布
 

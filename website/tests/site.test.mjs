@@ -145,22 +145,58 @@ test('old contribution URLs redirect to the same language and preserve badge anc
   }
 })
 
-test('quickstarts let readers copy installation and the first call separately', () => {
+test('quickstarts separate installation, service startup and the first client calls', () => {
   for (const [lang, prefix] of [['en', ''], ['zh', 'zh/']]) {
     for (const path of [prefix, prefix + 'readme/', 'docs/' + lang + '/getting-started/01-quickstart/']) {
       const { blocks, refs } = pages.get(path)
       const start = blocks.findIndex(code => code.startsWith('git clone '))
       assert.ok(start >= 0, path)
       assert.ok(blocks[start].endsWith('pip install -e . -e ./flowdemo'), path)
-      assert.equal(blocks[start + 1], 'flowdemo start job=greet name=Flow', path)
+      const server = blocks[start + 1]
+      const client = blocks[start + 2]
+      assert.match(server, /^flowdemo start service\.host=127\.0\.0\.1 service\.port=8080$/m, path)
+      assert.ok(server.includes('http://127.0.0.1:8080/mcp'), path)
+      for (const code of [server, client]) {
+        assert.match(code, /^# export FLOWLLM_TOKEN=/m, path)
+        assert.doesNotMatch(code, /^export FLOWLLM_TOKEN=/m, path)
+      }
+      assert.match(client, /^# export FLOWLLM_URL=/m, path)
+      assert.ok(client.endsWith('flowdemo health_check\nflowdemo greet name=Flow'), path)
+      assert.ok(blocks.includes(`flowdemo build_skill language=${lang} --output skills/flowdemo/SKILL.md`), path)
       if (path === prefix) continue
-      assert.deepEqual(JSON.parse(blocks[start + 2]), {
+      assert.deepEqual(JSON.parse(blocks[start + 3]), {
         success: true, answer: 'Hello, Flow!', metadata: { job: 'greet' },
       }, path)
       assert.ok(refs.some(([to, id]) => to === `docs/${lang}/reference/01-api/` && id), path)
     }
+    const landing = pages.get(prefix).blocks
+    const examples = pages.get(`docs/${lang}/reference/01-api/`).blocks
+    for (const probe of ['curl --json', 'from fastmcp import Client', 'from flowdemo import FlowDemo']) {
+      const code = examples.find(block => block.includes(probe))
+      assert.ok(code && landing.includes(code), probe)
+    }
     const api = read('docs/' + lang + '/reference/01-api/index.html')
     assert.match(api, /<details>\s*<summary>.*<\/summary>\s*<div class="code-block">/)
+  }
+})
+
+test('each getting-started page has four copyable calls for the same job', () => {
+  for (const [lang, home] of [['en', ''], ['zh', 'zh/']]) {
+    const readme = pages.get(home + 'readme/').blocks
+    const start = readme.indexOf('flowdemo greet name=Flow language=zh')
+    assert.ok(start >= 0)
+    const examples = readme.slice(start, start + 4)
+    assert.ok(examples[1].includes('FLOWLLM_URL'))
+    assert.ok(examples[2].includes('FLOWLLM_URL') && examples[2].includes('FLOWLLM_TOKEN'))
+    for (const code of examples.slice(1, 3)) assert.match(code, /"language":\s*"zh"/)
+    assert.ok(examples[3].includes('language="zh"'))
+    assert.ok(examples[1].startsWith('curl --json') && examples[1].includes('/greet'))
+    assert.ok(examples[2].includes('client.call_tool("greet"'))
+    assert.ok(examples[3].includes('async with FlowDemo()') && examples[3].includes('app.call("greet"'))
+    for (const path of [home + 'flowdemo/', 'docs/' + lang + '/getting-started/01-quickstart/']) {
+      const { blocks } = pages.get(path)
+      for (const code of examples) assert.ok(blocks.includes(code), path)
+    }
   }
 })
 

@@ -4,6 +4,8 @@
 
 Job 决定应用如何执行一组 Step。[FlowDemo](../getting-started/02-first-app.md) 的 `greet` 和 `languages` 都用 `base`。选择其他后端时，先看谁来触发任务，以及调用方何时需要结果。
 
+在终端 A 运行 `flowdemo start` 后，终端 B 可以运行 `flowdemo greet name=Flow`。下表说明哪些 Job 也支持[其他接入方式](../reference/01-api.md)。运行后面的调度服务前，先用 `flowdemo daemon stop` 释放端口。
+
 ![base 一次返回完整结果，stream 分次返回。示例中的 background 每次成功后等待 30 秒，cron 每天 09:00 执行。](../../figure/jobs.svg)
 
 | 后端 | 触发方式 | 常见用途 | 配置 |

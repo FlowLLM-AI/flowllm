@@ -2,7 +2,88 @@
 
 [English](../../en/reference/03-builtin-jobs.md)
 
-每个应用都可以在业务 Job 之外使用内置 Job。例如，`flowdemo help name=greet` 查询问候功能的参数，`flowdemo build_skill` 生成 FlowDemo 的使用指南。下文以框架内置的 `flowllm` 应用为例。
+在终端 A 启动框架内置应用，默认监听 `http://127.0.0.1:8080`。如果正在使用 FlowDemo，可先执行 `flowdemo daemon stop`，或使用[其他端口](../operations/01-deployment.md)。
+
+```sh
+# HTTP  http://127.0.0.1:8080
+# MCP   http://127.0.0.1:8080/mcp
+# 可选：本机默认免鉴权。启用鉴权时取消下一行注释并替换令牌
+# export FLOWLLM_TOKEN="<your-private-token>"
+
+# 地址和端口均可选。使用默认值时可简写为 flowllm start
+flowllm start service.host=127.0.0.1 service.port=8080
+```
+
+在终端 B 检查服务。默认本机无需令牌，配置鉴权后需要有效的 `FLOWLLM_TOKEN`。
+
+```sh
+# 可选：改了地址或端口时，填服务根地址
+# export FLOWLLM_URL="http://127.0.0.1:8080"
+# 仅在服务启用鉴权时必填，使用服务端认可的令牌
+# export FLOWLLM_TOKEN="<your-private-token>"
+
+flowllm health_check
+flowllm help
+flowllm build_skill language=zh --output skills/flowllm/SKILL.md
+```
+
+## 用四种方式查询版本
+
+以下示例都返回框架版本。CLI、HTTP 和 MCP 连接终端 A 的服务，SDK 返回当前 Python 环境中安装的版本。
+
+### CLI
+
+```sh
+flowllm version
+```
+
+### HTTP
+
+启用鉴权时，给 `curl` 加上 `-H "Authorization: Bearer $FLOWLLM_TOKEN"`。
+
+```sh
+curl --json '{}' \
+  "${FLOWLLM_URL:-http://127.0.0.1:8080}/version"
+```
+
+### MCP
+
+用 Streamable HTTP 连接服务的 `/mcp` 端点，调用 `version`，参数为 `{}`。
+
+```python
+import asyncio
+import os
+from fastmcp import Client
+
+async def main():
+    url = os.getenv("FLOWLLM_URL") or "http://127.0.0.1:8080"
+    token = os.getenv("FLOWLLM_TOKEN") or None
+    async with Client(url.rstrip("/") + "/mcp", auth=token) as client:
+        result = await client.call_tool("version", {})
+        print(result.structured_content["answer"])
+
+asyncio.run(main())
+```
+
+### Python SDK
+
+直接在当前进程查询，无需启动服务或提供 token。
+
+```python
+import asyncio
+from flowllm import Application
+
+async def main():
+    async with Application() as app:
+        result = await app.call("version")
+        print(result.answer)
+
+asyncio.run(main())
+```
+
+切换应用前，在启动目录执行 `flowllm daemon stop`。调用其他应用时，使用对应的命令和应用类，见 [FlowDemo 接口示例](01-api.md)。
+
+## 内置 Job 一览
 
 10 个内置 Job 都使用 `base` 后端，由[预设](02-configuration.md)决定加载范围。用 `flowllm help` 查看当前身份可用的 HTTP 工具，用 `flowllm help name=manage_jobs` 查看已开放工具的参数。
 
