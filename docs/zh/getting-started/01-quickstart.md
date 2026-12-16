@@ -6,19 +6,25 @@
 
 在 Linux 或 macOS 上用 Python 3.11 及以上版本运行。
 
+**安装**
+
 <!-- example setup -->
 
 ```sh
-git clone https://github.com/FlowLLM-AI/flowllm.git &&
-cd flowllm &&
+git clone https://github.com/FlowLLM-AI/flowllm.git
+cd flowllm
 pip install -e . -e ./flowdemo
 ```
+
+**运行**
 
 <!-- example run -->
 
 ```sh
 flowdemo start job=greet name=Flow
 ```
+
+**示例输出** · [完整响应](../reference/01-api.md#响应字段)
 
 ```json
 {
@@ -27,8 +33,6 @@ flowdemo start job=greet name=Flow
   "metadata": { "job": "greet" }
 }
 ```
-
-[查看完整响应](../reference/01-api.md#响应字段)
 
 ## 2. 启动应用服务
 

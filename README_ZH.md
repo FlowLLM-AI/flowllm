@@ -39,15 +39,21 @@ FlowLLM 帮助你开发和运行供 AI Agent 调用的 Python 应用。业务逻
 
 在 Linux 或 macOS 上用 Python 3.11 及以上版本运行 FlowDemo。
 
+**1. 安装**
+
 ```sh
-git clone https://github.com/FlowLLM-AI/flowllm.git &&
-cd flowllm &&
+git clone https://github.com/FlowLLM-AI/flowllm.git
+cd flowllm
 pip install -e . -e ./flowdemo
 ```
+
+**2. 运行**
 
 ```sh
 flowdemo start job=greet name=Flow
 ```
+
+**3. 示例输出** · [完整响应](https://flowllm-ai.github.io/flowllm/docs/zh/reference/01-api/#响应字段)
 
 ```json
 {
@@ -56,8 +62,6 @@ flowdemo start job=greet name=Flow
   "metadata": { "job": "greet" }
 }
 ```
-
-[查看完整响应](https://flowllm-ai.github.io/flowllm/docs/zh/reference/01-api/#响应字段)
 
 ## 🛠️ 开发第一个应用
 

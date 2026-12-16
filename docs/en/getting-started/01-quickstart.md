@@ -6,19 +6,25 @@
 
 Use Python 3.11 or later on Linux or macOS.
 
+**Install**
+
 <!-- example setup -->
 
 ```sh
-git clone https://github.com/FlowLLM-AI/flowllm.git &&
-cd flowllm &&
+git clone https://github.com/FlowLLM-AI/flowllm.git
+cd flowllm
 pip install -e . -e ./flowdemo
 ```
+
+**Run**
 
 <!-- example run -->
 
 ```sh
 flowdemo start job=greet name=Flow
 ```
+
+**Sample output** · [Full response](../reference/01-api.md#response-fields)
 
 ```json
 {
@@ -27,8 +33,6 @@ flowdemo start job=greet name=Flow
   "metadata": { "job": "greet" }
 }
 ```
-
-[View the full response](../reference/01-api.md#response-fields)
 
 ## 2. Start the application
 

@@ -39,15 +39,21 @@ FlowLLM helps you build and run Python applications that AI agents can use. Impl
 
 Try FlowDemo locally with Python 3.11+ on Linux or macOS.
 
+**1. Install**
+
 ```sh
-git clone https://github.com/FlowLLM-AI/flowllm.git &&
-cd flowllm &&
+git clone https://github.com/FlowLLM-AI/flowllm.git
+cd flowllm
 pip install -e . -e ./flowdemo
 ```
+
+**2. Run**
 
 ```sh
 flowdemo start job=greet name=Flow
 ```
+
+**3. Sample output** · [Full response](https://flowllm-ai.github.io/flowllm/docs/en/reference/01-api/#response-fields)
 
 ```json
 {
@@ -56,8 +62,6 @@ flowdemo start job=greet name=Flow
   "metadata": { "job": "greet" }
 }
 ```
-
-[View the full response](https://flowllm-ai.github.io/flowllm/docs/en/reference/01-api/#response-fields)
 
 ## 🛠️ Build your first app
 
