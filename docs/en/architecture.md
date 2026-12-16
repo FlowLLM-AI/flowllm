@@ -4,7 +4,7 @@
 
 Each [Application](../../flowllm/core/application.py) owns its configuration, components and jobs. [FlowDemo](../../flowdemo/flowdemo/__init__.py) defines two jobs, `greet` and `languages`. Both use one `Greeter`. The CLI, MCP, HTTP and Python SDK call those jobs without separate implementations.
 
-`flowdemo build skill` reads the same application configuration to generate [one guide for the agent](getting-started/03-skill.md). The service checks permissions when the agent calls a job.
+`flowdemo build_skill` reads the same application configuration to generate [one guide for the agent](getting-started/03-skill.md). The service checks permissions when the agent calls a job.
 
 ![Remote CLI, HTTP, and MCP share HttpService. The embedded SDK calls the app directly. Both paths run the greet job and return the greeting from GreetStep.](../figure/architecture.svg)
 

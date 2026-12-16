@@ -15,7 +15,7 @@ skill:
   language: zh
 ```
 
-This override publishes only `flowdemo_greet` over MCP. Both `/greet` and `/languages` remain available over HTTP. Generate matching instructions with `flowdemo build skill config=app.yaml`. When finished, run `flowdemo daemon stop config=app.yaml`.
+This override publishes only `flowdemo_greet` over MCP. Both `/greet` and `/languages` remain available over HTTP. Generate matching instructions with `flowdemo start job=build_skill config=app.yaml --output SKILL.md`. When finished, run `flowdemo daemon stop config=app.yaml`.
 
 ## Configuration sources
 
@@ -27,7 +27,7 @@ The application selects Python modules with `modules`. YAML refers to names decl
 | [operations.yaml](../../../flowllm/builtin/config/operations.yaml) | Selected with `presets: [operations]` | `manage_jobs`, `machine_status`, `manage_components`, `manage_plugins` |
 | [managed.yaml](../../../flowllm/builtin/config/managed.yaml) | Automatically in managed mode | `manage_task`, `manage_service` |
 
-Of the built-in jobs, only `version`, `help`, and `health_check` are published by default.
+Of the built-in jobs, only `version`, `help`, `health_check`, and `build_skill` are published by default.
 
 The [loader](../../../flowllm/config/loader.py) merges these sources in order. Later values win. Dictionaries merge recursively and lists replace earlier lists in full.
 

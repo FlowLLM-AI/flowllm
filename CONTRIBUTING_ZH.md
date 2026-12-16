@@ -63,7 +63,7 @@ python -m pytest tests/integration/test_flowdemo.py -q
 
 示例应能直接运行，参数定义放在[参考文档](docs/zh/reference/01-api.md)。移动页面时同步更新中英文 README 和[文档首页](docs/zh/index.md)。
 
-用 `flowdemo build skill` 检查 `skills/flowdemo/SKILL.md`，再用 `flowdemo build skill language=zh` 检查同一份文件的中文版本。调整格式时修改[共用模板](flowllm/builtin/skill/SKILL.md.tmpl)，修改业务提示时编辑[应用配置](flowdemo/flowdemo/default.yaml)。框架仓库不提交生成的 Skill。
+用 `flowdemo start job=build_skill --output skills/flowdemo/SKILL.md` 检查 `skills/flowdemo/SKILL.md`，再用 `flowdemo start job=build_skill language=zh --output skills/flowdemo/SKILL.md` 检查同一份文件的中文版本。调整格式时修改[共用模板](flowllm/builtin/skill/SKILL.md.tmpl)，修改业务提示时编辑[应用配置](flowdemo/flowdemo/default.yaml)。框架仓库不提交生成的 Skill。
 
 ### 预览 GitHub Pages
 

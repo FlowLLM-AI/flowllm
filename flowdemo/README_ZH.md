@@ -22,7 +22,7 @@ flowdemo start job=greet name=Flow language=zh
 ## 接入 Agent
 
 ```sh
-flowdemo build skill language=zh
+flowdemo start job=build_skill language=zh --output skills/flowdemo/SKILL.md
 flowdemo start
 ```
 

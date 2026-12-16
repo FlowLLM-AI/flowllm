@@ -4,14 +4,16 @@ from functools import reduce
 from operator import or_
 from typing import Annotated, Any, Literal, TypeAlias
 
-from pydantic import Field, TypeAdapter, create_model
+from pydantic import AfterValidator, Field, StrictInt, TypeAdapter, create_model
 
 from .job import Request
 
 Name: TypeAlias = Annotated[str, Field(min_length=1, max_length=512)]
 Limit: TypeAlias = Annotated[int, Field(gt=0, le=1000)]
 OptionalName: TypeAlias = Name | None
-PAGE = {"cursor": (OptionalName, None), "limit": (Limit, 50)}
+Cursor: TypeAlias = Annotated[Name | StrictInt, AfterValidator(str)]
+OptionalCursor: TypeAlias = Cursor | None
+PAGE = {"cursor": (OptionalCursor, None), "limit": (Limit, 50)}
 NAME = {"name": Name}
 FILTER = {"name": (OptionalName, None)}
 EXPECTED = {"expected_worker_id": Name}

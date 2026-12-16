@@ -73,7 +73,7 @@ async def test_demo_across_interfaces(tmp_path, monkeypatch):
     assert local.returncode == 0
     assert json.loads(stdout)["answer"] == "Hello, Flow!"
 
-    build = await launch("build", "skill", "language=zh")
+    build = await launch("start", "job=build_skill", "language=zh", "--output", "skills/flowdemo/SKILL.md")
     stdout, _ = await asyncio.wait_for(build.communicate(), 15)
     assert build.returncode == 0
     assert json.loads(stdout)["answer"] == "skills/flowdemo/SKILL.md"
@@ -100,7 +100,15 @@ async def test_demo_across_interfaces(tmp_path, monkeypatch):
                     except httpx.TransportError:
                         pass
                     await asyncio.sleep(0.1)
-            assert (await http.post("/build_skill")).status_code == 404
+            http_skill = (await http.post("/build_skill", json={"language": "zh"})).json()
+            assert http_skill["success"]
+            assert "flowdemo greet" in http_skill["answer"]
+            assert "name=Flow" not in http_skill["answer"]
+            remote_skill = await launch("build_skill", "language=zh", "--output", "remote/SKILL.md")
+            stdout, _ = await asyncio.wait_for(remote_skill.communicate(), 15)
+            assert remote_skill.returncode == 0
+            assert json.loads(stdout)["answer"] == "remote/SKILL.md"
+            assert (tmp_path / "remote/SKILL.md").read_text() == http_skill["answer"]
             response = (await http.post("/greet", json=args)).json()
             assert (await http.post("/greet", json={})).json()["answer"] == "Hello, flowllm!"
             invalid = await http.post("/greet", json={"typo": "Flow"})

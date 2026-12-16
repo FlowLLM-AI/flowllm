@@ -15,7 +15,7 @@ skill:
   language: zh
 ```
 
-这份配置只向 MCP 发布 `flowdemo_greet`。HTTP 仍可访问 `/greet` 和 `/languages`。用 `flowdemo build skill config=app.yaml` 生成对应说明。结束时运行 `flowdemo daemon stop config=app.yaml`。
+这份配置只向 MCP 发布 `flowdemo_greet`。HTTP 仍可访问 `/greet` 和 `/languages`。用 `flowdemo start job=build_skill config=app.yaml --output SKILL.md` 生成对应说明。结束时运行 `flowdemo daemon stop config=app.yaml`。
 
 ## 配置从哪里来
 
@@ -27,7 +27,7 @@ skill:
 | [operations.yaml](../../../flowllm/builtin/config/operations.yaml) | 选用 `presets: [operations]` | `manage_jobs`、`machine_status`、`manage_components`、`manage_plugins` |
 | [managed.yaml](../../../flowllm/builtin/config/managed.yaml) | 受管模式自动加载 | `manage_task`、`manage_service` |
 
-内置 Job 默认只对外开放 `version`、`help` 和 `health_check`。
+内置 Job 默认只对外开放 `version`、`help`、`health_check` 和 `build_skill`。
 
 [加载器](../../../flowllm/config/loader.py)按以下顺序合并，后面的值优先。字典递归合并，列表整体替换。
 

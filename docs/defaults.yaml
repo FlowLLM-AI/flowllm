@@ -94,7 +94,7 @@ jobs:
     description: Generate the agent guide for the current configuration.
     description_zh: ''
     enabled: true
-    enable_serve: false
+    enable_serve: true
     requires_auth: false
     parameters: null
     steps:

@@ -23,7 +23,7 @@ flowllm daemon status
 | HTTP 404 or missing MCP tool | Check `help` and the connection’s tool list | Check enablement, allowlists, type, prefix, and permissions |
 | Scheduled job didn’t run | The `schedule` field in `manage_jobs action=get` | Check the time zone, initialization, pause state, and scheduler |
 | Task stays queued | The `tasks` field in `manage_service action=status` | Check running counts, capacity, and task progress |
-| New command missing from the skill | Application, version, configuration, and `$cli_` references in the template | Rerun `build skill` for the correct application |
+| New command missing from the skill | Application, version, configuration, and `$cli_` references in the template | Rerun `build_skill` for the correct application |
 
 A ready worker can still have a failed schedule. Check `manage_jobs action=get name=JOB` for `schedule.error`. Worker logs keep their severity. Plain output defaults to `INFO`. A log page with `truncated=true` omits older data or part of a long line.
 

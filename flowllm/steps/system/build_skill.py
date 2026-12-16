@@ -200,11 +200,6 @@ class BuildSkillStep(BaseStep):
         if local:
             summary = locale.get("description") or config.description or summary
             quick.append(introduction(app, language, locale, commands))
-            # This command writes a local file even when the job has no service route.
-            jobs["build_skill"] = app.job_manager.jobs["build_skill"]
-            if "build_skill" not in schemas:
-                schemas["build_skill"] = jobs["build_skill"].schema(caller)
-            commands["build_skill"] = f"{name} build skill language={language}"
         if "help" in jobs:
             quick.append(Template(labels["help"]).substitute(app=name))
         quick.append(labels["result"])

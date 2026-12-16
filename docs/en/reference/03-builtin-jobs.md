@@ -2,7 +2,7 @@
 
 [中文](../../zh/reference/03-builtin-jobs.md)
 
-Applications inherit the built-in jobs alongside their own. For example, `flowdemo help name=greet` inspects FlowDemo’s job and `flowdemo build skill` generates a guide for that app. The commands below use the built-in `flowllm` application.
+Applications inherit the built-in jobs alongside their own. For example, `flowdemo help name=greet` inspects FlowDemo’s job and `flowdemo build_skill` generates a guide for that app. The commands below use the built-in `flowllm` application.
 
 The 10 built-in jobs use the `base` backend. [Presets](02-configuration.md) determine which jobs load. `flowllm help` lists the HTTP tools visible to the caller. `flowllm help name=manage_jobs` shows the parameters of a published tool.
 
@@ -11,7 +11,7 @@ The 10 built-in jobs use the `base` backend. [Presets](02-configuration.md) dete
 | `version` | [VersionStep](../../../flowllm/steps/system/version.py) | Default | Yes | Read the application version |
 | `help` | [HelpStep](../../../flowllm/steps/system/help.py) | Default | Yes | Discover tools and inputs |
 | `health_check` | [HealthCheckStep](../../../flowllm/steps/system/health_check.py) | Default | Yes | Check worker readiness |
-| `build_skill` | [BuildSkillStep](../../../flowllm/steps/system/build_skill.py) | Default | No | Generate agent instructions |
+| `build_skill` | [BuildSkillStep](../../../flowllm/steps/system/build_skill.py) | Default | Yes | Generate agent instructions |
 | `machine_status` | [MachineStatusStep](../../../flowllm/steps/management/machine_status.py) | operations | No | Read host resources |
 | `manage_jobs` | [ManageJobsStep](../../../flowllm/steps/management/manage_jobs.py) | operations | No | Manage executions and schedules |
 | `manage_components` | [ManageComponentsStep](../../../flowllm/steps/management/manage_components.py) | operations | No | Inspect components and dependencies |
@@ -26,10 +26,10 @@ The 10 built-in jobs use the `base` backend. [Presets](02-configuration.md) dete
 | `version` | None | `flowllm version` | `answer` contains the app version and `metadata.framework_version` the framework version |
 | `help` | Optional `name` | `flowllm help name=version` | Each item in `answer` contains `name`, `description`, and `parameters` |
 | `health_check` | None | `flowllm health_check` | `answer.ready`, `alive`, and `worker_id` |
-| `build_skill` | Optional `language`, either `en` or `zh` | `flowllm build skill language=zh` | The local command returns a path. A direct job call returns Markdown. |
+| `build_skill` | Optional `language`, either `en` or `zh` | `flowllm build_skill language=zh` | Read Markdown in `answer` or save it with `--output SKILL.md`. |
 | `machine_status` | Optional `sections`, a nonempty array of unique strings | `flowllm machine_status 'sections=["memory"]'` | Under `answer.sections.memory`, check `status`, `data`, `reason`, and `sampled_at` |
 
-`machine_status` accepts `system`, `cpu`, `memory`, `swap`, `gpu`, `disk`, and `network`. Omit the selection to request every permitted section. The `output` option belongs to the [local generation command](../getting-started/03-skill.md). The `build_skill` job does not accept it as input.
+`machine_status` accepts `system`, `cpu`, `memory`, `swap`, `gpu`, `disk`, and `network`. Omit the selection to request every permitted section. `--output` is a [CLI option](01-api.md) shared by all jobs.
 
 ## Management conventions
 

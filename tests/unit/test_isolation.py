@@ -74,22 +74,25 @@ async def test_local_commands_bind_only_the_required_components(tmp_path, monkey
         "jobs.submit.enable_serve=true",
         'jobs.collect.steps=[{"backend":"collect","source":"local","settings":{"tags":[]}}]',
     ]
-    assert (await cli(Example, ["start", "job=version", *args]))["answer"] == "1"
-    assert (await cli(Example, ["start", "job=collect", "job_name=input", *args]))["answer"] == ["input"]
-    reply = await cli(Example, ["start", "job=submit", *args])
+
+    async def run(job, *params):
+        reply = await cli(Example, ["start", f"job={job}", *params, *args])
+        assert isinstance(reply, dict)
+        return reply
+
+    assert (await run("version"))["answer"] == "1"
+    assert (await run("collect", "job_name=input"))["answer"] == ["input"]
+    reply = await run("submit")
     assert reply["metadata"]["error"]["code"] == "daemon_unavailable"
-    components = await cli(
-        Example,
-        ["start", "job=manage_components", 'presets=["operations"]', "action=list", "kind=source", *args],
-    )
+    manage = ["manage_components", 'presets=["operations"]', "kind=source"]
+    components = await run(*manage, "action=list")
     assert {item["name"] for item in components["answer"]} == {"local", "offline"}
     assert not any(item["started"] for item in components["answer"])
-    health = ["start", "job=manage_components", 'presets=["operations"]', "action=health", "kind=source"]
-    assert (await cli(Example, [*health, "name=local", *args]))["answer"]["status"] == "healthy"
-    assert (await cli(Example, [*health, "name=offline", *args]))["answer"]["status"] == "unavailable"
-    result = await cli(Example, ["build", "skill", *args])
+    assert (await run(*manage, "action=health", "name=local"))["answer"]["status"] == "healthy"
+    assert (await run(*manage, "action=health", "name=offline"))["answer"]["status"] == "unavailable"
+    result = await run("build_skill")
     assert result["success"]
-    text = (tmp_path / result["answer"]).read_text()
+    text = result["answer"]
     assert "sample submit" in text
     assert "Requires a running managed service" in text
     assert "manage_service" not in text

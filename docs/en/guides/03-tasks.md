@@ -110,7 +110,7 @@ In terminal A, generate the skill before starting the service. The `submit_count
 ```sh
 PYTHONPATH=tests/integration python -c 'from sample_app import Sample
 from flowllm import run_cli
-run_cli(Sample)' build skill config=counter.yaml
+run_cli(Sample)' start job=build_skill config=counter.yaml --output skills/sample/SKILL.md
 PYTHONPATH=tests/integration python -c 'from sample_app import Sample
 from flowllm import run_cli
 run_cli(Sample)' start config=counter.yaml

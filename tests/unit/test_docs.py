@@ -30,7 +30,7 @@ def test_translations_share_examples_and_navigation():
 
     def examples(markdown):
         # The Chinese walkthrough requests a localized skill in the same directory.
-        markdown = markdown.replace("flowdemo build skill language=zh", "flowdemo build skill")
+        markdown = markdown.replace("build_skill language=zh ", "build_skill ")
         blocks = re.findall(r"^```(.*?)^```", markdown, re.MULTILINE | re.DOTALL)
         # The integration test compares each localized excerpt with the generated skill.
         return ["markdown" if b.startswith("markdown\n### `flowdemo ") else b for b in blocks]

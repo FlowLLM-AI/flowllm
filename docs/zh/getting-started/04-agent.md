@@ -7,7 +7,7 @@
 [安装 FlowDemo](01-quickstart.md)。省略 `language=zh` 生成英文版。
 
 ```sh
-flowdemo build skill language=zh
+flowdemo start job=build_skill language=zh --output skills/flowdemo/SKILL.md
 flowdemo start
 ```
 
@@ -46,7 +46,7 @@ flowdemo greet name=Flow language=zh
 
 | 现象 | 检查方法 |
 | --- | --- |
-| Agent 只看到了 `version`、`help`、`health_check` | 确认启动的是 `flowdemo start`，并连接到它的端口 |
+| Agent 只看到了 `version`、`help`、`health_check`、`build_skill` | 确认启动的是 `flowdemo start`，并连接到它的端口 |
 | 工具显示为 `flowdemo_greet` | 核对 `service.mcp.prefix` 和客户端别名，按连接实际列出的名称调用 |
 | 找得到工具，调用失败 | 查看 `metadata.error`，确认令牌、参数类型和必填字段 |
 | 示例结束 | 回到同一工作区执行 `flowdemo daemon stop` |

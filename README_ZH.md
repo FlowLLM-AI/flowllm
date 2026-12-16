@@ -101,7 +101,7 @@ class GreetStep(BaseStep):
 ## 🤖 生成 Skill，接入 Agent
 
 ```sh
-flowdemo build skill language=zh
+flowdemo build_skill language=zh --output skills/flowdemo/SKILL.md
 ```
 
 将 `skills/flowdemo/` 放入 Agent 的技能目录。生成的 `SKILL.md` 包含 CLI 命令和对应的 MCP 工具。配置好 CLI 或 MCP 访问权限后，试试这条指令。

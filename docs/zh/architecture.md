@@ -4,7 +4,7 @@
 
 每个 [Application](../../flowllm/core/application.py) 都有自己的配置、组件和 Job。[FlowDemo](../../flowdemo/flowdemo/__init__.py) 定义了 `greet` 和 `languages` 两个 Job，共用一个 `Greeter`。CLI、MCP、HTTP 和 Python SDK 都能调用同一份实现。
 
-`flowdemo build skill` 读取同一份应用配置，生成[供 Agent 使用的指南](getting-started/03-skill.md)。Agent 发起调用时，由服务检查访问权限。
+`flowdemo build_skill` 读取同一份应用配置，生成[供 Agent 使用的指南](getting-started/03-skill.md)。Agent 发起调用时，由服务检查访问权限。
 
 ![CLI、HTTP 和 MCP 共用 HttpService，进程内 SDK 直接进入 Application。JobManager 调用 greet，GreetStep 生成问候语。](../figure/architecture.svg)
 

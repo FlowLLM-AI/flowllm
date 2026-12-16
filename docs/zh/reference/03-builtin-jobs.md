@@ -2,7 +2,7 @@
 
 [English](../../en/reference/03-builtin-jobs.md)
 
-每个应用都可以在业务 Job 之外使用内置 Job。例如，`flowdemo help name=greet` 查询问候功能的参数，`flowdemo build skill` 生成 FlowDemo 的使用指南。下文以框架内置的 `flowllm` 应用为例。
+每个应用都可以在业务 Job 之外使用内置 Job。例如，`flowdemo help name=greet` 查询问候功能的参数，`flowdemo build_skill` 生成 FlowDemo 的使用指南。下文以框架内置的 `flowllm` 应用为例。
 
 10 个内置 Job 都使用 `base` 后端，由[预设](02-configuration.md)决定加载范围。用 `flowllm help` 查看当前身份可用的 HTTP 工具，用 `flowllm help name=manage_jobs` 查看已开放工具的参数。
 
@@ -11,7 +11,7 @@
 | `version` | [VersionStep](../../../flowllm/steps/system/version.py) | 默认 | 是 | 查看应用版本 |
 | `help` | [HelpStep](../../../flowllm/steps/system/help.py) | 默认 | 是 | 发现工具和输入参数 |
 | `health_check` | [HealthCheckStep](../../../flowllm/steps/system/health_check.py) | 默认 | 是 | 检查 Worker 就绪状态 |
-| `build_skill` | [BuildSkillStep](../../../flowllm/steps/system/build_skill.py) | 默认 | 否 | 生成 Agent 使用说明 |
+| `build_skill` | [BuildSkillStep](../../../flowllm/steps/system/build_skill.py) | 默认 | 是 | 生成 Agent 使用说明 |
 | `machine_status` | [MachineStatusStep](../../../flowllm/steps/management/machine_status.py) | operations | 否 | 查询主机资源 |
 | `manage_jobs` | [ManageJobsStep](../../../flowllm/steps/management/manage_jobs.py) | operations | 否 | 管理执行和调度 |
 | `manage_components` | [ManageComponentsStep](../../../flowllm/steps/management/manage_components.py) | operations | 否 | 查看组件与依赖 |
@@ -26,10 +26,10 @@
 | `version` | 无 | `flowllm version` | `answer` 为应用版本，`metadata.framework_version` 为框架版本 |
 | `help` | `name` 可选 | `flowllm help name=version` | `answer` 数组中的 `name`、`description` 和 `parameters` |
 | `health_check` | 无 | `flowllm health_check` | `answer.ready`、`alive` 和 `worker_id` |
-| `build_skill` | `language` 可选，`en` 或 `zh` | `flowllm build skill language=zh` | 本地命令返回文件路径，直接调用 Job 返回 Markdown |
+| `build_skill` | `language` 可选，`en` 或 `zh` | `flowllm build_skill language=zh` | `answer` 返回 Markdown，可用 `--output SKILL.md` 保存 |
 | `machine_status` | `sections` 可选，非空且无重复的字符串数组 | `flowllm machine_status 'sections=["memory"]'` | `answer.sections.memory` 下的 `status`、`data`、`reason` 和 `sampled_at` |
 
-`machine_status` 可选 `system`、`cpu`、`memory`、`swap`、`gpu`、`disk`、`network`，省略时查询权限内全部分区。`output` 是[本地生成命令](../getting-started/03-skill.md)的选项，不能作为 `build_skill` 的请求参数。
+`machine_status` 可选 `system`、`cpu`、`memory`、`swap`、`gpu`、`disk`、`network`，省略时查询权限内全部分区。`--output` 是[通用 CLI 选项](01-api.md)，不属于 Job 参数。
 
 ## 管理动作的共同约定
 

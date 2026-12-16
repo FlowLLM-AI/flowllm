@@ -54,7 +54,7 @@ flowdemo greet name=Flow language=zh
 ## 3. 生成 Agent 使用指南
 
 ```sh
-flowdemo build skill language=zh
+flowdemo build_skill language=zh --output skills/flowdemo/SKILL.md
 ```
 
 打开 `skills/flowdemo/SKILL.md` 查看命令和 MCP 工具。在启动服务的目录中运行 `flowdemo daemon stop` 停止服务。

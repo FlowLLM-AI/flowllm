@@ -93,8 +93,8 @@ jobs:
         run: |
           python -m pip check
           flowllm start job=version
-          flowllm build skill
-          flowllm build skill language=zh output=skills-zh
+          flowllm start job=build_skill --output skills/flowllm/SKILL.md
+          flowllm start job=build_skill language=zh --output skills-zh/flowllm/SKILL.md
           test -s skills/flowllm/SKILL.md
           test -s skills-zh/flowllm/SKILL.md
           python -I - <<'PY'

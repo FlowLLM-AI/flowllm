@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="492" viewBox="0 0 1000 492"
      role="img" aria-labelledby="title desc" text-anchor="middle">
   <title id="title">One Python application, four interfaces and one agent guide</title>
-  <desc id="desc">FlowDemo uses FlowLLM to publish greet and languages. Run flowdemo build skill to generate SKILL.md for agents. The same greet job returns Hello, Flow! over CLI, MCP, HTTP or the Python SDK.</desc>
+  <desc id="desc">FlowDemo uses FlowLLM to publish greet and languages. Run flowdemo build_skill --output SKILL.md to generate SKILL.md for agents. The same greet job returns Hello, Flow! over CLI, MCP, HTTP or the Python SDK.</desc>
   <defs>
     <style>
       :root {
@@ -85,7 +85,7 @@
   <!-- Leave gaps for the labels so the page background shows through. -->
   <path class="wire dash" d="M899 92V70Q899 48 877 48H663M337 48H185" marker-end="url(#arrow)"/>
   <path class="wire dash" d="M103 69V162" marker-end="url(#arrow)"/>
-  <text x="500" y="55" class="mono build">flowdemo build skill</text>
+  <text x="500" y="55" class="mono build">flowdemo build_skill</text>
   <g class="skill">
     <rect x="31" y="27" width="144" height="42" rx="10" class="paper"/>
     <path class="icon" transform="translate(44 36)" d="M14 2H5a1 1 0 0 0-1 1v18a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V8ZM14 2v6h6M8 12h8M8 16h5"/>

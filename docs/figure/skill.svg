@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="389" viewBox="0 0 1000 389"
      role="img" aria-labelledby="title desc" text-anchor="middle">
   <title id="title">How FlowDemo generates SKILL.md</title>
-  <desc id="desc">The command flowdemo build skill reads the public jobs, arguments and examples from the app and uses the built-in template. It writes skills/flowdemo/SKILL.md locally. The agent still needs access to a tool interface.</desc>
+  <desc id="desc">The command flowdemo build_skill reads the public jobs, arguments and examples from the app and uses the built-in template. Use --output skills/flowdemo/SKILL.md to save it locally. The agent still needs access to a tool interface.</desc>
   <defs>
     <style>
       :root {
@@ -75,8 +75,8 @@
     </g>
     <path class="wire" d="M339 165H621" marker-end="url(#arrow)"/>
     <rect x="362" y="141" width="241" height="48" rx="11" class="lilac" stroke="var(--purple)" stroke-opacity=".25"/>
-    <text x="482" y="171" class="mono strong purple">flowdemo build skill</text>
-    <text x="485" y="221" class="note">Built-in template</text>
+    <text x="482" y="171" class="mono strong purple">flowdemo build_skill</text>
+    <text x="485" y="221" class="note">Save with --output</text>
     <!-- One guide describes both jobs. -->
     <path d="M648 26H907L974 92V277Q974 295 956 295H648Q630 295 630 277V44Q630 26 648 26Z" class="paper"/>
     <path d="M907 26V76Q907 92 923 92H974Z" class="mint" stroke="var(--edge)" stroke-width="1.5"/>
@@ -98,7 +98,7 @@
   </g>
   <!-- Keep the main idea readable when embedded in a narrow column. -->
   <g class="compact" display="none">
-    <text x="500" y="63" class="big purple">flowdemo build skill</text>
+    <text x="500" y="63" class="big purple">flowdemo build_skill</text>
     <rect x="30" y="117" width="290" height="80" rx="17" class="sky"/>
     <text x="175" y="168" class="big blue">Public jobs</text>
     <rect x="355" y="117" width="290" height="80" rx="17" class="sky"/>

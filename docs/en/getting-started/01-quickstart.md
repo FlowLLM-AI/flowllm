@@ -54,7 +54,7 @@ The two calls return `["en", "zh"]` and `"你好，Flow！"` in `answer`. Check 
 ## 3. Generate the agent guide
 
 ```sh
-flowdemo build skill
+flowdemo build_skill --output skills/flowdemo/SKILL.md
 ```
 
 Open `skills/flowdemo/SKILL.md` to see the commands and MCP tools. Stop the service from its launch directory with `flowdemo daemon stop`.

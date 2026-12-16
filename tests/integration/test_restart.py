@@ -72,7 +72,7 @@ def test_same_task_survives_worker_restart(tmp_path):
         )
         return json.loads(output)
 
-    skill = cli("build", "skill")
+    skill = cli("start", "job=build_skill", "--output", "skills/sample/SKILL.md")
     assert "sample submit_counter" in (tmp_path / skill["answer"]).read_text()
     process = subprocess.Popen(
         [sys.executable, *entrypoint, "start", "config=test.yaml"],

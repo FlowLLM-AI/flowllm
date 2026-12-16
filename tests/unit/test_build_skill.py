@@ -7,7 +7,7 @@ import pytest
 import yaml
 from httpx import ASGITransport, AsyncClient
 
-from flowllm import Application, AppSpec, FlowError
+from flowllm import Application, AppSpec
 from flowllm.config import parse, resource
 from flowllm.core import Caller
 from flowllm.services import HttpService
@@ -45,7 +45,7 @@ async def test_skill_connection_uses_current_publication_and_listener(monkeypatc
     async with Example(service={"jobs": []}) as app:
         doc = (await app.call("build_skill")).answer
         assert "`My_App JOB key=value`" not in doc
-        assert "### `My_App build skill language=en`" in doc
+        assert "My_App build_skill" not in doc
         assert "http://" not in doc
         assert "My_App start" not in doc
 
@@ -133,11 +133,10 @@ async def test_build_skill_uses_caller_scope_and_action_schemas():
         assert "manage_components" not in doc
 
 
-async def test_build_skill_remote_requires_publication(monkeypatch):
+async def test_build_skill_remote_respects_publication(monkeypatch):
     monkeypatch.delenv("FLOWLLM_TOKEN", raising=False)
     async with (
         Application(
-            jobs={"build_skill": {"enable_serve": True}},
             presets=["operations"],
             service={"jobs": ["build_skill", "help"], "mcp": {"enabled": False}},
         ) as app,
@@ -146,7 +145,7 @@ async def test_build_skill_remote_requires_publication(monkeypatch):
         response = await c.post("/build_skill")
         doc = response.json()["answer"]
         assert "### `flowllm help`" in doc
-        assert "flowllm build skill" not in doc
+        assert "### `flowllm build_skill`" in doc
         assert "http://127.0.0.1" not in doc
         assert "MCP" not in doc
         assert "manage_jobs" not in doc
@@ -154,28 +153,19 @@ async def test_build_skill_remote_requires_publication(monkeypatch):
         assert (await c.post("/build_skill", json={"output": "/tmp"})).status_code == 422
 
 
-def test_local_skill_output_and_protection(tmp_path, monkeypatch):
+def test_local_skill_uses_config_and_generic_output(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
-    config = Path("config.yaml")
-    config.write_text("skill:\n  language: zh\n  templates:\n    '2': {zh: wrong-version}\n")
-    args = ["build", "skill", "config=config.yaml"]
-    response = asyncio.run(cli(Example, args))
-    assert isinstance(response, dict)
-    assert response["metadata"]["job"] == "build_skill"
-    path = Path(response["answer"])
-    assert path == Path("skills/my-app/SKILL.md")
-    first = path.read_text()
-    assert "wrong-version" not in first
-    assert "## CLI 快速开始" in first
-    asyncio.run(cli(Example, [*args, "language=en"]))
-    assert "## CLI quick start" in path.read_text()
-    assert list(Path("skills").glob("*/SKILL.md")) == [path]
-    path.write_text("handwritten")
-    with pytest.raises(FlowError, match="Preserving"):
-        asyncio.run(cli(Example, args))
-    assert path.read_text() == "handwritten"
-    asyncio.run(cli(Example, [*args, "output=other"]))
-    assert (tmp_path / "other/my-app/SKILL.md").read_text() == first
+    Path("config.yaml").write_text("skill:\n  language: zh\n")
+    args = ["start", "job=build_skill", "config=config.yaml"]
+    result = asyncio.run(cli(Example, args))
+    assert isinstance(result, dict)
+    assert "## CLI 快速开始" in result["answer"]
+    assert not Path("skills").exists()
+    path = Path("skills/my-app/SKILL.md")
+    saved = asyncio.run(cli(Example, [*args, "--output", str(path)]))
+    assert isinstance(saved, dict)
+    assert saved["answer"] == str(path)
+    assert path.read_text() == result["answer"]
     disabled = asyncio.run(cli(Example, [*args, "jobs.build_skill.enabled=false"]))
     assert isinstance(disabled, dict)
     assert disabled["metadata"]["error"]["code"] == "not_found"
@@ -203,7 +193,8 @@ async def test_example_round_trip_and_hidden_fields():
     async with Example(jobs=jobs, skill=skill, service=service) as app:
         result = await app.call("build_skill")
         assert result.success
-        assert result.metadata["jobs"] == 2
+        assert result.metadata["jobs"] == 1
+        assert "My_App build_skill" not in result.answer
         guide, mcp = result.answer.split("## MCP access")
         cmd = guide.split("### `", 1)[1].split("`", 1)[0]
         assert parse(shlex.split(cmd)[2:]) == example
@@ -253,7 +244,6 @@ async def test_mcp_caller_only_sees_authorized_tools():
     async with Example(
         scope=scope,
         service={"mcp": {"jobs": ["build_skill", "version"], "prefix": "x_"}},
-        jobs={"build_skill": {"enable_serve": True}},
         skill={"description": "local-only", "templates": {"$version": {"en": "local-only"}}},
     ) as app:
         result = await app.call("build_skill")

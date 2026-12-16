@@ -101,7 +101,7 @@ For CLI, MCP, and HTTP, run `flowdemo start` in a separate terminal. The Python 
 ## 🤖 Generate an agent skill
 
 ```sh
-flowdemo build skill
+flowdemo build_skill --output skills/flowdemo/SKILL.md
 ```
 
 Copy `skills/flowdemo/` to your agent’s skills directory. The generated `SKILL.md` includes the CLI commands and their MCP equivalents. Give the agent CLI or MCP access and try this request.

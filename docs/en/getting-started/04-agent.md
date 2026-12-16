@@ -7,7 +7,7 @@
 [Install FlowDemo](01-quickstart.md). Add `language=zh` to generate Chinese instructions.
 
 ```sh
-flowdemo build skill
+flowdemo start job=build_skill --output skills/flowdemo/SKILL.md
 flowdemo start
 ```
 
@@ -46,7 +46,7 @@ Check that `languages` returned `["en", "zh"]` and `greet` returned `你好，Fl
 
 | Symptom | What to check |
 | --- | --- |
-| The agent sees only `version`, `help`, and `health_check` | Verify that you ran `flowdemo start` and connected to its port |
+| The agent sees only `version`, `help`, `health_check`, and `build_skill` | Verify that you ran `flowdemo start` and connected to its port |
 | The tool appears as `flowdemo_greet` | Check `service.mcp.prefix` and client aliases. Use the name listed by the connection. |
 | The tool is visible but the call fails | Read `metadata.error` and check the token, argument types, and required fields |
 | Finished testing | Run `flowdemo daemon stop` in the same workspace |

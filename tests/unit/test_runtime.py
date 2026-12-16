@@ -45,7 +45,8 @@ def test_builtin_configs(operations, managed, expected):
     assert len(cfg.jobs) == expected
     assert ("manage_task" in cfg.jobs) == managed
     assert ("manage_service" in cfg.jobs) == managed
-    assert {j for j, c in cfg.jobs.items() if c.enable_serve} == {"help", "version", "health_check"}
+    published = {j for j, c in cfg.jobs.items() if c.enable_serve}
+    assert published == {"help", "version", "health_check", "build_skill"}
     for job, spec in cfg.jobs.items():
         assert registry.get("step", spec.steps[0]["backend"])
         assert spec.steps[0]["backend"] == job + "_step"
@@ -92,7 +93,7 @@ def test_public_routes_and_local_only(monkeypatch):
         jobs={"manage_jobs": {"enable_serve": True}, "version": {"requires_auth": True}},
     )
     public = Access(app).authenticate({}, "http")
-    assert set(app.job_manager.public(public)) == {"health_check", "help"}
+    assert set(app.job_manager.public(public)) == {"health_check", "help", "build_skill"}
     with pytest.raises(ValueError, match="authentication"):
         Access(Application(service={"host": "0.0.0.0"}))
     assert {

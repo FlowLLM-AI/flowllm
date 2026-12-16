@@ -27,7 +27,7 @@ The CLI parses each `key=value` value as JSON and keeps it as a string if parsin
 | --- | --- |
 | `flowdemo start` | Start a local managed service |
 | `flowdemo start job=greet name=Flow` | Run one local job in a fresh instance |
-| `flowdemo build skill` | Call `build_skill` locally and write the file |
+| `flowdemo build_skill --output SKILL.md` | The service returns Markdown and the client writes the file |
 | `flowdemo plugins list`, `flowdemo plugins inspect NAME` | Read plugins in the current Python environment |
 | `flowdemo daemon status`, `restart`, `stop` | Contact the daemon through the local workspace. Restart requires `request_key` |
 | `flowdemo greet name=Flow` | Send the job name and arguments to the HTTP service |
@@ -35,6 +35,8 @@ The CLI parses each `key=value` value as JSON and keeps it as a string if parsin
 `config` selects a YAML file. For remote calls the CLI reads connection settings from it. For `start job=...`, application settings such as `service` and `jobs` configure the local app. The remaining fields go to the job. Use HTTP or the SDK for arguments that conflict with CLI options.
 
 Regular calls return JSON. The CLI exits with code 1 on `success=false` or an HTTP error. Streaming calls print the content after each `data: ` prefix.
+
+Local and remote jobs share `--output FILE`. For example, `flowdemo greet name=Flow --output greeting.txt` saves the greeting and `flowdemo start job=languages --output languages.json` saves a JSON array. The CLI writes strings verbatim, other answers as JSON and streams line by line as displayed. For regular calls, the printed JSON contains the file path in `answer`. Only a successful write replaces the target file. An argument such as `output=value` still goes to the job.
 
 ## HTTP
 

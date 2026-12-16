@@ -22,7 +22,7 @@ The first job returns `["en", "zh"]`. The second returns `你好，Flow！`.
 ## Connect an agent
 
 ```sh
-flowdemo build skill
+flowdemo start job=build_skill --output skills/flowdemo/SKILL.md
 flowdemo start
 ```
 

@@ -27,7 +27,7 @@ flowdemo greet name=Flow
 | --- | --- |
 | `flowdemo start` | 本地创建受管服务 |
 | `flowdemo start job=greet name=Flow` | 本地执行一次普通 Job，不连接已有服务 |
-| `flowdemo build skill` | 本地调用 `build_skill`，写入文件 |
+| `flowdemo build_skill --output SKILL.md` | 服务返回 Markdown，客户端保存到指定文件 |
 | `flowdemo plugins list`、`flowdemo plugins inspect NAME` | 读取当前 Python 环境里的插件 |
 | `flowdemo daemon status`、`restart`、`stop` | 通过本地工作区联系 Daemon，重启需提供 `request_key` |
 | `flowdemo greet name=Flow` | 将 Job 名和参数发给 HTTP 服务 |
@@ -35,6 +35,8 @@ flowdemo greet name=Flow
 `config` 指定 YAML 文件。远程调用时，CLI 从文件读取连接配置。使用 `start job=...` 时，`service`、`jobs` 等应用配置项用于初始化本地应用，其余参数交给 Job。业务参数与命令行选项重名时可改用 HTTP 或 SDK。
 
 普通调用返回 JSON，遇到 `success=false` 或 HTTP 错误时，CLI 退出码为 1。流式调用直接输出每条 `data: ` 后面的内容。
+
+本地和远程 Job 共用 `--output 文件路径`。例如 `flowdemo greet name=Flow --output greeting.txt` 保存问候语，`flowdemo start job=languages --output languages.json` 保存 JSON 数组。字符串按原文写入，其他结果按 JSON 写入，流式调用按终端输出逐行写入。普通调用成功后，终端 JSON 的 `answer` 为文件路径。写入成功才替换目标文件。业务参数 `output=值` 仍原样传给 Job。
 
 ## HTTP
 

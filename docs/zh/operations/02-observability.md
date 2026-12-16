@@ -23,7 +23,7 @@ flowllm daemon status
 | HTTP 404 或 MCP 缺少工具 | 先查 `help`，再看连接实际列出的工具 | 核对启用状态、白名单、类型、前缀和权限 |
 | 定时任务未执行 | `manage_jobs action=get` 的 `schedule` | 核对时区、初始化、暂停状态和调度器 |
 | 任务一直排队 | `manage_service action=status` 的 `tasks` | 检查运行数量、容量和任务进度 |
-| Skill 中没有新命令 | 应用、版本、配置和模板中的 `$cli_` 引用 | 用对应应用重新执行 `build skill` |
+| Skill 中没有新命令 | 应用、版本、配置和模板中的 `$cli_` 引用 | 用对应应用重新执行 `build_skill` |
 
 Worker 就绪时，某个定时任务仍可能已停止。用 `manage_jobs action=get name=JOB` 查看 `schedule.error`。Worker 日志保留原级别，普通输出按 `INFO` 处理。日志页出现 `truncated=true` 表示部分旧内容或过长的行已被截断。
 

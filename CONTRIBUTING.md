@@ -63,7 +63,7 @@ Use isolated workspaces and test credentials. When changing service or task life
 
 Keep examples runnable and parameter definitions in the [reference](docs/en/reference/01-api.md). Update both READMEs and [guide indexes](docs/en/index.md) when moving pages.
 
-Run `flowdemo build skill` to check `skills/flowdemo/SKILL.md`. Run `flowdemo build skill language=zh` to check the same file in Chinese. Edit the [shared layout](flowllm/builtin/skill/SKILL.md.tmpl) or [application instructions](flowdemo/flowdemo/default.yaml) at the source. Keep generated skills out of the framework repository.
+Run `flowdemo start job=build_skill --output skills/flowdemo/SKILL.md` to check `skills/flowdemo/SKILL.md`. Run `flowdemo start job=build_skill language=zh --output skills/flowdemo/SKILL.md` to check the same file in Chinese. Edit the [shared layout](flowllm/builtin/skill/SKILL.md.tmpl) or [application instructions](flowdemo/flowdemo/default.yaml) at the source. Keep generated skills out of the framework repository.
 
 ### Preview GitHub Pages
 
