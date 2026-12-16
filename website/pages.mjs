@@ -95,7 +95,7 @@ export function renderPage(page, peers, other) {
   <footer><div><a class="brand" href="${link('home')}"><img src="${root}assets/mark.svg" width="27" height="26" alt="">FlowLLM</a>
     <span>${escape(page.author)} · <a href="${repo}/blob/main/LICENSE">Apache 2.0</a></span>
     <a href="${link('index.md')}">${t('Docs', '文档')}</a><a href="${link('flowdemo')}">FlowDemo</a><a href="${link('readme')}">README</a>
-    <a href="${link('contributing.md')}">${t('Contributing', '参与贡献')}</a><a href="${repo}">GitHub ${icon('external')}</a>
+    <a href="${link('contributing')}">${t('Contributing', '参与贡献')}</a><a href="${repo}">GitHub ${icon('external')}</a>
   </div></footer>
 </body></html>\n`
 }

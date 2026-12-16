@@ -35,4 +35,4 @@ Build a Python application once and call it through CLI, MCP, HTTP, or the Pytho
 | [Deployment and service management](operations/01-deployment.md) | Workspaces, authentication, draining, restarts, and shutdown |
 | [Monitoring and troubleshooting](operations/02-observability.md) | Readiness, resources, logs, events, and diagnosis |
 
-[Project home](../../README.md) · [Contributing](contributing.md) · [FlowDemo source](../../flowdemo/)
+[Project home](../../README.md) · [Contributing](../../CONTRIBUTING.md) · [FlowDemo source](../../flowdemo/)

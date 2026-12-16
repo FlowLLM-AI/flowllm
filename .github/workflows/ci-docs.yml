@@ -10,6 +10,8 @@ on:
       - website/**
       - README.md
       - README_ZH.md
+      - CONTRIBUTING.md
+      - CONTRIBUTING_ZH.md
       - docs/**
       - flowdemo/**
       - pyproject.toml

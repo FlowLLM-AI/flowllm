@@ -1,5 +1,5 @@
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
-import { dirname, join, normalize } from 'node:path/posix'
+import { dirname, join, normalize, relative } from 'node:path/posix'
 import { fileURLToPath } from 'node:url'
 import MarkdownIt from 'markdown-it'
 import Slugger from 'github-slugger'
@@ -57,6 +57,12 @@ for (const lang of ['en', 'zh']) {
   const folder = 'docs/' + lang + '/'
   const files = readdirSync(folder, { recursive: true }).filter(file => file.endsWith('.md')).sort()
   const section = name => files.filter(file => file.startsWith(name + '/'))
+  const suffix = t('.md', '_ZH.md')
+  const projectFiles = {
+    readme: 'README' + suffix,
+    flowdemo: 'flowdemo/README' + suffix,
+    contributing: 'CONTRIBUTING' + suffix,
+  }
   // Each file has exactly one owner. Navigation, search and pagination use this same grouping.
   const tabs = [
     ['start', t('Get started', '快速入门'), section('getting-started')],
@@ -64,7 +70,7 @@ for (const lang of ['en', 'zh']) {
     ['integrations', t('Integrations', '集成'), ['guides/04-embedding.md', 'guides/05-plugins.md']],
     ['reference', t('Reference', '参考手册'), section('reference')],
     ['operations', t('Operations', '部署运维'), section('operations')],
-    ['project', t('Project', '项目'), ['readme', 'flowdemo', 'index.md', 'contributing.md']],
+    ['project', t('Project', '项目'), ['readme', 'flowdemo', 'index.md', 'contributing']],
   ]
 
   function add(key, url, file, tab, group) {
@@ -95,9 +101,8 @@ for (const lang of ['en', 'zh']) {
   add('home', home, null, 'home', t('Home', '首页'))
   for (const [tab, group, entries] of tabs) {
     for (const key of entries) {
-      if (key === 'readme' || key === 'flowdemo') {
-        const dir = key === 'flowdemo' ? 'flowdemo/' : ''
-        add(key, home + key + '/', dir + t('README.md', 'README_ZH.md'), tab, group)
+      if (projectFiles[key]) {
+        add(key, home + key + '/', projectFiles[key], tab, group)
         continue
       }
       const url = key === 'index.md' ? folder : folder + key.slice(0, -3) + '/'
@@ -105,6 +110,18 @@ for (const lang of ['en', 'zh']) {
     }
   }
   for (const key of files) if (!sources.has(folder + key)) throw Error('Missing navigation for ' + key)
+
+  // Keep old README links, including the clone badge fragment, working on GitHub Pages.
+  const previous = folder + 'contributing/'
+  const target = relative(previous, sources.get(projectFiles.contributing).url) + '/'
+  write(previous + 'index.html', `<!doctype html>
+<html lang="${lang}"><head>
+  <meta charset="utf-8">
+  <title>${t('Contributing', '开发与贡献')} · FlowLLM</title>
+  <link rel="canonical" href="${target}">
+  <script>location.replace("${target}" + location.search + location.hash)</script>
+  <noscript><meta http-equiv="refresh" content="0; url=${target}"></noscript>
+</head><body><a href="${target}">${t('Contributing', '开发与贡献')}</a></body></html>\n`)
 }
 
 // Keep public README links inside the current build, including in local previews.

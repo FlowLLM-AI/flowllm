@@ -11,7 +11,7 @@
   <a href="https://pypi.org/project/flowllm/"><img src="https://img.shields.io/pypi/v/flowllm?style=flat-square&amp;logo=pypi&amp;logoColor=white" alt="PyPI version"></a>
   <a href="https://pypi.org/project/flowllm/"><img src="https://img.shields.io/pypi/dm/flowllm?label=&amp;style=flat-square&amp;logo=pypi&amp;logoColor=white" alt="Monthly downloads"></a>
   <a href="https://github.com/FlowLLM-AI/flowllm/graphs/commit-activity"><img src="https://img.shields.io/github/commit-activity/m/FlowLLM-AI/flowllm?style=flat-square&amp;logo=github&amp;logoColor=white" alt="GitHub monthly commits"></a>
-  <a href="https://flowllm-ai.github.io/flowllm/docs/en/contributing/#clone-badge"><img src="https://raw.githubusercontent.com/flowllm-ai/flowllm/main/docs/figure/clones.svg" alt="GitHub clones in the last 14 days"></a>
+  <a href="https://flowllm-ai.github.io/flowllm/contributing/#clone-badge"><img src="https://raw.githubusercontent.com/flowllm-ai/flowllm/main/docs/figure/clones.svg" alt="GitHub clones in the last 14 days"></a>
   <a href="https://github.com/flowllm-ai/flowllm/blob/main/LICENSE"><img src="https://img.shields.io/badge/-Apache--2.0-2577bd?style=flat-square&amp;logo=apache&amp;logoColor=white" alt="Apache 2.0"></a>
   <br>
   <a href="https://flowllm-ai.github.io/flowllm/docs/en/getting-started/03-skill/"><img src="https://img.shields.io/badge/-Agent_Skill-6753d5?style=flat-square&amp;logo=github&amp;logoColor=white" alt="Generate an agent skill"></a>
@@ -108,7 +108,7 @@ The agent can call `languages`, then `greet` with `name=Flow language=zh` to get
 
 ## 🤝 Contributing
 
-We welcome bug fixes, new examples, and documentation improvements. The [contributing guide](https://flowllm-ai.github.io/flowllm/docs/en/contributing/) shows you how to set up your environment and run the tests.
+We welcome bug fixes, new examples, and documentation improvements. The [contributing guide](https://flowllm-ai.github.io/flowllm/contributing/) shows you how to set up your environment and run the tests.
 
 ## 📄 License
 

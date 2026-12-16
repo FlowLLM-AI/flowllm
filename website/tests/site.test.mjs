@@ -9,6 +9,10 @@ const dist = new URL('../dist/', import.meta.url)
 const read = path => readFileSync(new URL(path, dist), 'utf8')
 const files = new Set(readdirSync(dist, { recursive: true }).map(file => file.replaceAll('\\', '/')))
 const pages = new Map()
+const redirects = new Map([
+  ['docs/en/contributing/', 'contributing/'],
+  ['docs/zh/contributing/', 'zh/contributing/'],
+])
 
 function textContent(node) {
   return node.value ?? node.childNodes.map(textContent).join('')
@@ -36,6 +40,7 @@ function inspect(path) {
     const ref = attrs.href ?? attrs.src
     if (ref !== undefined) {
       const url = new URL(ref, base)
+      if (attrs.class === 'source') page.source = url.href
       if (url.origin === site.origin) {
         assert.ok(!ref.startsWith(site.origin), `${path} leaves the local preview at ${ref}`)
         assert.ok(url.pathname.startsWith(site.pathname), `${path} points outside the project at ${ref}`)
@@ -54,6 +59,7 @@ function inspect(path) {
 for (const file of files) {
   if (file.endsWith('index.html')) {
     const path = file.slice(0, -'index.html'.length)
+    if (redirects.has(path)) continue
     pages.set(path, inspect(path))
   }
 }
@@ -100,9 +106,35 @@ test('repository READMEs link to published pages, including badges hidden by the
     }
     const readme = pages.get(home + 'readme/')
     assert.ok(readme.refs.some(([path, id]) => path === home && id === 'examples'), file)
-    for (const path of [home, 'readme/', 'zh/readme/', home + 'flowdemo/', `docs/${lang}/`, `docs/${lang}/getting-started/03-skill/`]) {
+    for (const path of [home, 'readme/', 'zh/readme/', home + 'flowdemo/', home + 'contributing/', `docs/${lang}/`, `docs/${lang}/getting-started/03-skill/`]) {
       assert.ok(targets.has(path), `${file} is missing a link to ${site.href}${path}`)
     }
+  }
+})
+
+test('contribution links use the root guide in the current language', () => {
+  for (const [lang, path, file, other] of [
+    ['en', 'contributing/', 'CONTRIBUTING.md', 'CONTRIBUTING_ZH.md'],
+    ['zh', 'zh/contributing/', 'CONTRIBUTING_ZH.md', 'CONTRIBUTING.md'],
+  ]) {
+    const guide = pages.get(path)
+    assert.equal(guide.source, 'https://github.com/FlowLLM-AI/flowllm/blob/main/' + file)
+    assert.equal(pages.get(guide.translation).source, 'https://github.com/FlowLLM-AI/flowllm/blob/main/' + other)
+    const markdown = readFileSync(new URL('../../' + file, import.meta.url), 'utf8')
+    assert.ok(markdown.includes(`](${other})`), file)
+    for (const page of pages.values()) {
+      if (page.lang === lang) assert.ok(page.refs.some(([to]) => to === path), page.path)
+    }
+  }
+})
+
+test('old contribution URLs redirect to the same language and preserve badge anchors', () => {
+  for (const [from, to] of redirects) {
+    const html = read(from + 'index.html')
+    const target = html.match(/<link rel="canonical" href="([^"]+)">/)[1]
+    assert.equal(new URL(target, new URL(from, site)).href, new URL(to, site).href)
+    assert.ok(html.includes(`location.replace("${target}" + location.search + location.hash)`))
+    assert.ok(html.includes(`http-equiv="refresh" content="0; url=${target}"`))
   }
 })
 

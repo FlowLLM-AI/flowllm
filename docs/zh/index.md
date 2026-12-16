@@ -35,4 +35,4 @@
 | [部署与服务管理](operations/01-deployment.md) | 工作区、鉴权、排空、重启、停止 |
 | [监控与问题排查](operations/02-observability.md) | 就绪检查、资源、日志、事件与故障定位 |
 
-[项目首页](../../README_ZH.md) · [开发与贡献](contributing.md) · [FlowDemo 示例源码](../../flowdemo/)
+[项目首页](../../README_ZH.md) · [开发与贡献](../../CONTRIBUTING_ZH.md) · [FlowDemo 示例源码](../../flowdemo/)
