@@ -4,6 +4,7 @@ import ast
 import json
 import re
 import subprocess
+import sys
 import tomllib
 from pathlib import Path
 
@@ -91,6 +92,18 @@ def test_documentation_code_blocks_parse():
                 assert result.returncode == 0, f"{path}: {result.stderr}"
             elif kind in {"yaml", "json", "toml"}:
                 {"yaml": yaml.safe_load, "json": json.loads, "toml": tomllib.loads}[kind](code)
+
+
+def test_streaming_guide_runs_in_a_clean_directory(tmp_path):
+    page = (DOCS / "en/guides/02-jobs.md").read_text(encoding="utf-8")
+    steps, app = re.findall(r"^```python\n(.*?)^```", page, re.MULTILINE | re.DOTALL)
+    (tmp_path / "messages.py").write_text(steps, encoding="utf-8")
+    (tmp_path / "chat.py").write_text(app, encoding="utf-8")
+    result = subprocess.run(
+        [sys.executable, "chat.py"], cwd=tmp_path, text=True, capture_output=True, check=True, timeout=15
+    )
+    assert result.stdout.splitlines()[:3] == ["Hello Flow", "data Hello", "data Flow"]
+    assert result.stdout.splitlines()[3].startswith("done ")
 
 
 @pytest.mark.parametrize("language", ["en", "zh"])

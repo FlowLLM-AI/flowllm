@@ -22,13 +22,18 @@ class PluginManager:
         if name in self.loaded:
             raise ValueError(f"duplicate plugin {name}")
         cfg = manifest(entry)
-        kinds = {**cfg.get("backends", {}), "task": cfg.get("tasks", {})}
+        backends = cfg.get("backends", {})
+        if "task" in backends:
+            raise ValueError(f"plugin {name}: declare tasks under tasks, not backends.task")
+        kinds = {**backends, "task": cfg.get("tasks", {})}
         for kind, items in kinds.items():
+            if not isinstance(kind, str) or not kind.strip():
+                raise ValueError(f"plugin {name}: invalid backend kind {kind!r}")
             for backend, path in items.items():
                 module, obj = path.split(":")
                 if not (module == entry.module or module.startswith(entry.module + ".")):
                     raise ValueError("foreign plugin module")
-                self.registry.register(kind, backend, getattr(import_module(module), obj))
+                self.registry.add(backend, getattr(import_module(module), obj), kind=kind)
         defaults = cfg.get("application_defaults", {})
         if set(defaults) - {"jobs", "components"}:
             raise ValueError("plugin can only register jobs and components")

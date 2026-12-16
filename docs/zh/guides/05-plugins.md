@@ -2,7 +2,7 @@
 
 [English](../../en/guides/05-plugins.md)
 
-[FlowDemo](../../../flowdemo/flowdemo/__init__.py) 通过 `AppSpec.register` 注册自己的 Step。多个应用需要共用一组 Step 时，可以把它们打包成插件，由各个应用按需启用。
+[FlowDemo](../../../flowdemo/flowdemo/greetings.py) 通过 `@register(...)` 注册自己的 Step。多个应用需要共用一组 Step 时，可以把它们打包成插件，由各个应用按需启用。
 
 ## 1. 创建插件包
 
@@ -44,7 +44,7 @@ class PingStep(BaseStep):
         self.context.response.answer = "pong"
 ```
 
-用 `ping_plugin/plugin.yaml` 注册后端并提供默认配置。
+插件在 `ping_plugin/plugin.yaml` 中声明后端和默认配置。插件管理器按清单读取类，因此这里无需再写 `@register`。
 
 ```yaml
 api_version: 1
@@ -84,7 +84,7 @@ flowllm start job=ping 'plugins=["ping"]'
 | 字段 | 规则 |
 | --- | --- |
 | `api_version`、`requires` | 当前清单版本为 `1`，依赖按安装环境中的发行包版本检查 |
-| `backends` | 按 `step`、`job` 或组件类型分组。类路径必须在入口模块或其子模块中 |
+| `backends` | 按 `step`、`job` 或组件类型分组。类路径必须在入口模块或其子模块中。类别须与基类或组件的 `component_type` 一致。 |
 | `tasks` | 任务类型名映射到 `模块:类名`，类继承 `BaseTask` |
 | `application_defaults` | 只能声明 `jobs` 和 `components`。后端、Job 和同类组件实例要避免重名 |
 

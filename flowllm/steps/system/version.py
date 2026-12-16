@@ -1,7 +1,9 @@
 from ..._version import __version__
+from ...core.registry import register
 from .. import BaseStep
 
 
+@register("version_step")
 class VersionStep(BaseStep):
     async def execute(self):
         ctx = self.context

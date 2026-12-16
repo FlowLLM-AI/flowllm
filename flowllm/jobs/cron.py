@@ -2,10 +2,12 @@ import asyncio
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
+from ..core.registry import register
 from ..schema.config import next_cron
 from .base import BaseJob
 
 
+@register("cron")
 class CronJob(BaseJob):
     async def supervise(self):
         zone = ZoneInfo(self.app.config.timezone)

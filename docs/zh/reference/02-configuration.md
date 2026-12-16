@@ -19,6 +19,8 @@ skill:
 
 ## 配置从哪里来
 
+应用在 Python 中用 `modules` 选择业务模块。YAML 用 `backend` 引用 `@register` 声明的名字。比如 `backend: greet_step` 选择 Step，`greeter: default` 指向组件实例。配置中不能传入模块路径。
+
 | 预设 | 加载条件 | 增加的 Job |
 | --- | --- | --- |
 | [default.yaml](../../../flowllm/builtin/config/default.yaml) | 所有应用 | `version`、`help`、`health_check`、`build_skill` |

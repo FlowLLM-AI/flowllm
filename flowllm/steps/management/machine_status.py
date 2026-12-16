@@ -1,9 +1,12 @@
 from ...components.machine import MachineComponent
+from ...core.registry import register
 from ...schema import FlowError, MachineStatusRequest
 from .. import BaseStep, Ref
 
 
+@register("machine_status_step")
 class MachineStatusStep(BaseStep):
+    required_job = "machine_status"
     input_model = MachineStatusRequest
     machine = Ref(MachineComponent)
 

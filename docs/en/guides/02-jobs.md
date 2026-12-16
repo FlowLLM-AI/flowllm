@@ -17,13 +17,19 @@ A job defines how the application runs a set of steps. [FlowDemo](../getting-sta
 
 `Say` returns the full text for `base` and emits one word at a time for `stream`.
 
+Save the step in `messages.py`.
+
 ```python
-import asyncio
-from flowllm import Application, AppSpec, BaseStep, Request
+from flowllm import BaseStep, Request, register
+
+__all__ = ["Say"]
+
 
 class Message(Request):
     text: str
 
+
+@register("say")
 class Say(BaseStep):
     input_model = Message
 
@@ -34,12 +40,21 @@ class Say(BaseStep):
         else:
             for word in ctx.request.text.split():
                 await ctx.emit(word)
+```
 
-def register(registry):
-    registry.register("step", "say", Say)
+Create `chat.py` alongside it and run `python chat.py`.
+
+```python
+import asyncio
+
+import messages
+from flowllm import Application, AppSpec
+
 
 class Chat(Application):
-    spec = AppSpec("chat", Application.spec.version, register=register)
+    spec = AppSpec("chat", "1.0")
+    modules = (messages,)
+
 
 async def main():
     steps = [{"backend": "say"}]
@@ -48,6 +63,7 @@ async def main():
         print((await app.call("say", text="Hello Flow")).answer)
         async for part in app.stream("words", text="Hello Flow"):
             print(part.event, part.data)
+
 
 asyncio.run(main())
 ```

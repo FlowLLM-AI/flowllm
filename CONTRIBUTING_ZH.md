@@ -33,7 +33,7 @@ pip check
 1. 先考虑在自己的应用里[注册 Step](docs/zh/getting-started/02-first-app.md)。框架通用能力才放入内置目录。
 2. 在 `steps/system/` 或 `steps/management/` 定义 Step。用输入模型描述参数，相关管理操作共用一个带 `action` 的 Job。
 3. 需要共享资源时实现 [BaseComponent](flowllm/core/component.py)，组件间用 `bind()`，Step 用 `Ref`。
-4. 更新相关包的 `__all__` 和[注册表](flowllm/builtin/__init__.py)，在[预设](flowllm/builtin/config/)配置 Job。审查默认可见性、角色限制和输出。
+4. 用 `@register("名称")` 标记实现类，通过[内置模块](flowllm/builtin/__init__.py)的 `__all__` 导出。在[预设](flowllm/builtin/config/)中配置 Job，检查默认可见性、角色限制和输出。
 5. 补上成功、无权限、错误参数等测试，核对[内置工具表](docs/zh/reference/03-builtin-jobs.md)与实际调用结果。
 
 ## 检查与测试

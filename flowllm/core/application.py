@@ -1,5 +1,7 @@
 import asyncio
 import logging
+from types import ModuleType
+from typing import ClassVar
 
 from .. import builtin
 from .._version import __version__
@@ -19,13 +21,11 @@ from .scope import Caller, current_caller
 
 class Application:
     spec = AppSpec("flowllm", __version__)
+    modules: ClassVar[tuple[ModuleType, ...]] = ()
 
     @classmethod
     def plan(cls, config, managed):
-        registry = Registry()
-        builtin.register(registry)
-        if cls.spec.register:
-            cls.spec.register(registry)
+        registry = Registry(*builtin.modules(), *cls.modules)
         plugins = PluginManager(registry)
         settings = assemble(cls.spec, config, managed, plugins)
         registry.freeze()

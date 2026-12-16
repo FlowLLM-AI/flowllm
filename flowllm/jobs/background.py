@@ -1,8 +1,10 @@
 import asyncio
 
+from ..core.registry import register
 from .base import BaseJob
 
 
+@register("background")
 class BackgroundJob(BaseJob):
     async def supervise(self):
         delay = 1

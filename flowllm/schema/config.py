@@ -1,5 +1,4 @@
 import re
-from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any, Literal, get_args
@@ -17,9 +16,8 @@ class AppSpec:
     app_name: str
     version: str
     defaults: str | None = None
-    register: Callable | None = None
-    presets: dict = field(default_factory=dict)
-    skill_locales: dict[Language, str] = field(default_factory=dict)
+    presets: dict = field(default_factory=dict, kw_only=True)
+    skill_locales: dict[Language, str] = field(default_factory=dict, kw_only=True)
 
     def __post_init__(self):
         if not re.fullmatch(r"[a-zA-Z][\w-]*", self.app_name):
@@ -150,6 +148,10 @@ class Access(Settings):
     tokens: dict[str, str] = Field(default_factory=dict)
 
 
+def valid_component_type(kind: str) -> bool:
+    return kind not in {"step", "job", "task"} and bool(re.fullmatch(r"[\w-]+", kind))
+
+
 class ApplicationConfig(Settings):
     workspace_dir: str | None = None
     presets: list[str] = Field(default_factory=list)
@@ -195,6 +197,6 @@ class ApplicationConfig(Settings):
             if allowed and set(allowed) - self.jobs.keys():
                 raise ValueError("unknown service job")
         for key, names in self.components.items():
-            if not all(re.fullmatch(r"[\w-]+", x) for x in (key, *names)):
+            if not valid_component_type(key) or not all(re.fullmatch(r"[\w-]+", x) for x in names):
                 raise ValueError(f"invalid component: {key}")
         return self

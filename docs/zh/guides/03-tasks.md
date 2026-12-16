@@ -38,16 +38,19 @@ flowllm manage_task action=logs task_id="$TASK_ID"
 
 ## 2. 开发自己的 Task
 
-在可导入的模块中定义 `Counter`，将 `register` 传给 `AppSpec`。
+把 `Counter` 放在可导入的 `tasks.py` 中，在应用入口 `from . import tasks`，将 `tasks` 加入应用的 `modules`，这样独立任务进程也能加载相同的实现。
 
 ```python
 import asyncio
-from flowllm import BaseTask, Request
+from flowllm import BaseTask, Request, register
 from pydantic import Field
+
+__all__ = ["Counter"]
 
 class Count(Request):
     steps: int = Field(default=30, ge=1, le=1000)
 
+@register("counter")
 class Counter(BaseTask):
     input_model = Count
     direct = True
@@ -59,9 +62,6 @@ class Counter(BaseTask):
             ctx.report(step=step)
             await asyncio.sleep(0.1)
         return {"done": True}
-
-def register(registry):
-    registry.register("task", "counter", Counter)
 ```
 
 默认 `direct=False`，只有明确允许直接提交的类型才可通过 `manage_task action=submit` 创建。任务进程可以用 `async with ctx.component(kind, name)` 打开自己的组件依赖。不要传入客户端连接或运行中的对象。
@@ -71,12 +71,15 @@ def register(registry):
 如果需要先校验业务条件，在受管应用的 Step 中使用框架提供的 `daemon_client`。注册下列 Step 后，在其配置里指定 `daemon_client: default`，并通过 `request_key` 标识同一次提交意图。
 
 ```python
-from flowllm import BaseStep, Ref, Request
+from flowllm import BaseStep, Ref, Request, register
 from flowllm.components import DaemonClient
+
+__all__ = ["SubmitCounter"]
 
 class Submit(Request):
     request_key: str
 
+@register("submit_counter")
 class SubmitCounter(BaseStep):
     input_model = Submit
     daemon_client = Ref(DaemonClient)
@@ -90,7 +93,7 @@ class SubmitCounter(BaseStep):
 
 只有接入 Daemon 的实例才提供这个组件。由 Step 提交时，框架还会把任务 ID 加入本次 Job 的 `metadata.task_ids`，便于追踪。
 
-[示例应用](../../../tests/integration/sample_app.py)已通过 `registry.register("step", "submit_counter", SubmitCounter)` 注册这个 Step。先停止第 1 节的服务。在仓库根目录把下面的配置保存为 `counter.yaml`。
+[示例应用](../../../tests/integration/sample_app.py)已通过 `@register("submit_counter")` 注册这个 Step。先停止第 1 节的服务。在仓库根目录把下面的配置保存为 `counter.yaml`。
 
 ```yaml
 jobs:

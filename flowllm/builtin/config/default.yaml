@@ -1,4 +1,5 @@
 # Runtime overrides only. See docs/defaults.yaml for the generated full configuration.
+# Each backend selects a registered name. Application.modules supplies custom implementations.
 # For custom jobs, use parameters for JSON Schema or define an input model on the step.
 jobs:
   version:

@@ -4,6 +4,7 @@ from ..core.dependencies import refs
 
 
 class BaseStep:
+    required_job: str | None = None
     input_model = None
 
     def __init__(self, context, **kwargs):

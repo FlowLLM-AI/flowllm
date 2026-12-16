@@ -8,6 +8,7 @@ from importlib.resources import files
 from string import Template
 
 from ...config import Language, parse, resource
+from ...core.registry import register
 from ...core.scope import MANAGEMENT
 from ...schema import FlowError, Request
 from .. import BaseStep
@@ -170,6 +171,7 @@ def catalog(app, caller, examples):
     return jobs, schemas, commands, tools
 
 
+@register("build_skill_step")
 class BuildSkillStep(BaseStep):
     input_model = BuildSkill
 

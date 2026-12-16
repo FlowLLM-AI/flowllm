@@ -1,15 +1,19 @@
 import asyncio
+import sys
 
 import pytest
 from httpx import ASGITransport, AsyncClient
 from jsonschema import validate
 
-from flowllm import Application, AppSpec, BaseStep, FlowError
+from flowllm import Application, AppSpec, BaseStep, FlowError, register
 from flowllm.core import Caller
 from flowllm.schema import ManageJobsRequest, ManageTaskRequest
 from flowllm.services import HttpService
 
+__all__ = ["ActionStep", "WaitForCancel"]
 
+
+@register("action")
 class ActionStep(BaseStep):
     async def execute(self):
         ctx = self.context
@@ -22,13 +26,10 @@ class ActionStep(BaseStep):
         ctx.response.answer = "ok"
 
 
-def register(registry):
-    registry.register("step", "action", ActionStep)
-
-
 class TestApp(Application):
     __test__ = False
-    spec = AppSpec("test", "1", register=register)
+    spec = AppSpec("test", "1")
+    modules = (sys.modules[__name__],)
 
     def __init__(self, **config):
         self.calls = []
@@ -158,6 +159,7 @@ async def test_scheduler_restart_reinitializes_and_reports_disabled():
             await app.call("manage_jobs", action="resume", name="cron", expected_worker_id=app.worker_id)
 
 
+@register("wait")
 class WaitForCancel(BaseStep):
     async def execute(self):
         ctx = self.context
@@ -166,7 +168,8 @@ class WaitForCancel(BaseStep):
 
 
 class SchedulerApp(Application):
-    spec = AppSpec("watcher", "1", register=lambda reg: reg.register("step", "wait", WaitForCancel))
+    spec = AppSpec("watcher", "1")
+    modules = (sys.modules[__name__],)
 
     def __init__(self):
         self.runs = asyncio.Queue()

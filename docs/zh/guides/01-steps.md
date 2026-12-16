@@ -4,7 +4,7 @@
 
 ## 1. 在不同 Job 中共用组件
 
-[FlowDemo](../getting-started/02-first-app.md) 的 `GreetStep` 和 `LanguagesStep` 都声明了 `greeter = Ref(Greeter)`。[应用](../../../flowdemo/flowdemo/__init__.py) 将 `Greeter` 注册为 `greeter` 类型的 `local` 实现。
+[FlowDemo](../getting-started/02-first-app.md) 的 `GreetStep` 和 `LanguagesStep` 都声明了 `greeter = Ref(Greeter)`。[组件定义](../../../flowdemo/flowdemo/greetings.py)将 `Greeter` 注册为 `greeter` 类型的 `local` 实现。
 
 ```yaml
 components:
@@ -20,14 +20,16 @@ components:
 
 ![Normalize 分别把 ada 和 lin 转成 Ada 和 Lin。每次调用的 Welcome 都从自己的上下文读取名字，交给共享的 Greeter 生成问候语。](../../figure/steps.svg)
 
-在 [greetings.py](../../../flowdemo/flowdemo/greetings.py) 中增加下面两个 Step。
+在 [greetings.py](../../../flowdemo/flowdemo/greetings.py) 中增加下面两个 Step，并把 `Normalize` 和 `Welcome` 加入 `__all__`。
 
 ```python
+@register("normalize")
 class Normalize(BaseStep):
     async def execute(self):
         ctx = self.context
         ctx.values["person"] = ctx.arguments["name"].strip().title()
 
+@register("welcome")
 class Welcome(BaseStep):
     greeter = Ref(Greeter)
 
@@ -36,12 +38,7 @@ class Welcome(BaseStep):
         ctx.response.answer = self.greeter.greet(ctx.values["person"])
 ```
 
-在 [`__init__.py`](../../../flowdemo/flowdemo/__init__.py) 中从 `.greetings` 导入 `Normalize` 和 `Welcome`，在 `register(registry)` 末尾追加以下两行。
-
-```python
-registry.register("step", "normalize", Normalize)
-registry.register("step", "welcome", Welcome)
-```
+同一个实现可以声明多个名字，例如 `@register("welcome", "greet_user")`。同一类别内的名字必须唯一。若有一个名字冲突，本次声明的所有名字都不会生效。
 
 多 Step Job 在配置中统一描述输入。把 `welcome` 合并到已有 `jobs` 下，保留 `greeter` 组件。
 
@@ -72,11 +69,14 @@ jobs:
 
 从 `flowllm` 导入 `FlowError`，抛出 `FlowError("invalid_request", "name")` 可报告可预期的错误。也可调用 `ctx.response.fail(error)`，当前 Step 结束后框架会跳过后续步骤。
 
+如果调用时才知道组件实例名，可以先用 `ctx.app.graph.names("greeter")` 列出配置和宿主提供的实例，再用 `await ctx.app.graph.get("greeter", name)` 按需启动并获取实例。列出名称不会启动组件。实例名来自请求时，先检查调用方是否有权访问该实例。
+
 ## 3. 组件之间的依赖
 
 在构造函数里用 `bind()` 声明依赖，等依赖组件启动后再使用。
 
 ```python
+@register("local")
 class Reporter(BaseComponent):
     component_type = "reporter"
 
@@ -85,6 +85,6 @@ class Reporter(BaseComponent):
         self.greeter = self.bind(greeter, Greeter)
 ```
 
-注册 `Reporter` 后，实例配置中的 `greeter: default` 指向前面的问候组件。连接放在 `_start()` 打开，在 `_close()` 释放，后者也要能处理启动中途失败的情况。只有声明为 `optional=True` 的依赖才可以省略实例名。
+将 `Reporter` 加入 `__all__` 后，实例配置中的 `greeter: default` 指向前面的问候组件。连接放在 `_start()` 打开，在 `_close()` 释放，后者也要能处理启动中途失败的情况。只有声明为 `optional=True` 的依赖才可以省略实例名。
 
 [Job 与调度](02-jobs.md) · [组件依赖解析](../../../flowllm/core/graph.py) · [文档首页](../index.md)

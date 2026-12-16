@@ -4,7 +4,7 @@
 
 ## 1. Share a component across jobs
 
-In [FlowDemo](../getting-started/02-first-app.md), `GreetStep` and `LanguagesStep` both declare `greeter = Ref(Greeter)`. The [app](../../../flowdemo/flowdemo/__init__.py) registers `Greeter` under the component type `greeter` and backend `local`.
+In [FlowDemo](../getting-started/02-first-app.md), `GreetStep` and `LanguagesStep` both declare `greeter = Ref(Greeter)`. The [component definition](../../../flowdemo/flowdemo/greetings.py) registers `Greeter` under the component type `greeter` and backend `local`.
 
 ```yaml
 components:
@@ -20,14 +20,16 @@ Both jobs select `greeter: default` in [default.yaml](../../../flowdemo/flowdemo
 
 ![Normalize turns ada into Ada and lin into Lin in separate contexts. Each Welcome step reads its own value and calls the shared Greeter.](../../figure/steps.svg)
 
-Add these steps to [greetings.py](../../../flowdemo/flowdemo/greetings.py).
+Add these steps to [greetings.py](../../../flowdemo/flowdemo/greetings.py) and include `Normalize` and `Welcome` in `__all__`.
 
 ```python
+@register("normalize")
 class Normalize(BaseStep):
     async def execute(self):
         ctx = self.context
         ctx.values["person"] = ctx.arguments["name"].strip().title()
 
+@register("welcome")
 class Welcome(BaseStep):
     greeter = Ref(Greeter)
 
@@ -36,12 +38,7 @@ class Welcome(BaseStep):
         ctx.response.answer = self.greeter.greet(ctx.values["person"])
 ```
 
-Import `Normalize` and `Welcome` from `.greetings` in [`__init__.py`](../../../flowdemo/flowdemo/__init__.py), then append these lines to `register(registry)`.
-
-```python
-registry.register("step", "normalize", Normalize)
-registry.register("step", "welcome", Welcome)
-```
+Use `@register("welcome", "greet_user")` to give one implementation two names. Names must be unique within a type. If any name conflicts, the registry rejects the entire declaration.
 
 A multi-step job declares its inputs once in the configuration. Merge `welcome` into the existing `jobs` section and keep the `greeter` component.
 
@@ -72,11 +69,14 @@ All steps in a call share one `ctx.request`. With YAML `parameters` it is a dict
 
 Import `FlowError` from `flowllm` and raise `FlowError("invalid_request", "name")` for an expected error. You can also call `ctx.response.fail(error)`. The framework skips the remaining steps after the current one finishes.
 
+When the instance name depends on the request, `ctx.app.graph.names("greeter")` lists configured and borrowed instances without starting them. Check the caller's access to the requested name before using `await ctx.app.graph.get("greeter", name)` to start and retrieve the instance.
+
 ## 3. Declare dependencies between components
 
 Declare component dependencies with `bind()` in the constructor. Access them after dependency startup.
 
 ```python
+@register("local")
 class Reporter(BaseComponent):
     component_type = "reporter"
 
@@ -85,6 +85,6 @@ class Reporter(BaseComponent):
         self.greeter = self.bind(greeter, Greeter)
 ```
 
-After registering `Reporter`, set `greeter: default` in its instance configuration to refer to the greeting component. Open connections in `_start()` and release them in `_close()`. Cleanup must also handle a partial startup. You can omit the instance name only for dependencies marked `optional=True`.
+After adding `Reporter` to `__all__`, set `greeter: default` in its instance configuration to refer to the greeting component. Open connections in `_start()` and release them in `_close()`. Cleanup must also handle a partial startup. You can omit the instance name only for dependencies marked `optional=True`.
 
 [Jobs and scheduling](02-jobs.md) · [Dependency resolution](../../../flowllm/core/graph.py) · [Documentation](../index.md)

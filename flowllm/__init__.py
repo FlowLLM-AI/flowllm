@@ -2,6 +2,7 @@
 
 from ._version import __version__
 from .core import Application, AppSpec, BaseComponent, Ref
+from .core.registry import register
 from .jobs import BaseJob
 from .schema import FlowError, Request, Response, StreamChunk
 from .services import run_cli
@@ -21,5 +22,6 @@ __all__ = [
     "Response",
     "StreamChunk",
     "__version__",
+    "register",
     "run_cli",
 ]

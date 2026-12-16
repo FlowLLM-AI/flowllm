@@ -4,6 +4,7 @@ Use [FlowDemo](flowdemo/) as the reference application for CLI, MCP, HTTP, the P
 
 ## Responsibilities
 
+- **Registration** uses `@register("name")` on implementation classes. Export them in `__all__` and include their modules in `Application.modules`. YAML selects backend names. Keep module imports in Python.
 - **Components** own shared resources. Use `bind()`, start dependencies first and close in reverse, even on failure.
 - **[Steps](docs/en/guides/01-steps.md)** validate input and resolve components via `Ref`. Create one instance per call. Keep business logic and resumable downloads in application steps.
 - **JobManager** runs requests (`base`), streams (`stream`), loops (`background`) and schedules (`cron`). Separate `init_steps` and `cron_steps`.

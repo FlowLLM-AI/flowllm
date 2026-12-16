@@ -1,9 +1,12 @@
 from ...components import DaemonClient
+from ...core.registry import register
 from ...schema import ManageServiceRequest
 from .. import BaseStep, Ref
 
 
+@register("manage_service_step")
 class ManageServiceStep(BaseStep):
+    required_job = "manage_service"
     input_model = ManageServiceRequest
     daemon_client = Ref(DaemonClient)
 

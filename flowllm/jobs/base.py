@@ -4,11 +4,12 @@ from functools import partial
 from pydantic import ValidationError
 
 from ..core.dependencies import refs
-from ..core.scope import MANAGEMENT
+from ..core.registry import register
 from ..schema import Actions, FlowError, MachineStatusRequest, Request
 from ..schema.job import compile_parameters
 
 
+@register("base")
 class BaseJob:
     def __init__(self, app, name, config):
         self.app, self.name, self.config = app, name, config
@@ -28,11 +29,10 @@ class BaseJob:
                 backend = entry.get("backend")
                 if not isinstance(backend, str):
                     raise ValueError(f"{path} requires a step backend")
-                # These steps rely on the permissions attached to their canonical job names.
-                canonical = backend.removesuffix("_step")
-                if backend.endswith("_step") and canonical in MANAGEMENT and canonical != name:
-                    raise ValueError(f"{backend} requires job {canonical}")
                 cls = app.registry.get("step", backend)
+                # Management permissions follow the implementation, including aliases and subclasses.
+                if cls.required_job and cls.required_job != name:
+                    raise ValueError(f"{backend} requires job {cls.required_job}")
                 params = {k: v for k, v in entry.items() if k != "backend"}
                 prepare = partial(cls.prepare, app, path, **params)
                 self._steps[stage].append((backend, prepare))
@@ -112,7 +112,7 @@ class BaseJob:
         if not self.factories:
             self.bind()
         for key in self._dependencies:
-            await self.app.graph.start(key)
+            await self.app.graph.get(*key)
         for name, factory in self.factories[phase]:
             ctx.execution["step"] = name
             await factory(ctx).execute()

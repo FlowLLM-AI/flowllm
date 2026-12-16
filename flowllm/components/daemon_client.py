@@ -1,10 +1,12 @@
 from dataclasses import asdict
 
 from ..core import BaseComponent
+from ..core.registry import register
 from ..core.scope import current_execution
 from ..schema import FlowError
 
 
+@register("local")
 class DaemonClient(BaseComponent):
     component_type = "daemon_client"
 

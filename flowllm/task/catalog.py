@@ -5,7 +5,7 @@ from ..schema import FlowError
 
 class TaskCatalog:
     def __init__(self, registry):
-        self.types = registry.items.get("task", {})
+        self.types = registry.backends("task")
 
     def get(self, name):
         if name not in self.types:

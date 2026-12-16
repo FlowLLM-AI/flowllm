@@ -1,13 +1,17 @@
 import asyncio
 import logging
+import sys
 
 import pytest
 from httpx import ASGITransport, AsyncClient
 
-from flowllm import Application, AppSpec, BaseComponent, BaseStep, FlowError, Ref, Request
+from flowllm import Application, AppSpec, BaseComponent, BaseStep, FlowError, Ref, Request, register
 from flowllm.services import HttpService
 
+__all__ = ["Echo", "Node"]
 
+
+@register("node")
 class Node(BaseComponent):
     component_type = "node"
 
@@ -30,6 +34,7 @@ class Message(Request):
     count: int = 1
 
 
+@register("echo")
 class Echo(BaseStep):
     input_model = Message
     node = Ref(Node)
@@ -45,13 +50,9 @@ class Echo(BaseStep):
         ctx.response.answer = self.node.name
 
 
-def register(reg):
-    reg.register("step", "echo", Echo)
-    reg.register("node", "node", Node)
-
-
 class Sample(Application):
-    spec = AppSpec("demo", "1", register=register)
+    spec = AppSpec("demo", "1")
+    modules = (sys.modules[__name__],)
 
     def __init__(self, *, nodes=None, **kw):
         self.trace = []
@@ -78,7 +79,7 @@ async def test_start_close_and_bounded_history():
         assert len(app.job_manager.history.finished["say"]) == 2
         assert (await app.call("say", other=1)).metadata["error"]["code"] == "invalid_request"
         with pytest.raises(RuntimeError):
-            app.registry.register("step", "new", Echo)
+            app.registry.add("new", Echo)
     assert app.trace[-2:] == ["-child", "-root"]
     assert host.handlers == before
 
@@ -103,6 +104,22 @@ async def test_failure_cycle_borrowed():
         assert not node.is_started
 
 
+async def test_lazy_lookup_includes_borrowed_nodes_once_without_starting_others():
+    async with Sample() as host:
+        node = host.graph.items["node", "root"]
+        borrowed = {"node": {"root": node, "extra": host.graph.items["node", "child"]}}
+        async with Sample(lazy_components=True, borrowed=borrowed) as app:
+            assert app.graph.names("node") == ("child", "root", "extra")
+            assert await app.graph.get("node", "root") is node
+            assert not app.trace
+            child = await app.graph.get("node", "child")
+            assert child.parent is node
+            assert await app.graph.get("node", "child") is child
+            assert app.trace == ["+child"]
+        assert node.is_started
+        assert app.trace == ["+child", "-child"]
+
+
 async def test_lazy_startup_can_call_a_job_with_another_dependency(monkeypatch):
     original = Node._start
 
@@ -121,7 +138,7 @@ async def test_lazy_startup_can_call_a_job_with_another_dependency(monkeypatch):
     }
     async with Sample(lazy_components=True, nodes=nodes) as app:
         async with asyncio.timeout(2):
-            await asyncio.gather(app.graph.start(("node", "other")), app.graph.start(("node", "other")))
+            await asyncio.gather(app.graph.get("node", "other"), app.graph.get("node", "other"))
         assert app.trace == ["+root", "+child", "+other"]
     assert app.trace[-3:] == ["-other", "-child", "-root"]
 

@@ -9,7 +9,7 @@ import flowllm
 from flowllm.builtin.config import DEFAULT
 from flowllm.components import BaseComponent, DaemonClient
 from flowllm.config import ApplicationConfig, AppSpec, resource
-from flowllm.core import Application, Registry
+from flowllm.core import Application
 from flowllm.jobs import BaseJob
 from flowllm.steps import management, system
 
@@ -46,10 +46,10 @@ def test_public_types_match_registered_backends():
     assert "version" in resource(DEFAULT)["jobs"]
     app = Application()
     assert isinstance(app.config, ApplicationConfig)
-    assert isinstance(app.registry, Registry)
+    assert callable(flowllm.register)
     assert app.registry.get("job", "base") is BaseJob is flowllm.BaseJob
     assert app.registry.get("daemon_client", "local") is DaemonClient
-    assert set(app.registry.items["step"].values()) == {
+    assert set(app.registry.backends("step").values()) == {
         getattr(module, name) for module in (system, management) for name in module.__all__
     }
 
@@ -64,8 +64,10 @@ import sys
 from flowllm.config import read_config
 from flowllm.core import Application
 
+assert "flowllm.components" not in sys.modules
 deferred = {
     "croniter", "fastapi", "fastmcp", "httpx", "jsonschema", "psutil", "uvicorn", "flowllm.daemon",
+    "flowllm.components.machine.gpu",
 }
 assert not (unexpected := deferred & sys.modules.keys()), unexpected
 Application()

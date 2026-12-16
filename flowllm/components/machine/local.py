@@ -4,12 +4,13 @@ import time
 from copy import deepcopy
 from typing import get_args
 
+from ...core.registry import register
 from ...schema import Section
 from ...schema.job import now
 from .base import MachineComponent
-from .gpu import collect
 
 
+@register("local")
 class LocalMachineComponent(MachineComponent):
     def __init__(self, **params):
         super().__init__(**params)
@@ -22,6 +23,8 @@ class LocalMachineComponent(MachineComponent):
 
         data: dict[str, object]
         if key == "gpu":
+            from .gpu import collect
+
             return collect()
         if key == "cpu":
             data = {

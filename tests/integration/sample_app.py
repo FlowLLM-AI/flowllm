@@ -1,16 +1,20 @@
 import asyncio
 import os
+import sys
 
 from pydantic import Field
 
-from flowllm import Application, AppSpec, BaseStep, BaseTask, Ref, Request
+from flowllm import Application, AppSpec, BaseStep, BaseTask, Ref, Request, register
 from flowllm.components import DaemonClient
+
+__all__ = ["Counter", "Greet", "SubmitCounter"]
 
 
 class Count(Request):
     steps: int = 300
 
 
+@register("counter")
 class Counter(BaseTask):
     direct = True
     retryable = True
@@ -31,6 +35,7 @@ class Submit(Request):
     request_key: str
 
 
+@register("submit_counter")
 class SubmitCounter(BaseStep):
     input_model = Submit
     daemon_client = Ref(DaemonClient)
@@ -46,6 +51,7 @@ class Greeting(Request):
     name: str = Field(min_length=1)
 
 
+@register("greet")
 class Greet(BaseStep):
     input_model = Greeting
 
@@ -53,11 +59,6 @@ class Greet(BaseStep):
         self.context.response.answer = f"Hello, {self.context.request.name}!"
 
 
-def register(registry):
-    registry.register("step", "greet", Greet)
-    registry.register("step", "submit_counter", SubmitCounter)
-    registry.register("task", "counter", Counter)
-
-
 class Sample(Application):
-    spec = AppSpec("sample", "1.0", register=register)
+    spec = AppSpec("sample", "1.0")
+    modules = (sys.modules[__name__],)

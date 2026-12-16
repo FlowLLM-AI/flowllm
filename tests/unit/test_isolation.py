@@ -1,15 +1,19 @@
 """Regression tests for component binding, request isolation and job scheduling."""
 
 import asyncio
+import sys
 
 import pytest
 
-from flowllm import Application, AppSpec, BaseComponent, BaseStep, FlowError, Ref, Request
+from flowllm import Application, AppSpec, BaseComponent, BaseStep, FlowError, Ref, Request, register
 from flowllm.components import DaemonClient
 from flowllm.core import Caller
 from flowllm.services.cli import cli
 
+__all__ = ["Collect", "Source", "Submit"]
 
+
+@register("demo")
 class Source(BaseComponent):
     component_type = "source"
 
@@ -22,6 +26,7 @@ class Input(Request):
     job_name: str
 
 
+@register("collect")
 class Collect(BaseStep):
     input_model = Input
     source = Ref(Source)
@@ -36,18 +41,14 @@ class Collect(BaseStep):
         ctx.response.answer = self.settings["tags"]
 
 
+@register("submit")
 class Submit(BaseStep):
     daemon_client = Ref(DaemonClient)
 
 
-def register(registry):
-    registry.register("source", "demo", Source)
-    registry.register("step", "collect", Collect)
-    registry.register("step", "submit", Submit)
-
-
 class Example(Application):
-    spec = AppSpec("sample", "1", register=register)
+    spec = AppSpec("sample", "1")
+    modules = (sys.modules[__name__],)
 
 
 COLLECT = {"backend": "collect", "source": "local", "settings": {"tags": []}}

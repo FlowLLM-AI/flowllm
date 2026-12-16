@@ -1,3 +1,4 @@
+from ...core.registry import register
 from ...schema import FlowError, Request
 from .. import BaseStep
 
@@ -6,6 +7,7 @@ class Help(Request):
     name: str | None = None
 
 
+@register("help_step")
 class HelpStep(BaseStep):
     input_model = Help
 

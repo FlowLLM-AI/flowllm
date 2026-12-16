@@ -10,7 +10,6 @@ from .graph import ComponentGraph
 from .history import JobHistory
 from .job_manager import JobManager
 from .paths import Paths
-from .registry import Registry
 from .schedules import Schedules
 from .scope import Caller
 
@@ -25,7 +24,6 @@ __all__ = [
     "JobManager",
     "Paths",
     "Ref",
-    "Registry",
     "RuntimeContext",
     "Schedules",
 ]

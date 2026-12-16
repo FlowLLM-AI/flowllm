@@ -1,9 +1,11 @@
 import asyncio
 
+from ..core.registry import register
 from ..schema import StreamChunk
 from .base import BaseJob
 
 
+@register("stream")
 class StreamJob(BaseJob):
     async def stream(self, params, caller, *, prepared=None):
         queue = asyncio.Queue(maxsize=32)

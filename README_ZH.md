@@ -67,9 +67,17 @@ flowdemo start job=greet name=Flow
 
 [FlowDemo](https://flowllm-ai.github.io/flowllm/zh/flowdemo/) 通过[应用配置](flowdemo/flowdemo/default.yaml)对外提供两个 Job。`languages` 查询支持的语言，`greet` 用指定语言问候用户。它们共用一个 [`Greeter` 组件](flowdemo/flowdemo/greetings.py)。
 
+1. **写组件**。继承 `BaseComponent`，用 `@register("local")` 声明共享的 `Greeter`。
+2. **写 Step**。继承 `BaseStep`，用 `@register("greet_step")` 命名，在 `execute()` 中通过 `Ref(Greeter)` 调用组件。
+3. **定义应用**。在 `greetings.py` 的 `__all__` 中导出实现。继承 `Application`，用 `AppSpec` 指定配置文件，设置 `modules = (greetings,)`。
+4. **组装 Job**。在 `default.yaml` 中创建组件实例，把 `greet_step` 放进 `greet`。运行 `flowdemo start job=greet name=Flow` 验证。
+
+[查看完整代码和配置](https://flowllm-ai.github.io/flowllm/docs/zh/getting-started/02-first-app/)
+
 <!-- example tool -->
 
 ```python
+@register("greet_step")
 class GreetStep(BaseStep):
     input_model = GreetRequest
     greeter = Ref(Greeter)

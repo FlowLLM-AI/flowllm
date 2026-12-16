@@ -11,7 +11,16 @@ flowdemo start job=greet name=Flow language=zh
 
 两次调用的 `answer` 分别是 `["en", "zh"]` 和 `"你好，Flow！"`。
 
-## 1. 编写业务逻辑
+## 开发一个应用的四步
+
+| 步骤 | 修改文件 | 在 FlowDemo 中做什么 |
+| --- | --- | --- |
+| 1. 写组件 | `greetings.py` | 用 `Greeter` 保存问候语模板，声明后端名 `local` |
+| 2. 写 Step | `greetings.py` | 用 `GreetStep` 处理一次请求，声明后端名 `greet_step` |
+| 3. 定义应用 | `__init__.py` | 继承 `Application`，选择业务模块和配置文件 |
+| 4. 组装 Job | `default.yaml` | 让 `greet` 执行 `greet_step`，传入组件实例 `default` |
+
+## 步骤 1 和 2 · 编写组件和 Step
 
 在 [greetings.py](../../../flowdemo/flowdemo/greetings.py) 中，`Greeter` 保存问候语模板。`GreetStep` 和 `LanguagesStep` 通过 `Ref(Greeter)` 共用这个组件。
 
@@ -20,9 +29,12 @@ from typing import ClassVar, Literal
 
 from pydantic import Field
 
-from flowllm import BaseComponent, BaseStep, Ref, Request
+from flowllm import BaseComponent, BaseStep, Ref, Request, register
+
+__all__ = ["GreetStep", "Greeter", "LanguagesStep"]
 
 
+@register("local")
 class Greeter(BaseComponent):
     component_type = "greeter"
     templates: ClassVar = {"en": "Hello, {name}!", "zh": "你好，{name}！"}
@@ -36,6 +48,7 @@ class GreetRequest(Request):
     language: Literal["en", "zh"] = "en"
 
 
+@register("greet_step")
 class GreetStep(BaseStep):
     input_model = GreetRequest
     greeter = Ref(Greeter)
@@ -45,6 +58,7 @@ class GreetStep(BaseStep):
         ctx.response.answer = self.greeter.greet(ctx.request.name, ctx.request.language)
 
 
+@register("languages_step")
 class LanguagesStep(BaseStep):
     greeter = Ref(Greeter)
 
@@ -54,36 +68,33 @@ class LanguagesStep(BaseStep):
 
 `GreetRequest` 提供默认值，去掉字符串首尾空白，拒绝空姓名和不支持的语言代码。FlowLLM 还用这些字段生成 `help`、MCP 参数说明和 Agent 使用指南。
 
-## 2. 注册应用
+## 步骤 3 · 定义应用
 
-[`__init__.py`](../../../flowdemo/flowdemo/__init__.py) 将 Python 类注册为配置文件能引用的名称。
+`@register("local")` 给 `Greeter` 标记后端名。`component_type` 决定组件类别，Step 的类别由基类决定。[应用入口](../../../flowdemo/flowdemo/__init__.py) 通过 `modules` 选择要使用的 Python 模块。
 
 ```python
 from flowllm import Application, AppSpec, run_cli
 
+from . import greetings
 from ._version import __version__
-from .greetings import Greeter, GreetStep, LanguagesStep
 
 __all__ = ["FlowDemo", "__version__", "main"]
 
 
-def register(registry):
-    registry.register("greeter", "local", Greeter)
-    registry.register("step", "greet_step", GreetStep)
-    registry.register("step", "languages_step", LanguagesStep)
-
-
 class FlowDemo(Application):
-    spec = AppSpec("flowdemo", __version__, "flowdemo:default.yaml", register)
+    spec = AppSpec("flowdemo", __version__, "flowdemo:default.yaml")
+    modules = (greetings,)
 
 
 def main():
     run_cli(FlowDemo)
 ```
 
-`AppSpec` 指定应用名称、[版本](../../../flowdemo/flowdemo/_version.py)、默认配置和注册函数。把 `FlowDemo` 定义在模块顶层，方便 Worker 导入。[pyproject.toml](../../../flowdemo/pyproject.toml) 安装 `flowdemo` 命令，并将 YAML 配置打包。
+`AppSpec` 指定应用名称、[版本](../../../flowdemo/flowdemo/_version.py)、默认配置。把 `FlowDemo` 定义在模块顶层，方便 Worker 导入。[pyproject.toml](../../../flowdemo/pyproject.toml) 安装 `flowdemo` 命令，并将 YAML 配置打包。
 
-## 3. 发布两个 Job
+应用组装时，FlowLLM 先加载内置实现，再从 `modules` 指定的模块里选取 `__all__` 导出且带 `@register` 的类。项目拆成两个包时，写 `from . import components, steps` 和 `modules = (components, steps)`，在各自的 `__init__.py` 中导出实现。新增 Step 只需在对应包中实现并导出，再在 YAML 里引用它。
+
+## 步骤 4 · 用 YAML 组装 Job
 
 [default.yaml](../../../flowdemo/flowdemo/default.yaml) 创建一个名为 `default` 的 `greeter` 实例。两个 Job 分别选择自己的 Step，并传入同一个实例。
 
@@ -92,6 +103,7 @@ skill:
   examples:
     greet: {name: Flow}
 
+# Both jobs use the same local Greeter instance named default.
 components:
   greeter:
     default: {backend: local}
@@ -115,7 +127,7 @@ jobs:
 
 `enable_serve` 允许通过 HTTP 和远程 CLI 调用 Job。`service.mcp.jobs` 选择哪些 Job 对外提供 MCP 工具。`skill.examples` 为自动生成的使用指南提供示例参数。
 
-## 4. 运行应用
+## 运行应用
 
 在一个终端执行 `flowdemo start`，在另一个终端调用应用。
 
@@ -126,5 +138,20 @@ curl --json '{"name":"Flow"}' http://127.0.0.1:8080/greet
 ```
 
 两次问候都返回 `Hello, Flow!`。还可以试试 [MCP 和 Python SDK](../reference/01-api.md)，结束后执行 `flowdemo daemon stop`。
+
+## 用 FlowDemo 创建自己的应用
+
+在已安装 FlowLLM 的环境中，先让自己的命令跑起来，再替换业务代码。
+
+1. 新建项目目录 `myapp/`，把 [FlowDemo](../../../flowdemo/) 的 `pyproject.toml`、`README.md` 和内层 `flowdemo/` 包复制进去。把内层包改名为 `myapp/`。
+2. 在 `pyproject.toml` 和 `myapp/__init__.py` 中将 `flowdemo` 全部替换为 `myapp`，把类名 `FlowDemo` 改为 `MyApp`。这样 CLI 入口是 `myapp:main`，配置路径是 `myapp:default.yaml`。
+3. 在含有 `pyproject.toml` 的新项目目录中运行以下命令。
+
+```sh
+pip install -e .
+myapp start job=greet name=Flow language=zh
+```
+
+看到 `你好，Flow！` 后，就可以在 `myapp/greetings.py` 里写自己的组件和 Step，在 `myapp/default.yaml` 里组装 Job。
 
 下一步 → [生成 Skill](03-skill.md) · [文档首页](../index.md)

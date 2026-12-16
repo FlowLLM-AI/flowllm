@@ -33,7 +33,7 @@ pip check
 1. Consider [registering a step](docs/en/getting-started/02-first-app.md) in your application first. Reserve built-ins for functionality shared across applications.
 2. Define a step in `steps/system/` or `steps/management/`. Describe parameters with an input model. Group related management operations in one job with an `action` field.
 3. Implement [BaseComponent](flowllm/core/component.py) for shared resources. Use `bind()` between components and `Ref` in steps.
-4. Update the relevant packages’ `__all__` and the [registry](flowllm/builtin/__init__.py). Configure the job in a [preset](flowllm/builtin/config/). Review default visibility, role restrictions, and output.
+4. Decorate the class with `@register("name")` and export it through `__all__` in a [built-in module](flowllm/builtin/__init__.py). Configure the job in a [preset](flowllm/builtin/config/). Check default visibility, role restrictions and output.
 5. Test success, denied access, and invalid inputs. Compare actual results with the [built-in jobs reference](docs/en/reference/03-builtin-jobs.md).
 
 ## Checks and tests

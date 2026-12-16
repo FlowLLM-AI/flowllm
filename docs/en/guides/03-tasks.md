@@ -38,16 +38,19 @@ Submission confirms acceptance. Check `progress.step` while running and `result.
 
 ## 2. Write a task
 
-Define `Counter` in an importable module and pass `register` to `AppSpec`.
+Define `Counter` in an importable `tasks.py`. Use `from . import tasks` in the application entry point and include `tasks` in `modules` so the task process can load the same implementation.
 
 ```python
 import asyncio
-from flowllm import BaseTask, Request
+from flowllm import BaseTask, Request, register
 from pydantic import Field
+
+__all__ = ["Counter"]
 
 class Count(Request):
     steps: int = Field(default=30, ge=1, le=1000)
 
+@register("counter")
 class Counter(BaseTask):
     input_model = Count
     direct = True
@@ -59,24 +62,24 @@ class Counter(BaseTask):
             ctx.report(step=step)
             await asyncio.sleep(0.1)
         return {"done": True}
-
-def register(registry):
-    registry.register("task", "counter", Counter)
 ```
 
 The default is `direct=False`. Only task types that opt into direct submission accept `manage_task action=submit`. Use `async with ctx.component(kind, name)` inside the task process to open its own dependencies. Keep live clients and running objects out of task arguments.
 
 ## 3. Submit from an application step
 
-To check business rules before submission, use the framework’s `daemon_client` from a step in a managed application. Register the step below, set `daemon_client: default` in its configuration, and reuse the same `request_key` for attempts to submit the same work.
+To check business rules before submission, use the framework’s `daemon_client` from a step in a managed application. Export the step below from `steps.py`, include `steps` in the application’s `modules`, set `daemon_client: default` in its configuration, and reuse the same `request_key` for attempts to submit the same work.
 
 ```python
-from flowllm import BaseStep, Ref, Request
+from flowllm import BaseStep, Ref, Request, register
 from flowllm.components import DaemonClient
+
+__all__ = ["SubmitCounter"]
 
 class Submit(Request):
     request_key: str
 
+@register("submit_counter")
 class SubmitCounter(BaseStep):
     input_model = Submit
     daemon_client = Ref(DaemonClient)
@@ -90,7 +93,7 @@ class SubmitCounter(BaseStep):
 
 Only instances connected to a daemon provide this component. When a step submits work, the framework adds the task ID to the calling job’s `metadata.task_ids` for tracing.
 
-The [sample app](../../../tests/integration/sample_app.py) registers this step with `registry.register("step", "submit_counter", SubmitCounter)`. Stop the service from section 1 first. Save this configuration as `counter.yaml` at the repository root.
+The [sample app](../../../tests/integration/sample_app.py) registers this step with `@register("submit_counter")`. Stop the service from section 1 first. Save this configuration as `counter.yaml` at the repository root.
 
 ```yaml
 jobs:

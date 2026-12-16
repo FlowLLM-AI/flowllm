@@ -4,9 +4,12 @@ from typing import ClassVar, Literal
 
 from pydantic import Field
 
-from flowllm import BaseComponent, BaseStep, Ref, Request
+from flowllm import BaseComponent, BaseStep, Ref, Request, register
+
+__all__ = ["GreetStep", "Greeter", "LanguagesStep"]
 
 
+@register("local")
 class Greeter(BaseComponent):
     component_type = "greeter"
     templates: ClassVar = {"en": "Hello, {name}!", "zh": "你好，{name}！"}  # noqa: RUF001
@@ -20,6 +23,7 @@ class GreetRequest(Request):
     language: Literal["en", "zh"] = "en"
 
 
+@register("greet_step")
 class GreetStep(BaseStep):
     input_model = GreetRequest
     greeter = Ref(Greeter)
@@ -29,6 +33,7 @@ class GreetStep(BaseStep):
         ctx.response.answer = self.greeter.greet(ctx.request.name, ctx.request.language)
 
 
+@register("languages_step")
 class LanguagesStep(BaseStep):
     greeter = Ref(Greeter)
 

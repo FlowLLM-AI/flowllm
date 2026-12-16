@@ -11,7 +11,16 @@ flowdemo start job=greet name=Flow language=zh
 
 The first job returns `["en", "zh"]` and the second returns `"你好，Flow！"` in `answer`.
 
-## 1. Write the application logic
+## Four steps to build an app
+
+| Step | File | What FlowDemo does |
+| --- | --- | --- |
+| 1. Write a component | `greetings.py` | Store greeting templates in `Greeter` under the backend name `local` |
+| 2. Write a step | `greetings.py` | Handle one request with `GreetStep` under the name `greet_step` |
+| 3. Define the app | `__init__.py` | Extend `Application` and select the module and configuration file |
+| 4. Assemble a job | `default.yaml` | Run `greet_step` with the `default` component instance in the `greet` job |
+
+## Steps 1 and 2 · Write a component and a step
 
 In [greetings.py](../../../flowdemo/flowdemo/greetings.py), `Greeter` holds the greetings. `GreetStep` and `LanguagesStep` use the same component through `Ref(Greeter)`.
 
@@ -20,9 +29,12 @@ from typing import ClassVar, Literal
 
 from pydantic import Field
 
-from flowllm import BaseComponent, BaseStep, Ref, Request
+from flowllm import BaseComponent, BaseStep, Ref, Request, register
+
+__all__ = ["GreetStep", "Greeter", "LanguagesStep"]
 
 
+@register("local")
 class Greeter(BaseComponent):
     component_type = "greeter"
     templates: ClassVar = {"en": "Hello, {name}!", "zh": "你好，{name}！"}
@@ -36,6 +48,7 @@ class GreetRequest(Request):
     language: Literal["en", "zh"] = "en"
 
 
+@register("greet_step")
 class GreetStep(BaseStep):
     input_model = GreetRequest
     greeter = Ref(Greeter)
@@ -45,6 +58,7 @@ class GreetStep(BaseStep):
         ctx.response.answer = self.greeter.greet(ctx.request.name, ctx.request.language)
 
 
+@register("languages_step")
 class LanguagesStep(BaseStep):
     greeter = Ref(Greeter)
 
@@ -54,36 +68,33 @@ class LanguagesStep(BaseStep):
 
 `GreetRequest` supplies defaults, trims whitespace and rejects empty names or unsupported language codes. FlowLLM uses these fields in `help`, MCP discovery and the generated agent guide.
 
-## 2. Register the application
+## Step 3 · Define the app
 
-[`__init__.py`](../../../flowdemo/flowdemo/__init__.py) connects Python classes to the names used in the configuration.
+`@register("local")` gives `Greeter` a backend name. Its `component_type` sets the component category. Steps get their category from `BaseStep`. The [entry point](../../../flowdemo/flowdemo/__init__.py) selects Python modules with `modules`.
 
 ```python
 from flowllm import Application, AppSpec, run_cli
 
+from . import greetings
 from ._version import __version__
-from .greetings import Greeter, GreetStep, LanguagesStep
 
 __all__ = ["FlowDemo", "__version__", "main"]
 
 
-def register(registry):
-    registry.register("greeter", "local", Greeter)
-    registry.register("step", "greet_step", GreetStep)
-    registry.register("step", "languages_step", LanguagesStep)
-
-
 class FlowDemo(Application):
-    spec = AppSpec("flowdemo", __version__, "flowdemo:default.yaml", register)
+    spec = AppSpec("flowdemo", __version__, "flowdemo:default.yaml")
+    modules = (greetings,)
 
 
 def main():
     run_cli(FlowDemo)
 ```
 
-`AppSpec` gives the app its name, [version](../../../flowdemo/flowdemo/_version.py), default configuration and registration function. Define `FlowDemo` at module level so the service worker can import it. [pyproject.toml](../../../flowdemo/pyproject.toml) installs `flowdemo` as a command and packages the YAML file.
+`AppSpec` gives the app its name, [version](../../../flowdemo/flowdemo/_version.py) and default configuration. Define `FlowDemo` at module level so the service worker can import it. [pyproject.toml](../../../flowdemo/pyproject.toml) installs `flowdemo` as a command and packages the YAML file.
 
-## 3. Publish both jobs
+During assembly, FlowLLM loads built-ins and selects decorated classes exported through `__all__` in each module. For a larger app, use `from . import components, steps` and `modules = (components, steps)`. Export the classes from each package’s `__init__.py`. To add a step, decorate it, export it from that package and reference its name in YAML.
+
+## Step 4 · Assemble jobs in YAML
 
 [default.yaml](../../../flowdemo/flowdemo/default.yaml) creates one `greeter` instance named `default`. Each job selects a step and passes it the same instance.
 
@@ -92,6 +103,7 @@ skill:
   examples:
     greet: {name: Flow}
 
+# Both jobs use the same local Greeter instance named default.
 components:
   greeter:
     default: {backend: local}
@@ -115,7 +127,7 @@ jobs:
 
 `enable_serve` makes a job available over HTTP and the remote CLI. `service.mcp.jobs` selects which jobs to expose as MCP tools. The `skill.examples` entry supplies sample arguments for the generated guide.
 
-## 4. Run the app
+## Run the app
 
 Run `flowdemo start` in one terminal. In another, call the running app.
 
@@ -126,5 +138,20 @@ curl --json '{"name":"Flow"}' http://127.0.0.1:8080/greet
 ```
 
 Both greeting calls return `Hello, Flow!`. Try the [MCP and Python SDK examples](../reference/01-api.md), then stop the service with `flowdemo daemon stop`.
+
+## Start your own app from FlowDemo
+
+With FlowLLM installed, get your own command running before changing the business logic.
+
+1. Create a project directory called `myapp/`. Copy `pyproject.toml`, `README.md` and the inner `flowdemo/` package from [FlowDemo](../../../flowdemo/) into it. Rename the inner package to `myapp/`.
+2. In `pyproject.toml` and `myapp/__init__.py`, replace every `flowdemo` with `myapp` and rename `FlowDemo` to `MyApp`. The CLI entry point is now `myapp:main` and the configuration path is `myapp:default.yaml`.
+3. Run these commands in the new project directory containing `pyproject.toml`.
+
+```sh
+pip install -e .
+myapp start job=greet name=Flow language=zh
+```
+
+Once you see `你好，Flow！`, write your own components and steps in `myapp/greetings.py` and assemble jobs in `myapp/default.yaml`.
 
 Next → [Generate an agent skill](03-skill.md) · [Documentation](../index.md)

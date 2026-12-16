@@ -2,6 +2,7 @@ skill:
   examples:
     greet: {name: Flow}
 
+# Both jobs use the same local Greeter instance named default.
 components:
   greeter:
     default: {backend: local}

@@ -1,8 +1,10 @@
 import os
 
+from ...core.registry import register
 from .base import BaseClient
 
 
+@register("mcp")
 class MCPClient(BaseClient):
     async def _start(self):
         from fastmcp import Client

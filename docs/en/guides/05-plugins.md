@@ -2,7 +2,7 @@
 
 [中文](../../zh/guides/05-plugins.md)
 
-[FlowDemo](../../../flowdemo/flowdemo/__init__.py) registers its own steps with `AppSpec.register`. To share steps across applications, package them as a plugin. Each application chooses which plugins to load.
+[FlowDemo](../../../flowdemo/flowdemo/greetings.py) registers its own steps with `@register(...)`. To share steps across applications, package them as a plugin. Each application chooses which plugins to load.
 
 ## 1. Create the package
 
@@ -44,7 +44,7 @@ class PingStep(BaseStep):
         self.context.response.answer = "pong"
 ```
 
-Register the backend and supply defaults in `ping_plugin/plugin.yaml`.
+Declare the backend and defaults in `ping_plugin/plugin.yaml`. The plugin manager loads the class from this manifest, so it needs no `@register` decorator.
 
 ```yaml
 api_version: 1
@@ -84,7 +84,7 @@ flowllm start job=ping 'plugins=["ping"]'
 | Field | Rule |
 | --- | --- |
 | `api_version`, `requires` | The current manifest version is `1`. Dependency checks use installed distribution versions. |
-| `backends` | Group entries by `step`, `job`, or component type. Classes must live in the entry module or its submodules. |
+| `backends` | Group entries by `step`, `job`, or component type. Classes must live in the entry module or its submodules. Match the type to the base class or the component’s `component_type`. |
 | `tasks` | Map task type names to `module:ClassName`. Classes must subclass `BaseTask`. |
 | `application_defaults` | Only `jobs` and `components` are allowed. Choose unique names for backends, jobs, and component instances of the same type. |
 

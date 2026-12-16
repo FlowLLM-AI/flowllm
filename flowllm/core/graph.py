@@ -1,4 +1,5 @@
 import asyncio
+from itertools import chain
 
 from ..schema import FlowError
 from .dependencies import Dependency
@@ -26,6 +27,11 @@ class ComponentGraph:
         for kind, names in self.app.config.components.items():
             for name in names:
                 yield kind, name
+
+    def names(self, kind: str) -> tuple[str, ...]:
+        """List configured and borrowed instances in order without starting them."""
+        keys = chain(self.configured(), self.items)
+        return tuple(dict.fromkeys(name for group, name in keys if group == kind))
 
     def _load(self, key, stack=()):
         if key in self.items:
@@ -63,25 +69,27 @@ class ComponentGraph:
             raise ValueError(f"{path}: expected {cls.__name__} at {kind}.{name}")
         return obj
 
-    async def start(self, root=None):
-        if root is None:
-            if not self.lazy:
-                for key in self.items:
-                    await self.start(key)
-            return
+    async def start(self):
+        if not self.lazy:
+            for key in self.items:
+                await self.get(*key)
 
-        component = self._load(root)
+    async def get(self, kind: str, name: str):
+        """Return a running instance, starting its dependencies on demand."""
+        key = kind, name
+        component = self._load(key)
         if component is None:
             raise FlowError("not_found")
         if component.is_started:
-            return
-        if root in self.borrowed:
-            raise FlowError("not_started", f"borrowed {root[0]}.{root[1]} is closed")
-        for dependency in self.edges[root]:
-            await self.start(dependency)
+            return component
+        if key in self.borrowed:
+            raise FlowError("not_started", f"borrowed {kind}.{name} is closed")
+        for dependency in self.edges[key]:
+            await self.get(*dependency)
         # BaseComponent serializes its own startup. Other jobs may start unrelated dependencies.
         await component.start()
-        self.started[root] = component
+        self.started[key] = component
+        return component
 
     async def close(self):
         errors = []
@@ -120,7 +128,7 @@ class ComponentGraph:
             return dict(describe(k), dependencies=[".".join(d) for d in self.edges[k] if d in visible])
         try:
             if self.lazy:
-                await self.start(k)
+                await self.get(*k)
             check = visible[k].health if req.action == "health" else visible[k].stats
             return await asyncio.wait_for(check(), 3)
         except Exception:

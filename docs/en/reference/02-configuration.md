@@ -19,6 +19,8 @@ This override publishes only `flowdemo_greet` over MCP. Both `/greet` and `/lang
 
 ## Configuration sources
 
+The application selects Python modules with `modules`. YAML refers to names declared by `@register`. For example, `backend: greet_step` selects a step and `greeter: default` points to an instance. Module paths are not configuration fields.
+
 | Preset | Loaded when | Jobs added |
 | --- | --- | --- |
 | [default.yaml](../../../flowllm/builtin/config/default.yaml) | All applications | `version`, `help`, `health_check`, `build_skill` |

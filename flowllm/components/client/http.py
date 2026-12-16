@@ -1,9 +1,11 @@
 import os
 
+from ...core.registry import register
 from ...schema import FlowError, Response
 from .base import BaseClient
 
 
+@register("http")
 class HttpClient(BaseClient):
     async def _start(self):
         import httpx

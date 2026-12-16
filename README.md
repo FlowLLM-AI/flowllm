@@ -67,9 +67,17 @@ flowdemo start job=greet name=Flow
 
 [FlowDemo](https://flowllm-ai.github.io/flowllm/flowdemo/) exposes [two jobs](https://github.com/flowllm-ai/flowllm/blob/main/flowdemo/flowdemo/default.yaml). `languages` lists the supported language codes and `greet` uses one to greet a person. Both share the same [`Greeter` component](https://github.com/flowllm-ai/flowllm/blob/main/flowdemo/flowdemo/greetings.py).
 
+1. **Write a component.** Extend `BaseComponent` and declare the shared `Greeter` with `@register("local")`.
+2. **Write a step.** Extend `BaseStep`, name it with `@register("greet_step")`, and use `Ref(Greeter)` to call the component in `execute()`.
+3. **Define the app.** Export the classes in `greetings.py` through `__all__`. Extend `Application`, point `AppSpec` at the configuration file, and set `modules = (greetings,)`.
+4. **Assemble a job.** In `default.yaml`, configure the component instance and add `greet_step` to `greet`. Try it with `flowdemo start job=greet name=Flow`.
+
+[See the complete code and configuration](https://flowllm-ai.github.io/flowllm/docs/en/getting-started/02-first-app/)
+
 <!-- example tool -->
 
 ```python
+@register("greet_step")
 class GreetStep(BaseStep):
     input_model = GreetRequest
     greeter = Ref(Greeter)

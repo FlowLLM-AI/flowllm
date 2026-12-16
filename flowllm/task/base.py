@@ -33,9 +33,7 @@ class TaskContext:
     @asynccontextmanager
     async def component(self, kind: str, name: str):
         graph = ComponentGraph(self, {}, lazy=True)
-        key = kind, name
         try:
-            await graph.start(key)
-            yield graph.items[key]
+            yield await graph.get(kind, name)
         finally:
             await graph.close()

@@ -23,7 +23,7 @@ Steps share a context for the duration of one call. The [response metadata](refe
 
 ## How the application comes together
 
-1. **Registration.** Each application registers built-in backends, runs `AppSpec.register`, then loads the selected plugins. The configured `backend` selects an implementation.
+1. **Registration.** `@register` records backend names on a class. Each instance collects the [built-in modules](../../flowllm/builtin/__init__.py), then the decorated classes exported in `__all__` by each module in `Application.modules`, then its chosen plugins. Duplicate names within a type fail setup with both sources.
 2. **Assembly.** FlowLLM merges configuration, freezes the registry, and resolves component dependencies and step references. Cycles and type mismatches fail early.
 3. **Startup.** Dependencies start first. Instances with scheduling enabled also start background and cron jobs.
 4. **Shutdown.** FlowLLM stops scheduling and event delivery, then closes components in reverse startup order. The host closes borrowed resources.
