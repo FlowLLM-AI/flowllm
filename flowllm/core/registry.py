@@ -6,10 +6,6 @@ class Registry:
     def __init__(self):
         self.items = defaultdict(dict)
 
-    @property
-    def frozen(self):
-        return isinstance(self.items, MappingProxyType)
-
     def register(self, kind, name, cls):
         if isinstance(self.items, MappingProxyType):
             raise RuntimeError("registry frozen")

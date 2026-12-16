@@ -1,6 +1,6 @@
 import pytest
 
-from flowllm import Application, AppSpec, BaseTask, FlowError
+from flowllm import Application, FlowError
 from flowllm.builtin.config import DEFAULT, MANAGED, OPERATIONS
 from flowllm.components.machine.gpu import apple
 from flowllm.config import ApplicationConfig, ServiceConfig, loader, merge, resource
@@ -9,18 +9,6 @@ from flowllm.core.scope import current_caller
 from flowllm.daemon.storage import Store
 from flowllm.schema import ManageJobsRequest, MCPConfig
 from flowllm.services import Access
-
-
-def test_task_catalog_uses_the_frozen_application_registry():
-    class Example(Application):
-        spec = AppSpec("example", "1", register=lambda reg: reg.register("task", "sample", BaseTask))
-
-    app = Example()
-    assert app.registry.frozen
-    assert "tasks" not in vars(app)
-    catalog = app.tasks
-    assert catalog.get("sample") is BaseTask
-    assert app.tasks is catalog
 
 
 def test_runtime_preset_only_overrides_builtin_jobs():

@@ -1,6 +1,5 @@
 import asyncio
 import logging
-from functools import cached_property
 
 from .. import builtin
 from .._version import __version__
@@ -9,7 +8,6 @@ from ..jobs import StreamJob
 from ..plugin import PluginManager
 from ..schema import AppSpec, FlowError
 from ..schema.job import uid
-from ..task import TaskCatalog
 from .events import EventBus
 from .graph import ComponentGraph
 from .job_manager import JobManager
@@ -17,15 +15,6 @@ from .paths import Paths
 from .registry import Registry
 from .schedules import Schedules
 from .scope import Caller, current_caller
-
-
-def _job_name(name, arguments):
-    # A positional target leaves job_name available as an ordinary business argument.
-    if name is None:
-        name = arguments.pop("job_name", None)
-    if not isinstance(name, str) or not name:
-        raise TypeError("expected a job name")
-    return name
 
 
 class Application:
@@ -72,10 +61,6 @@ class Application:
         self.schedules = Schedules(self)
         self.job_manager = JobManager(self)
 
-    @cached_property
-    def tasks(self) -> TaskCatalog:
-        return TaskCatalog(self.registry)
-
     async def start(self):
         async with self._lock:
             if self.started:
@@ -106,19 +91,16 @@ class Application:
     async def __aexit__(self, *exc):
         await self.close()
 
-    async def call(self, job_name=None, /, **arguments):
-        job_name = _job_name(job_name, arguments)
+    def _caller(self) -> Caller:
         if not self.started:
             raise FlowError("not_started")
-        return await self.job_manager.call(
-            job_name, arguments, (current_caller.get() or self.scope).within(self.scope)
-        )
+        return (current_caller.get() or self.scope).within(self.scope)
 
-    def stream(self, job_name=None, /, **arguments):
-        job_name = _job_name(job_name, arguments)
-        if not self.started:
-            raise FlowError("not_started")
-        caller = (current_caller.get() or self.scope).within(self.scope)
+    async def call(self, job_name: str, /, **arguments):
+        return await self.job_manager.call(job_name, arguments, self._caller())
+
+    def stream(self, job_name: str, /, **arguments):
+        caller = self._caller()
         job = self.job_manager.get_visible(job_name, caller)
         if not isinstance(job, StreamJob):
             raise FlowError("not_found")

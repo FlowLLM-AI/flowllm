@@ -56,7 +56,6 @@ COLLECT = {"backend": "collect", "source": "local", "settings": {"tags": []}}
 async def test_multiple_steps_keep_the_request_and_isolate_settings():
     job = {"steps": [{"backend": "version_step"}, COLLECT]}
     async with Example(components={"source": {"local": {"backend": "demo"}}}, jobs={"sample": job}) as app:
-        assert (await app.call(job_name="version")).success
         replies = await asyncio.gather(*(app.call("sample", job_name=n) for n in ("a", "b")))
         assert [r.answer for r in replies] == [["a"], ["b"]]
         assert app.config.jobs["sample"].steps[1]["settings"]["tags"] == []
@@ -187,7 +186,7 @@ async def test_failed_lazy_dependency_does_not_affect_other_jobs():
     ) as app:
         assert not (await app.call("bad", job_name="fail")).success
         assert (await app.call("good", job_name="ok")).answer == ["ok"]
-        assert (await app.call(job_name="version")).success
+        assert (await app.call("version")).success
 
 
 async def test_yaml_parameters_validate_nested_input_and_local_references():
