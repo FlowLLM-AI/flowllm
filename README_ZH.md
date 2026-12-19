@@ -26,19 +26,11 @@ FlowLLM 帮助你开发和运行供 AI Agent 调用的 Python 应用。业务逻
 
 <img src="docs/figure/flowllm-design-animated.svg" width="100%" alt="FlowDemo 的问候功能提供 CLI、MCP、HTTP 和 Python SDK 四种入口，生成的 SKILL.md 指导 Agent 使用应用。">
 
-| 能力 | 适合用来做什么 |
-| --- | --- |
-| 应用开发 | 将 Python 步骤组合成 Job，在应用内共享客户端、连接和配置 |
-| [四种调用方式](https://flowllm-ai.github.io/flowllm/zh/#examples) | 让 Agent、终端和其他应用调用同一份业务逻辑 |
-| 生成 Skill | 为每个应用生成一份指南，包含命令示例、参数和已发布的 MCP 工具 |
-| 运行与调度 | 处理请求、流式返回结果、后台轮询或定时执行 |
-| 独立任务 | 跟踪耗时计算的进度，在 Worker 重启后继续查询同一任务 |
-
 ## 🚀 快速开始
 
 在 Linux 或 macOS 上打开两个终端，使用同一个 Python 3.11+ 环境。
 
-**1. 安装 FlowLLM 和示例应用 FlowDemo**
+**1. 在终端 A 安装 FlowLLM 和示例应用 [FlowDemo](https://flowllm-ai.github.io/flowllm/zh/flowdemo/)**
 
 ```sh
 git clone https://github.com/FlowLLM-AI/flowllm.git
@@ -46,7 +38,7 @@ cd flowllm
 pip install -e . -e ./flowdemo
 ```
 
-**2. 在终端 A 启动 FlowDemo，保持运行**
+**2. 在终端 A 启动服务，保持运行**
 
 ```sh
 flowdemo start
@@ -58,21 +50,20 @@ flowdemo start
 flowdemo greet name=Flow
 ```
 
-你会在 `answer` 中看到 `Hello, Flow!`。[更多安装、启动和调用示例](https://flowllm-ai.github.io/flowllm/docs/zh/getting-started/01-quickstart/)
+✅ 看到 `"answer": "Hello, Flow!"` 就成功了。[更多安装与启动方式](https://flowllm-ai.github.io/flowllm/docs/zh/getting-started/01-quickstart/)
 
-## 四种接入方式
+## 🔌 四种接入方式
 
-把 `language` 设为 `zh` 后，CLI 和 HTTP 返回的 JSON 中，`answer` 为 `你好，Flow！`。MCP 和 Python SDK 示例直接打印这句问候。
-
-CLI、HTTP 和 MCP 使用终端 A 的服务。
-
-### CLI
+CLI、HTTP 和 MCP 共用终端 A 的服务。在终端 B 里给 CLI 命令加上 `language=zh`，试试中文问候。
 
 ```sh
 flowdemo greet name=Flow language=zh
 ```
 
-### HTTP
+四种方式都能得到 **你好，Flow！**。CLI 和 HTTP 在 `answer` 中返回问候语，MCP 和 Python SDK 示例直接打印结果。
+
+<details>
+<summary>🌐 HTTP · 用 curl 发送 JSON 请求</summary>
 
 开启鉴权时，给 `curl` 加上 `-H "Authorization: Bearer $FLOWLLM_TOKEN"`。
 
@@ -81,7 +72,10 @@ curl --json '{"name":"Flow","language":"zh"}' \
   "${FLOWLLM_URL:-http://127.0.0.1:8080}/greet"
 ```
 
-### MCP
+</details>
+
+<details>
+<summary>🔗 MCP · 使用 FastMCP 调用工具</summary>
 
 通过 Streamable HTTP 调用 `greet`。已有 MCP 客户端时，直接传入 `{"name":"Flow","language":"zh"}` 即可。
 
@@ -100,7 +94,10 @@ async def main():
 asyncio.run(main())
 ```
 
-### Python SDK
+</details>
+
+<details>
+<summary>🐍 Python SDK · 在 Python 代码中调用应用</summary>
 
 在 Python 进程内直接调用，无需启动服务或配置 token。
 
@@ -116,21 +113,28 @@ async def main():
 asyncio.run(main())
 ```
 
-[接口参数与更多示例](https://flowllm-ai.github.io/flowllm/docs/zh/reference/01-api/) · [启动参数与鉴权示例](https://flowllm-ai.github.io/flowllm/docs/zh/operations/01-deployment/)
+</details>
 
-## 生成 Skill，接入 Agent
+[交互示例](https://flowllm-ai.github.io/flowllm/zh/#examples) · [接口参考](https://flowllm-ai.github.io/flowllm/docs/zh/reference/01-api/) · [启动与鉴权](https://flowllm-ai.github.io/flowllm/docs/zh/operations/01-deployment/)
 
-保持服务运行，在终端 B 执行以下命令。将 `skills/flowdemo/` 目录放入 Agent 的技能目录，并为它配置 CLI 或 MCP 访问权限。
+## 🤖 生成 Skill，接入 Agent
+
+保持 FlowDemo 运行，在 **终端 B** 生成指南，列出当前身份可用的 CLI 命令和 MCP 工具。
 
 ```sh
 flowdemo build_skill language=zh --output skills/flowdemo/SKILL.md
 ```
 
+把 `skills/flowdemo/` 放进 Agent 的技能目录，并配置 CLI 或 MCP 访问权限。然后试试这条指令。
+
 > 用 FlowDemo 查询支持的语言，然后用中文问候 Flow。
 
-生成的指南列出当前身份可用的命令和对应的 MCP 工具。Agent 可以先调用 `languages`，再调用 `greet` 得到 `你好，Flow！`。[接入 Agent](https://flowllm-ai.github.io/flowllm/docs/zh/getting-started/04-agent/)
+**预期调用**　`languages` → `greet` → **你好，Flow！**
 
-## 查看状态与停止
+[生成 Skill](https://flowllm-ai.github.io/flowllm/docs/zh/getting-started/03-skill/) · [接入 Agent](https://flowllm-ai.github.io/flowllm/docs/zh/getting-started/04-agent/)
+
+<details>
+<summary>🛑 查看状态与停止</summary>
 
 在服务启动目录执行。自定义工作区时加上相同的 `workspace_dir=…`。
 
@@ -139,18 +143,11 @@ flowdemo daemon status
 flowdemo daemon stop
 ```
 
-只想在本地执行一次时，运行 `flowdemo start job=greet name=Flow`。`start job=…` 会在当前进程执行后退出，不连接已运行的服务。
+</details>
 
 ## 🛠️ 开发第一个应用
 
 [FlowDemo](https://flowllm-ai.github.io/flowllm/zh/flowdemo/) 通过[应用配置](flowdemo/flowdemo/default.yaml)对外提供两个 Job。`languages` 查询支持的语言，`greet` 用指定语言问候用户。它们共用一个 [`Greeter` 组件](flowdemo/flowdemo/greetings.py)。
-
-1. **写组件**。继承 `BaseComponent`，用 `@register("local")` 声明共享的 `Greeter`。
-2. **写 Step**。继承 `BaseStep`，用 `@register("greet_step")` 命名，在 `execute()` 中通过 `Ref(Greeter)` 调用组件。
-3. **定义应用**。在 `greetings.py` 的 `__all__` 中导出实现。继承 `Application`，用 `AppSpec` 指定配置文件，设置 `modules = (greetings,)`。
-4. **组装 Job**。在 `default.yaml` 中创建组件实例，把 `greet_step` 放进 `greet`。重启服务后用 `flowdemo greet name=Flow` 验证。
-
-[查看完整代码和配置](https://flowllm-ai.github.io/flowllm/docs/zh/getting-started/02-first-app/)
 
 <!-- example tool -->
 
@@ -165,12 +162,33 @@ class GreetStep(BaseStep):
         ctx.response.answer = self.greeter.greet(ctx.request.name, ctx.request.language)
 ```
 
+<details>
+<summary>🧱 用四步组装应用</summary>
+
+1. **写组件**。继承 `BaseComponent`，用 `@register("local")` 声明共享的 `Greeter`。
+2. **写 Step**。继承 `BaseStep`，用 `@register("greet_step")` 命名，在 `execute()` 中通过 `Ref(Greeter)` 调用组件。
+3. **定义应用**。在 `greetings.py` 的 `__all__` 中导出实现。继承 `Application`，用 `AppSpec` 指定配置文件，设置 `modules = (greetings,)`。
+4. **组装 Job**。在 `default.yaml` 中创建组件实例，把 `greet_step` 放进 `greet`。重启服务后用 `flowdemo greet name=Flow` 验证。
+
+</details>
+
+[查看完整代码和配置](https://flowllm-ai.github.io/flowllm/docs/zh/getting-started/02-first-app/)
+
+## ⏱️ 运行与调度
+
+把 Python 步骤组合成 Job，在应用内共享客户端、连接和配置。根据调用场景，选择执行时间和返回结果的方式。
+
+![base 一次返回完整结果，stream 分段返回，background 间隔运行，cron 按计划执行。](docs/figure/jobs.svg)
+
+耗时计算可以交给[独立任务](https://flowllm-ai.github.io/flowllm/docs/zh/guides/03-tasks/)。即使 Worker 重启，任务进程也会继续运行，仍可用原来的任务 ID 查询进度。
+
 ## 🧩 FlowLLM 应用与相关项目
 
-| GitHub 仓库 | 用途 | 应用实现 |
-| --- | --- | --- |
-| [Finance MCP](https://github.com/FlowLLM-AI/finance-mcp) | 下载财联社快讯和 Binance 现货分钟线，保存在本地。 | [基于 FlowLLM 构建](https://github.com/FlowLLM-AI/finance-mcp/blob/main/finance_mcp/app.py) |
-| [AxonX](https://github.com/FlowLLM-AI/AxonX) | 运行量化研究实验，在 Studio 中比较回测结果。 | [AxonX 独立实现](https://github.com/FlowLLM-AI/AxonX/blob/main/axonx/app/core/application.py) |
+**[Finance MCP](https://github.com/FlowLLM-AI/finance-mcp)** · 下载财联社快讯和 Binance 现货分钟线，保存在本地。 [基于 FlowLLM 构建](https://github.com/FlowLLM-AI/finance-mcp/blob/main/finance_mcp/app.py)
+
+**[AxonX](https://github.com/FlowLLM-AI/AxonX)** · 运行量化研究实验，在 Studio 中比较回测结果。 [AxonX 独立实现](https://github.com/FlowLLM-AI/AxonX/blob/main/axonx/app/core/application.py)
+
+⭐ 如果 FlowLLM 对你有帮助，欢迎在 [GitHub 上点个 Star](https://github.com/FlowLLM-AI/flowllm)。
 
 ## 📚 文档
 
