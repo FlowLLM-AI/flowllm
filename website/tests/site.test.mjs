@@ -146,7 +146,7 @@ test('contribution links use the root guide in the current language', () => {
   }
 })
 
-test('old contribution URLs redirect to the same language and preserve badge anchors', () => {
+test('old contribution URLs preserve the language, query and fragment', () => {
   for (const [from, to] of redirects) {
     const html = read(from + 'index.html')
     const target = html.match(/<link rel="canonical" href="([^"]+)">/)[1]

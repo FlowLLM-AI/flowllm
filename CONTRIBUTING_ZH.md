@@ -82,10 +82,6 @@ python -m http.server 4178 --bind 127.0.0.1 --directory website/dist
 
 [文档检查](.github/workflows/ci-docs.yml)验证拉取请求，[发布流程](.github/workflows/deploy-docs.yml)从 `main` 发布到[官网](https://flowllm-ai.github.io/flowllm/zh/)。两者使用[同一套构建和测试](.github/workflows/_build-docs.yml)，检查链接、中英文页面和栏目导航。也可以在 GitHub Actions 中手动运行。
 
-### 克隆量徽章
-
-[徽章](docs/figure/clones.svg)显示上次刷新时近 14 天的克隆总次数。登录 GitHub CLI 后运行 `python .github/scripts/update_clone_badge.py` 可手动刷新。为 Actions 配置仅有仓库管理信息读取权限的 `FLOWLLM_TRAFFIC_TOKEN` 后，[每日刷新流程](.github/workflows/clone-badge.yml)只在徽章内容变化时提交 SVG。
-
 ## 构建与发布
 
 从空的 `dist/` 目录开始构建。[发布包检查脚本](.github/scripts/check_distributions.py)要求恰好有一个 FlowLLM wheel 和一个源码包，两者的版本号都要与源码完全一致。传入 `--tag TAG` 可同时检查发布标签，标签可以带 `v` 前缀。

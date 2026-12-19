@@ -82,10 +82,6 @@ Open `http://127.0.0.1:4178/`. Rebuild after editing. Keep `website/dist/` out o
 
 [Documentation CI](.github/workflows/ci-docs.yml) checks pull requests. [Deployment](.github/workflows/deploy-docs.yml) publishes [the site](https://flowllm-ai.github.io/flowllm/) from `main`. Both use the [same build and tests](.github/workflows/_build-docs.yml) to verify links, translations and tab navigation. You can run either workflow manually in GitHub Actions.
 
-### Clone badge
-
-The [badge](docs/figure/clones.svg) shows GitHub’s 14-day clone count at the last refresh. With GitHub CLI authenticated, run `python .github/scripts/update_clone_badge.py`. For [daily updates](.github/workflows/clone-badge.yml), set the Actions secret `FLOWLLM_TRAFFIC_TOKEN` with read-only repository administration access. Only changes to the SVG are committed.
-
 ## Build and release
 
 Use a clean `dist/` directory. The [archive check](.github/scripts/check_distributions.py) requires one FlowLLM wheel and one source archive with the exact version declared in the source. Pass `--tag TAG` to check a release tag, with or without a leading `v`.

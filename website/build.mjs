@@ -111,7 +111,7 @@ for (const lang of ['en', 'zh']) {
   }
   for (const key of files) if (!sources.has(folder + key)) throw Error('Missing navigation for ' + key)
 
-  // Keep old README links, including the clone badge fragment, working on GitHub Pages.
+  // Preserve old links to the contributing guide.
   const previous = folder + 'contributing/'
   const target = relative(previous, sources.get(projectFiles.contributing).url) + '/'
   write(previous + 'index.html', `<!doctype html>
