@@ -1,122 +1,163 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="348" viewBox="0 0 1000 348"
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="391" viewBox="0 0 1000 391"
      role="img" aria-labelledby="title desc" text-anchor="middle">
   <title id="title">Two requests share FlowDemo’s Greeter component</title>
   <desc id="desc">The welcome example extends FlowDemo. Each call creates a Normalize step and a Welcome step. The name is passed in context.values as person. Each Welcome uses the same Greeter instance. Ada and Lin get separate answers.</desc>
   <defs>
     <style>
       :root {
-        --bg:#f8faff; --card:#fff; --edge:#d6e0ee; --track:#98abc4;
-        --ink:#142844; --muted:#4b607b; --blue:#165dd8; --teal:#00796e; --purple:#6841c7; --amber:#9f520d;
-        --sky:#e5efff; --mint:#ddf8f1; --lilac:#efeaff; --sand:#fff0da;
+        --edge:#d1dbe8; --track:#94a6bf;
+        --ink:#1e2c41; --code:#394b64; --muted:#526681; --blue:#4275da; --teal:#087d71;
       }
       @media (prefers-color-scheme:dark) {
         :root {
-          --bg:#0f1728; --card:#18243a; --edge:#30415d; --track:#6d829f;
-          --ink:#edf5ff; --muted:#b7c9e0; --blue:#8bbcff; --teal:#5ce0c9; --purple:#bda8ff; --amber:#ffbf75;
-          --sky:#1d365d; --mint:#103f40; --lilac:#302953; --sand:#442f22;
+          --edge:#405067; --track:#7386a0;
+          --ink:#eef3fb; --code:#d0daeb; --muted:#a9bdd4; --blue:#85b4ff; --teal:#62d7c1;
         }
       }
-      text { font:500 19px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif; fill:var(--ink) }
-      .bold { font-size:21px; font-weight:650 }
+      text { font:500 18px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif; fill:var(--ink) }
       .note { font-size:17px; fill:var(--muted) }
-      .tag { font-weight:700; font-size:15px; letter-spacing:1.5px }
-      .mono { font:500 18px ui-monospace,"SFMono-Regular",Menlo,Consolas,"Liberation Mono",monospace }
-      .small { font-size:16px }
-      .strong { font-weight:700 }
-      .ink { fill:var(--ink) }
-      .muted { fill:var(--muted) }
-      .blue { fill:var(--blue); color:var(--blue) }
-      .purple { fill:var(--purple); color:var(--purple) }
-      .teal { fill:var(--teal); color:var(--teal) }
-      .sky { fill:var(--sky) }
-      .mint { fill:var(--mint) }
-      .lilac { fill:var(--lilac) }
-      .paper { fill:var(--card); stroke:var(--edge); stroke-width:1.5 }
-      .ico,.wire,.rule { fill:none; stroke-linecap:round; stroke-linejoin:round }
-      .ico { stroke:currentColor; stroke-width:1.9 }
-      .wire { stroke:var(--track); stroke-width:2.3 }
-      .dash { stroke-dasharray:5 7 }
+      .mono { font:500 18px ui-monospace,"SFMono-Regular",Menlo,Consolas,"Liberation Mono",monospace; fill:var(--code) }
+      .label { font-size:20px; font-weight:600 }
+      .strong { font-weight:600 }
+      .icon,.paper,.wire,.rule,.signal,.focus { fill:none; stroke-linecap:round; stroke-linejoin:round }
+      .icon { stroke:var(--muted); stroke-width:1.75 }
+      .paper,.rule { stroke:var(--edge); stroke-width:1.5 }
+      .wire { stroke:var(--track); stroke-width:1.8 }
+      .dash { stroke-dasharray:11 14 }
+      .signal,.focus { stroke:var(--blue); opacity:0; stroke-width:2 }
+      .signal { stroke-width:3; stroke-dasharray:15 100 }
+      text.teal { fill:var(--teal) }
+      .icon.teal,.signal.teal,.focus.teal { stroke:var(--teal) }
+      .mono.note { font-size:16px; fill:var(--muted) }
       @media screen and (max-width:600px) {
         .detail { display:none }
         .compact { display:inline }
-        .big { font-size:34px; font-weight:650 }
+        .big { font-size:35px; font-weight:600 }
         .compact .wire { stroke-width:4 }
+        .compact .paper { stroke-width:3 }
+      }
+      @media (prefers-reduced-motion:no-preference) {
+        .signal { animation:travel 6s ease-in-out infinite }
+        .focus { animation:highlight 6s ease-in-out infinite }
+      }
+      @keyframes travel {
+        0% { stroke-dashoffset:15; opacity:0 }
+        2%,10% { opacity:1 }
+        13%,100% { stroke-dashoffset:-100; opacity:0 }
+      }
+      @keyframes highlight {
+        0%,23%,100% { opacity:0 }
+        5%,16% { opacity:1 }
       }
     </style>
     <marker id="arrow" markerWidth="10" markerHeight="12" refX="8" refY="6" orient="auto" markerUnits="userSpaceOnUse">
-      <path d="M1 1 8 6 1 11" fill="none" stroke="var(--track)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="M2 1 8 6 2 11" class="wire"/>
     </marker>
+    <path id="inputA" pathLength="100" d="M166 108h43"/>
+    <rect id="normalizeA" x="219" y="76" width="162" height="64" rx="13"/>
+    <path id="valueA" pathLength="100" d="M381 108h42"/>
+    <path id="personA" pathLength="100" d="M533 108h42"/>
+    <rect id="welcomeA" x="585" y="76" width="162" height="64" rx="13"/>
+    <path id="responseA" pathLength="100" d="M747 108h43"/>
+    <path id="inputB" pathLength="100" d="M166 330h43"/>
+    <rect id="normalizeB" x="219" y="298" width="162" height="64" rx="13"/>
+    <path id="valueB" pathLength="100" d="M381 330h42"/>
+    <path id="personB" pathLength="100" d="M533 330h42"/>
+    <rect id="welcomeB" x="585" y="298" width="162" height="64" rx="13"/>
+    <path id="responseB" pathLength="100" d="M747 330h43"/>
+    <path id="useA" pathLength="100" d="M666 140V183"/>
+    <path id="useB" pathLength="100" d="M666 298V255"/>
+    <rect id="shared" x="513" y="183" width="306" height="72" rx="13"/>
   </defs>
-  <rect x="1" y="1" width="998" height="346" rx="24" fill="var(--bg)" stroke="var(--edge)" stroke-width="1.5"/>
+
   <g class="detail">
-    <text x="126" y="41" class="mono small muted">arguments["name"]</text>
-    <text x="296" y="41" class="tag blue">STEP 1</text>
-    <text x="482" y="41" class="mono small muted">values["person"]</text>
-    <text x="673" y="41" class="tag purple">STEP 2</text>
-    <text x="867" y="41" class="mono small muted">response.answer</text>
-    <rect x="24" y="60" width="952" height="76" rx="16" class="paper"/>
-    <rect x="24" y="237" width="952" height="76" rx="16" class="paper"/>
-    <circle cx="54" cy="98" r="17" class="sky"/>
-    <text x="54" y="104" class="mono strong blue">A</text>
-    <text x="126" y="105" class="mono strong">"ada"</text>
-    <path class="wire" d="M171 98H203" marker-end="url(#arrow)"/>
-    <rect x="211" y="73" width="170" height="50" rx="12" class="sky"/>
-    <text x="296" y="105" class="bold blue">Normalize</text>
-    <path class="wire" d="M381 98H417" marker-end="url(#arrow)"/>
-    <text x="482" y="105" class="mono strong">"Ada"</text>
-    <path class="wire" d="M538 98H581" marker-end="url(#arrow)"/>
-    <rect x="589" y="73" width="168" height="50" rx="12" class="lilac"/>
-    <text x="673" y="105" class="bold purple">Welcome</text>
-    <path class="wire" d="M757 98H794" marker-end="url(#arrow)"/>
-    <text x="882" y="105" class="mono strong teal">Hello, Ada!</text>
-    <circle cx="54" cy="275" r="17" class="sky"/>
-    <text x="54" y="281" class="mono strong blue">B</text>
-    <text x="126" y="282" class="mono strong">"lin"</text>
-    <path class="wire" d="M171 275H203" marker-end="url(#arrow)"/>
-    <rect x="211" y="250" width="170" height="50" rx="12" class="sky"/>
-    <text x="296" y="282" class="bold blue">Normalize</text>
-    <path class="wire" d="M381 275H417" marker-end="url(#arrow)"/>
-    <text x="482" y="282" class="mono strong">"Lin"</text>
-    <path class="wire" d="M538 275H581" marker-end="url(#arrow)"/>
-    <rect x="589" y="250" width="168" height="50" rx="12" class="lilac"/>
-    <text x="673" y="282" class="bold purple">Welcome</text>
-    <path class="wire" d="M757 275H794" marker-end="url(#arrow)"/>
-    <text x="882" y="282" class="mono strong teal">Hello, Lin!</text>
-    <!-- Each Welcome instance resolves the same component reference. -->
-    <text x="47" y="181" class="bold" text-anchor="start">Separate contexts</text>
-    <text x="47" y="207" class="note" text-anchor="start">Each call keeps its own intermediate values.</text>
-    <rect x="523" y="158" width="300" height="57" rx="16" class="mint"/>
-    <g class="ico teal" transform="translate(546 173) scale(1.083)">
-      <path d="M12 2 2 7v10l10 5 10-5V7ZM2 7l10 5 10-5M12 12v10M7 4.5l10 5"/>
-    </g>
-    <text x="586" y="182" class="bold teal" text-anchor="start">One shared Greeter</text>
-    <text x="586" y="204" class="mono small teal" text-anchor="start">greeter: default</text>
-    <path class="wire dash" d="M673 157V130" marker-end="url(#arrow)"/>
-    <path class="wire dash" d="M673 216V243" marker-end="url(#arrow)"/>
-    <text x="896" y="193" class="mono small purple">Ref(Greeter)</text>
+    <text x="118" y="46" class="mono note">arguments["name"]</text>
+    <text x="300" y="46" class="label">Step 1</text>
+    <text x="478" y="46" class="mono note">values["person"]</text>
+    <text x="666" y="46" class="label">Step 2</text>
+    <text x="876" y="46" class="mono note">response.answer</text>
+
+    <!-- Request A -->
+    <rect x="28" y="86" width="44" height="44" rx="22" class="paper"/>
+    <text x="50" y="115" class="label">A</text>
+    <text x="120" y="114" class="mono">"ada"</text>
+    <use href="#inputA" class="wire" marker-end="url(#arrow)"/>
+    <use href="#inputA" class="signal" style="animation-delay:0s"/>
+    <use href="#normalizeA" class="paper"/>
+    <use href="#normalizeA" class="focus" style="animation-delay:0.4s"/>
+    <text x="300" y="115" class="label">Normalize</text>
+    <use href="#valueA" class="wire" marker-end="url(#arrow)"/>
+    <use href="#valueA" class="signal" style="animation-delay:0.77s"/>
+    <text x="478" y="114" class="mono strong">"Ada"</text>
+    <use href="#personA" class="wire" marker-end="url(#arrow)"/>
+    <use href="#personA" class="signal" style="animation-delay:1.12s"/>
+    <use href="#welcomeA" class="paper"/>
+    <use href="#welcomeA" class="focus" style="animation-delay:1.5s"/>
+    <text x="666" y="115" class="label">Welcome</text>
+    <use href="#responseA" class="wire" marker-end="url(#arrow)"/>
+    <use href="#responseA" class="signal teal" style="animation-delay:2.24s"/>
+    <text x="880" y="114" class="mono strong teal">Hello, Ada!</text>
+
+    <!-- Request B -->
+    <rect x="28" y="308" width="44" height="44" rx="22" class="paper"/>
+    <text x="50" y="337" class="label">B</text>
+    <text x="120" y="336" class="mono">"lin"</text>
+    <use href="#inputB" class="wire" marker-end="url(#arrow)"/>
+    <use href="#inputB" class="signal" style="animation-delay:3s"/>
+    <use href="#normalizeB" class="paper"/>
+    <use href="#normalizeB" class="focus" style="animation-delay:3.4s"/>
+    <text x="300" y="337" class="label">Normalize</text>
+    <use href="#valueB" class="wire" marker-end="url(#arrow)"/>
+    <use href="#valueB" class="signal" style="animation-delay:3.77s"/>
+    <text x="478" y="336" class="mono strong">"Lin"</text>
+    <use href="#personB" class="wire" marker-end="url(#arrow)"/>
+    <use href="#personB" class="signal" style="animation-delay:4.12s"/>
+    <use href="#welcomeB" class="paper"/>
+    <use href="#welcomeB" class="focus" style="animation-delay:4.5s"/>
+    <text x="666" y="337" class="label">Welcome</text>
+    <use href="#responseB" class="wire" marker-end="url(#arrow)"/>
+    <use href="#responseB" class="signal teal" style="animation-delay:5.24s"/>
+    <text x="880" y="336" class="mono strong teal">Hello, Lin!</text>
+
+    <!-- Both Welcome steps use the same component. -->
+    <path class="rule" d="M28 165H440M28 273H440"/>
+    <path class="icon" transform="translate(36 202) scale(1.333)" d="M2 7l10-5 10 5-10 5ZM2 12l10 5 10-5M2 17l10 5 10-5"/>
+    <text x="91" y="210" class="label" text-anchor="start">Separate contexts</text>
+    <text x="91" y="239" class="note" text-anchor="start">Each call keeps its own values.</text>
+    <use href="#useA" class="wire dash"/>
+    <use href="#useA" class="signal" style="animation-delay:1.78s"/>
+    <use href="#useB" class="wire dash"/>
+    <use href="#useB" class="signal" style="animation-delay:4.78s"/>
+    <use href="#shared" class="paper"/>
+    <use href="#shared" class="focus teal" style="animation-delay:2s"/>
+    <use href="#shared" class="focus teal" style="animation-delay:5s"/>
+    <path class="icon teal" transform="translate(535 203) scale(1.333)" d="M12 2l10 5v10l-10 5-10-5V7ZM2 7l10 5 10-5M12 12v10M7 4.5l10 5"/>
+    <text x="585" y="215" class="label teal" text-anchor="start">One shared Greeter</text>
+    <text x="585" y="240" class="mono" text-anchor="start">greeter: default</text>
+    <text x="907" y="225" class="mono note">Ref(Greeter)</text>
   </g>
-  <!-- Keep the main idea readable when embedded in a narrow column. -->
+
   <g class="compact" display="none">
-    <text x="152" y="52" class="big ink">Input</text>
-    <text x="478" y="52" class="big blue">Normalize</text>
-    <text x="828" y="52" class="big purple">Welcome</text>
+    <text x="152" y="52" class="big">Input</text>
+    <text x="478" y="52" class="big">Normalize</text>
+    <text x="828" y="52" class="big">Welcome</text>
     <rect x="29" y="72" width="245" height="80" rx="17" class="paper"/>
-    <text x="151.5" y="123" class="big ink">ada</text>
+    <text x="151.5" y="123" class="big">ada</text>
     <path class="wire" d="M282 112H330" marker-end="url(#arrow)"/>
-    <rect x="344" y="72" width="266" height="80" rx="17" class="sky"/>
-    <text x="477" y="123" class="big blue">Ada</text>
+    <rect x="344" y="72" width="266" height="80" rx="17" class="paper"/>
+    <text x="477" y="123" class="big">Ada</text>
     <path class="wire" d="M619 112H669" marker-end="url(#arrow)"/>
-    <rect x="684" y="72" width="289" height="80" rx="17" class="lilac"/>
-    <text x="828.5" y="123" class="big purple">Hello, Ada!</text>
-    <rect x="29" y="158" width="245" height="80" rx="17" class="paper"/>
-    <text x="151.5" y="209" class="big ink">lin</text>
-    <path class="wire" d="M282 198H330" marker-end="url(#arrow)"/>
-    <rect x="344" y="158" width="266" height="80" rx="17" class="sky"/>
-    <text x="477" y="209" class="big blue">Lin</text>
-    <path class="wire" d="M619 198H669" marker-end="url(#arrow)"/>
-    <rect x="684" y="158" width="289" height="80" rx="17" class="lilac"/>
-    <text x="828.5" y="209" class="big purple">Hello, Lin!</text>
-    <rect x="29" y="266" width="944" height="60" rx="15" class="mint"/>
-    <text x="500" y="307" class="big teal">FlowDemo shares one Greeter</text>
+    <rect x="684" y="72" width="289" height="80" rx="17" class="paper"/>
+    <text x="828.5" y="123" class="big teal">Hello, Ada!</text>
+    <rect x="29" y="180" width="245" height="80" rx="17" class="paper"/>
+    <text x="151.5" y="231" class="big">lin</text>
+    <path class="wire" d="M282 220H330" marker-end="url(#arrow)"/>
+    <rect x="344" y="180" width="266" height="80" rx="17" class="paper"/>
+    <text x="477" y="231" class="big">Lin</text>
+    <path class="wire" d="M619 220H669" marker-end="url(#arrow)"/>
+    <rect x="684" y="180" width="289" height="80" rx="17" class="paper"/>
+    <text x="828.5" y="231" class="big teal">Hello, Lin!</text>
+    <rect x="29" y="299" width="944" height="74" rx="15" class="paper"/>
+    <text x="500" y="348" class="big teal">FlowDemo shares one Greeter</text>
   </g>
 </svg>
