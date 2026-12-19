@@ -140,7 +140,7 @@ function destination(page, url) {
     if (!target) throw Error(`${page.file} links to missing ${path}`)
     return pageLink(target)
   }
-  const local = path.replace(/^https:\/\/(?:github.com\/flowllm-ai\/flowllm\/(?:blob|tree)|raw.githubusercontent.com\/flowllm-ai\/flowllm)\/main\//i, '')
+  const local = path.replace(/^https:\/\/(?:github\.com\/flowllm-ai\/flowllm\/(?:blob|tree)|raw\.githubusercontent\.com\/flowllm-ai\/flowllm)\/main\//i, '')
   if (/^(?:\w+:|\/\/)/.test(local)) return url
   const file = path ? normalize(local === path ? join(dirname(page.file), local) : local) : page.file
   const target = sources.get(file)
