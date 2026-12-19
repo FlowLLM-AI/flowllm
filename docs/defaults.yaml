@@ -1,5 +1,6 @@
 # Generated with python -m flowllm.config > docs/defaults.yaml
 workspace_dir: null
+resource_dir: resource
 presets: []
 plugins: []
 timezone: UTC

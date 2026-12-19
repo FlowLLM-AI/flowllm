@@ -8,12 +8,17 @@ class Paths:
     launch: Path
     workspace: Path
     app_name: str
+    resource_dir: str = "resource"
 
     @classmethod
-    def resolve(cls, app_name, workspace_dir=None, launch=None):
+    def resolve(cls, app_name, workspace_dir=None, launch=None, *, resource_dir="resource"):
         start = Path(launch or Path.cwd()).resolve()
         root = start / Path(workspace_dir or "." + app_name).expanduser()
-        return cls(start, root.resolve(), app_name)
+        return cls(start, root.resolve(), app_name, resource_dir)
+
+    @property
+    def resource(self):
+        return self.workspace / self.resource_dir
 
     @property
     def daemon(self):

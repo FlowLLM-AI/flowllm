@@ -16,7 +16,7 @@ function write(file, source) {
   writeFileSync(join(out, file), source)
 }
 
-const version = read('flowllm/_version.py').match(/__version__\s*=\s*["']([\d.]+)["']/)[1]
+const version = read('flowllm/_version.py').match(/__version__\s*=\s*["']([\w.+-]+)["']/)[1]
 const { project } = parseToml(read('pyproject.toml'))
 const author = project.authors.map(person => person.name).join(', ')
 const keywords = project.keywords.join(', ')

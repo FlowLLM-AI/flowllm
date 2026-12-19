@@ -1,6 +1,7 @@
 import re
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any, Literal, get_args
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -154,6 +155,7 @@ def valid_component_type(kind: str) -> bool:
 
 class ApplicationConfig(Settings):
     workspace_dir: str | None = None
+    resource_dir: str = "resource"
     presets: list[str] = Field(default_factory=list)
     plugins: list[str] = Field(default_factory=list)
     timezone: str = "UTC"
@@ -165,6 +167,14 @@ class ApplicationConfig(Settings):
     access: Access = Field(default_factory=Access)
     components: dict[str, dict[str, dict[str, Any]]] = Field(default_factory=dict)
     jobs: dict[str, JobConfig] = Field(default_factory=dict)
+
+    @field_validator("resource_dir")
+    @classmethod
+    def relative_resource_dir(cls, value):
+        path = Path(value)
+        if not value.strip() or not path.parts or path.is_absolute() or ".." in path.parts or "\x00" in value:
+            raise ValueError("resource_dir must be a relative directory inside the workspace")
+        return str(path)
 
     @field_validator("timezone")
     @classmethod

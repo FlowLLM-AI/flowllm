@@ -45,7 +45,9 @@ class Application:
         **config,
     ):
         self.registry, self.config, self.plugins = self.plan(config, daemon_client is not None)
-        self.paths = Paths.resolve(self.spec.app_name, self.config.workspace_dir, launch)
+        self.paths = Paths.resolve(
+            self.spec.app_name, self.config.workspace_dir, launch, resource_dir=self.config.resource_dir
+        )
         self.logger = logger if logger is not None else logging.getLogger(self.spec.app_name)
         self.worker_id = worker_id or uid()
         self.scheduler = scheduler

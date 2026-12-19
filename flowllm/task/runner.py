@@ -35,7 +35,9 @@ async def run(spec, report):
         check()
         report("progress", value=data if data is not None else fields)
 
-    paths = Paths.resolve(app.spec.app_name, settings.workspace_dir, spec["launch"])
+    paths = Paths.resolve(
+        app.spec.app_name, settings.workspace_dir, spec["launch"], resource_dir=settings.resource_dir
+    )
     logging.basicConfig(stream=sys.stderr, level=logging.INFO)
     ctx = TaskContext(
         spec["id"],

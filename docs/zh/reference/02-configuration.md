@@ -61,6 +61,7 @@ MCP 连接 `http://127.0.0.1:8090/mcp`，仅发布 `flowdemo_greet`。HTTP 仍�
 | 字段 | 默认值 | 含义 |
 | --- | --- | --- |
 | `workspace_dir` | `null` | 默认为启动目录下的 `.<应用名>`。相对工作区路径从启动目录解析 |
+| `resource_dir` | `resource` | 工作区下的资源子目录。配置为 `data/feeds` 时，应用与独立 Task 都从 `paths.resource` 取得 `<workspace_dir>/data/feeds`。禁止绝对路径和 `..` |
 | `presets`、`plugins` | `[]` | 预设名列表、启用的插件名列表 |
 | `timezone` | `UTC` | Cron 使用的时区，如 `Asia/Shanghai` |
 | `job_history_limit` | `100` | 每个 Job 保留的已结束记录数，0 表示不保留 |

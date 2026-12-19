@@ -61,6 +61,7 @@ The configuration models supply field defaults. Presets declare jobs, components
 | Field | Default | Meaning |
 | --- | --- | --- |
 | `workspace_dir` | `null` | Defaults to `.<app_name>` under the launch directory. Relative workspace paths resolve from the launch directory. |
+| `resource_dir` | `resource` | Directory relative to the workspace. With `data/feeds`, both application and Task contexts resolve `paths.resource` to `<workspace_dir>/data/feeds`. Absolute paths and `..` are rejected. |
 | `presets`, `plugins` | `[]` | Preset names and enabled plugin names |
 | `timezone` | `UTC` | Cron time zone, such as `Asia/Shanghai` |
 | `job_history_limit` | `100` | Completed records retained per job. Set to 0 to keep none. |

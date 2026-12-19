@@ -20,7 +20,9 @@ from .task_manager import TaskManager
 class Supervisor:
     def __init__(self, cls, config):
         registry, settings, plugins = cls.plan(config, True)
-        self.paths = Paths.resolve(cls.spec.app_name, settings.workspace_dir)
+        self.paths = Paths.resolve(
+            cls.spec.app_name, settings.workspace_dir, resource_dir=settings.resource_dir
+        )
         settings.workspace_dir = str(self.paths.workspace)
         config = {**config, "workspace_dir": settings.workspace_dir}
         self.bootstrap = {
