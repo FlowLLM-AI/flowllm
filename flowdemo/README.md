@@ -30,14 +30,14 @@ The `answer` field contains `Hello, Flow!`. [More ways to install, start and cal
 
 ## Four ways to call the app
 
-With `language` set to `zh`, the CLI and HTTP examples return `你好，Flow！` in the JSON `answer` field. The MCP and Python SDK examples print the greeting directly.
+With `language` set to `en`, the CLI and HTTP examples return `Hello, Flow!` in the JSON `answer` field. The MCP and Python SDK examples print the greeting directly.
 
 CLI, HTTP and MCP use the service in terminal A.
 
 ### CLI
 
 ```sh
-flowdemo greet name=Flow language=zh
+flowdemo greet name=Flow language=en
 ```
 
 ### HTTP
@@ -45,13 +45,13 @@ flowdemo greet name=Flow language=zh
 If authentication is enabled, add `-H "Authorization: Bearer $FLOWLLM_TOKEN"` to `curl`.
 
 ```sh
-curl --json '{"name":"Flow","language":"zh"}' \
+curl --json '{"name":"Flow","language":"en"}' \
   "${FLOWLLM_URL:-http://127.0.0.1:8080}/greet"
 ```
 
 ### MCP
 
-Call `greet` over Streamable HTTP. In an existing MCP client, pass `{"name":"Flow","language":"zh"}` as the tool arguments.
+Call `greet` over Streamable HTTP. In an existing MCP client, pass `{"name":"Flow","language":"en"}` as the tool arguments.
 
 ```python
 import asyncio
@@ -62,7 +62,7 @@ async def main():
     url = os.getenv("FLOWLLM_URL") or "http://127.0.0.1:8080"
     token = os.getenv("FLOWLLM_TOKEN") or None
     async with Client(url.rstrip("/") + "/mcp", auth=token) as client:
-        result = await client.call_tool("greet", {"name": "Flow", "language": "zh"})
+        result = await client.call_tool("greet", {"name": "Flow", "language": "en"})
         print(result.structured_content["answer"])
 
 asyncio.run(main())
@@ -78,7 +78,7 @@ from flowdemo import FlowDemo
 
 async def main():
     async with FlowDemo() as app:
-        result = await app.call("greet", name="Flow", language="zh")
+        result = await app.call("greet", name="Flow", language="en")
         print(result.answer)
 
 asyncio.run(main())
@@ -90,6 +90,6 @@ asyncio.run(main())
 flowdemo build_skill language=en --output skills/flowdemo/SKILL.md
 ```
 
-Copy `skills/flowdemo/` to the agent’s skills directory. Configure CLI or MCP access and ask the agent to list languages and greet Flow in Chinese. When finished, run `flowdemo daemon stop` in the launch directory.
+Copy `skills/flowdemo/` to the agent’s skills directory. Configure CLI or MCP access and ask the agent to list languages and greet Flow in English. When finished, run `flowdemo daemon stop` in the launch directory.
 
 [Startup and authentication](../docs/en/operations/01-deployment.md) · [Build your first app](../docs/en/getting-started/02-first-app.md) · [CLI, MCP, HTTP and Python SDK](../docs/en/reference/01-api.md)

@@ -62,16 +62,16 @@ Start the service in its own workspace in terminal A.
 FLOWLLM_TOKEN='<token>' flowdemo start service.host=127.0.0.1 service.port=8090 workspace_dir=.demo2
 ```
 
-Use the same token in terminal B. Both the CLI and HTTP calls return `你好，Flow！`.
+Use the same token in terminal B. Both the CLI and HTTP calls return `Hello, Flow!`.
 
 ```sh
 export FLOWLLM_URL=http://127.0.0.1:8090
 export FLOWLLM_TOKEN='<token>'
-flowdemo greet name=Flow language=zh
-curl -H "Authorization: Bearer $FLOWLLM_TOKEN" --json '{"name":"Flow","language":"zh"}' "$FLOWLLM_URL/greet"
+flowdemo greet name=Flow language=en
+curl -H "Authorization: Bearer $FLOWLLM_TOKEN" --json '{"name":"Flow","language":"en"}' "$FLOWLLM_URL/greet"
 ```
 
-For MCP, connect to `http://127.0.0.1:8090/mcp` with the same Bearer token and call `greet` with `{"name":"Flow","language":"zh"}`. The Python MCP example in step 3 reads the environment variables above.
+For MCP, connect to `http://127.0.0.1:8090/mcp` with the same Bearer token and call `greet` with `{"name":"Flow","language":"en"}`. The Python MCP example in step 3 reads the environment variables above.
 
 When finished, run `flowdemo daemon stop workspace_dir=.demo2` in the launch directory and `unset FLOWLLM_URL FLOWLLM_TOKEN` in terminal B.
 
@@ -136,14 +136,14 @@ The CLI first tries to parse the value after `=` as JSON. Keep the double quotes
 
 ### Four ways to call the app
 
-With `language` set to `zh`, the CLI and HTTP examples return `你好，Flow！` in the JSON `answer` field. The MCP and Python SDK examples print the greeting directly.
+With `language` set to `en`, the CLI and HTTP examples return `Hello, Flow!` in the JSON `answer` field. The MCP and Python SDK examples print the greeting directly.
 
 These examples use the defaults from step 2. CLI, HTTP and MCP connect to the service in terminal A.
 
 #### CLI
 
 ```sh
-flowdemo greet name=Flow language=zh
+flowdemo greet name=Flow language=en
 ```
 
 #### HTTP
@@ -151,13 +151,13 @@ flowdemo greet name=Flow language=zh
 If authentication is enabled, add `-H "Authorization: Bearer $FLOWLLM_TOKEN"` to `curl`.
 
 ```sh
-curl --json '{"name":"Flow","language":"zh"}' \
+curl --json '{"name":"Flow","language":"en"}' \
   "${FLOWLLM_URL:-http://127.0.0.1:8080}/greet"
 ```
 
 #### MCP
 
-Call `greet` over Streamable HTTP. In an existing MCP client, pass `{"name":"Flow","language":"zh"}` as the tool arguments.
+Call `greet` over Streamable HTTP. In an existing MCP client, pass `{"name":"Flow","language":"en"}` as the tool arguments.
 
 ```python
 import asyncio
@@ -168,7 +168,7 @@ async def main():
     url = os.getenv("FLOWLLM_URL") or "http://127.0.0.1:8080"
     token = os.getenv("FLOWLLM_TOKEN") or None
     async with Client(url.rstrip("/") + "/mcp", auth=token) as client:
-        result = await client.call_tool("greet", {"name": "Flow", "language": "zh"})
+        result = await client.call_tool("greet", {"name": "Flow", "language": "en"})
         print(result.structured_content["answer"])
 
 asyncio.run(main())
@@ -184,7 +184,7 @@ from flowdemo import FlowDemo
 
 async def main():
     async with FlowDemo() as app:
-        result = await app.call("greet", name="Flow", language="zh")
+        result = await app.call("greet", name="Flow", language="en")
         print(result.answer)
 
 asyncio.run(main())
@@ -200,9 +200,9 @@ With the service running, use terminal B to save a guide. Copy the `skills/flowd
 flowdemo build_skill language=en --output skills/flowdemo/SKILL.md
 ```
 
-> Use FlowDemo to list supported languages, then greet Flow in Chinese.
+> Use FlowDemo to list supported languages, then greet Flow in English.
 
-The guide lists CLI commands and MCP tools visible to the caller. The agent can call `languages` and then `greet` to get `你好，Flow！`. [Connect an agent](04-agent.md)
+The guide lists CLI commands and MCP tools visible to the caller. The agent can call `languages` and then `greet` to get `Hello, Flow!`. [Connect an agent](04-agent.md)
 
 ### Check status and stop
 

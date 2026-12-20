@@ -6,10 +6,10 @@
 
 ```sh
 flowdemo languages
-flowdemo greet name=Flow language=zh
+flowdemo greet name=Flow language=en
 ```
 
-The first job returns `["en", "zh"]` and the second returns `"你好，Flow！"` in `answer`.
+The first job returns `["en", "zh"]` and the second returns `"Hello, Flow!"` in `answer`.
 
 ## Four steps to build an app
 
@@ -155,10 +155,10 @@ myapp start
 In terminal B, enter the same `myapp/` project directory, check the new app and stop it.
 
 ```sh
-myapp greet name=Flow language=zh
+myapp greet name=Flow language=en
 myapp daemon stop
 ```
 
-Once you see `你好，Flow！`, write your own components and steps in `myapp/greetings.py` and assemble jobs in `myapp/default.yaml`.
+Once you see `Hello, Flow!`, write your own components and steps in `myapp/greetings.py` and assemble jobs in `myapp/default.yaml`.
 
 Next → [Generate an agent skill](03-skill.md) · [Documentation](../index.md)

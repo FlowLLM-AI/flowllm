@@ -56,13 +56,13 @@ FlowLLM 0.4.5 loads the nearest `.env` for CLI commands. Shell values win. After
 
 ## 🔌 Four ways to call the app
 
-CLI, HTTP and MCP share the service in terminal A. Try the CLI in terminal B with `language=zh`.
+CLI, HTTP and MCP share the service in terminal A. Try the CLI in terminal B with `language=en`.
 
 ```sh
-flowdemo greet name=Flow language=zh
+flowdemo greet name=Flow language=en
 ```
 
-All four examples return **你好，Flow！**. CLI and HTTP show it in `answer`. The MCP and Python SDK examples print it directly.
+All four examples return `Hello, Flow!` in the `answer` field. The MCP and Python SDK examples print the greeting directly.
 
 <details>
 <summary>🌐 HTTP · Send a JSON request with curl</summary>
@@ -70,7 +70,7 @@ All four examples return **你好，Flow！**. CLI and HTTP show it in `answer`.
 If authentication is enabled, add `-H "Authorization: Bearer $FLOWLLM_TOKEN"` to `curl`.
 
 ```sh
-curl --json '{"name":"Flow","language":"zh"}' \
+curl --json '{"name":"Flow","language":"en"}' \
   "${FLOWLLM_URL:-http://127.0.0.1:8080}/greet"
 ```
 
@@ -79,7 +79,7 @@ curl --json '{"name":"Flow","language":"zh"}' \
 <details>
 <summary>🔗 MCP · Call the tool with FastMCP</summary>
 
-Call `greet` over Streamable HTTP. In an existing MCP client, pass `{"name":"Flow","language":"zh"}` as the tool arguments.
+Call `greet` over Streamable HTTP. In an existing MCP client, pass `{"name":"Flow","language":"en"}` as the tool arguments.
 
 ```python
 import asyncio
@@ -90,7 +90,7 @@ async def main():
     url = os.getenv("FLOWLLM_URL") or "http://127.0.0.1:8080"
     token = os.getenv("FLOWLLM_TOKEN") or None
     async with Client(url.rstrip("/") + "/mcp", auth=token) as client:
-        result = await client.call_tool("greet", {"name": "Flow", "language": "zh"})
+        result = await client.call_tool("greet", {"name": "Flow", "language": "en"})
         print(result.structured_content["answer"])
 
 asyncio.run(main())
@@ -109,7 +109,7 @@ from flowdemo import FlowDemo
 
 async def main():
     async with FlowDemo() as app:
-        result = await app.call("greet", name="Flow", language="zh")
+        result = await app.call("greet", name="Flow", language="en")
         print(result.answer)
 
 asyncio.run(main())
@@ -129,9 +129,9 @@ flowdemo build_skill language=en --output skills/flowdemo/SKILL.md
 
 Copy `skills/flowdemo/` to your agent’s skills directory, give it CLI or MCP access, and try this prompt.
 
-> Use FlowDemo to list supported languages, then greet Flow in Chinese.
+> Use FlowDemo to list supported languages, then greet Flow in English.
 
-**Expected sequence**　`languages` → `greet` → **你好，Flow！**
+**Expected sequence** `languages` → `greet` → `Hello, Flow!`
 
 [Generate a skill](https://flowllm-ai.github.io/flowllm/docs/en/getting-started/03-skill/) · [Connect an agent](https://flowllm-ai.github.io/flowllm/docs/en/getting-started/04-agent/)
 

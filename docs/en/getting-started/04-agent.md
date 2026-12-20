@@ -37,7 +37,7 @@ Test in the agent’s shell.
 
 ```sh
 flowdemo languages
-flowdemo greet name=Flow language=zh
+flowdemo greet name=Flow language=en
 ```
 
 If the command is missing, check `command -v flowdemo`. For a remote service, set `FLOWLLM_URL` in the agent’s environment to the service root URL. The CLI appends the job name.
@@ -50,15 +50,15 @@ If the command is missing, check `command -v flowdemo`. For a remote service, se
 | Transport | Streamable HTTP |
 | URL | `http://127.0.0.1:8080/mcp` |
 | Authentication | The local default needs no token. Configure a bearer token if the service requires one. |
-| Tool and arguments | Call `languages` with `{}`, then `greet` with `{"name":"Flow","language":"zh"}` |
+| Tool and arguments | Call `languages` with `{}`, then `greet` with `{"name":"Flow","language":"en"}` |
 
 Refresh the tool list. The [example configuration](../../../flowdemo/flowdemo/default.yaml) publishes `greet` and `languages` over MCP. For an agent in a container, use an address reachable from that container and configure access as described in [Deployment](../operations/01-deployment.md).
 
 ## 3. Verify the tool call
 
-> Use FlowDemo to list the supported languages, then greet Flow in Chinese.
+> Use FlowDemo to list the supported languages, then greet Flow in English.
 
-Check that `languages` returned `["en", "zh"]` and `greet` returned `你好，Flow！`. If the agent skipped the tool, check skill loading and permissions.
+Check that `languages` returned `["en", "zh"]` and `greet` returned `Hello, Flow!`. If the agent skipped the tool, check skill loading and permissions.
 
 | Symptom | What to check |
 | --- | --- |

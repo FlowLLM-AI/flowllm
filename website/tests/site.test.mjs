@@ -197,16 +197,20 @@ test('each quickstart step has matching examples in the English and Chinese tabl
   assert.ok(en[2].includes('flowdemo greet name=Flow --output greeting.txt'))
 })
 
-test('each getting-started page has four copyable calls for the same job', () => {
+test('all four greeting examples use the page language', () => {
   for (const [lang, home] of [['en', ''], ['zh', 'zh/']]) {
     const readme = pages.get(home + 'readme/').blocks
-    const start = readme.indexOf('flowdemo greet name=Flow language=zh')
+    const html = read(home + 'readme/index.html')
+    const greeting = lang === 'en' ? 'Hello, Flow!' : '你好，Flow！'
+    assert.ok(html.includes(greeting))
+    if (lang === 'en') assert.doesNotMatch(html, /你好|greet Flow in Chinese/)
+    const start = readme.indexOf(`flowdemo greet name=Flow language=${lang}`)
     assert.ok(start >= 0)
     const examples = readme.slice(start, start + 4)
     assert.ok(examples[1].includes('FLOWLLM_URL'))
     assert.ok(examples[2].includes('FLOWLLM_URL') && examples[2].includes('FLOWLLM_TOKEN'))
-    for (const code of examples.slice(1, 3)) assert.match(code, /"language":\s*"zh"/)
-    assert.ok(examples[3].includes('language="zh"'))
+    for (const code of examples.slice(1, 3)) assert.equal(code.match(/"language":\s*"(\w+)"/)?.[1], lang)
+    assert.ok(examples[3].includes(`language="${lang}"`))
     assert.ok(examples[1].startsWith('curl --json') && examples[1].includes('/greet'))
     assert.ok(examples[2].includes('client.call_tool("greet"'))
     assert.ok(examples[3].includes('async with FlowDemo()') && examples[3].includes('app.call("greet"'))
