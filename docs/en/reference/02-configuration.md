@@ -12,7 +12,7 @@ service:
     prefix: flowdemo_
     jobs: [greet]
 skill:
-  language: zh
+  language: en
 ```
 
 Choose one launch method in terminal A. The following uses the file. Command-line overrides take precedence.

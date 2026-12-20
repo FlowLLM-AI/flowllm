@@ -54,7 +54,7 @@ Use `flowdemo build_skill language=zh` for a Chinese guide. The `language` argum
 | Goal | Command | Output |
 | --- | --- | --- |
 | Read a running service’s guide | `flowdemo build_skill` | `answer` in the JSON response |
-| Save a remote guide on the client | `flowdemo build_skill language=zh --output SKILL.md` | `SKILL.md` in the current directory |
+| Save a remote guide on the client | `flowdemo build_skill language=en --output SKILL.md` | `SKILL.md` in the current directory |
 | Use a local deployment configuration | `flowdemo start job=build_skill config=app.yaml --output SKILL.md` | `SKILL.md` in the current directory |
 
 `--output` takes a full file path and works with any job. To keep both languages, use `skills/flowdemo/SKILL.md` and `skills-zh/flowdemo/SKILL.md`.
@@ -106,6 +106,6 @@ The CLI creates missing parent directories and replaces the requested regular fi
 
 The local build uses the service's publication rules (`enabled`, `enable_serve` and `service.jobs`). Private, cron and background jobs are excluded. Daemon-only jobs (`manage_service` and `manage_task`) require a managed worker and are absent from an embedded build. The guide marks authorization requirements. Actual access depends on the client's credentials.
 
-In the SDK, call `result = await app.call("build_skill", language="zh")` and read the Markdown from `result.answer`. The HTTP job is enabled by default. Disable it with `jobs.build_skill.enable_serve=false`. The CLI handles `--output` locally and never sends the path to the server.
+In the SDK, call `result = await app.call("build_skill", language="en")` and read the Markdown from `result.answer`. The HTTP job is enabled by default. Disable it with `jobs.build_skill.enable_serve=false`. The CLI handles `--output` locally and never sends the path to the server.
 
 Next → [Connect an agent](04-agent.md) · [Generator source](../../../flowllm/steps/system/build_skill.py) · [Documentation](../index.md)

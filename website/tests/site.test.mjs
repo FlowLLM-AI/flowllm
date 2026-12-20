@@ -20,7 +20,7 @@ function textContent(node) {
 
 // Track links as the browser resolves them, including the project path on GitHub Pages.
 function inspect(path) {
-  const page = { path, refs: [], blocks: [], sections: [], ids: new Set(), sidebar: new Set(), pager: new Set(), tabs: new Set() }
+  const page = { path, refs: [], blocks: [], inline: new Set(), sections: [], ids: new Set(), sidebar: new Set(), pager: new Set(), tabs: new Set() }
   const base = new URL(path, site)
   function visit(node, nav) {
     const attrs = Object.fromEntries((node.attrs ?? []).map(({ name, value }) => [name, value]))
@@ -40,7 +40,10 @@ function inspect(path) {
         if (child.tagName === 'code') examples.push(textContent(child))
       }
     }
-    if (node.tagName === 'code' && attrs['data-language']) page.blocks.push(textContent(node))
+    if (node.tagName === 'code') {
+      if (attrs['data-language']) page.blocks.push(textContent(node))
+      else page.inline.add(textContent(node))
+    }
     if (attrs.id) {
       assert.ok(!page.ids.has(attrs.id), `Duplicate id ${attrs.id} in ${path}`)
       page.ids.add(attrs.id)
@@ -188,13 +191,33 @@ test('quickstarts install FlowDemo, start it with defaults and call greet', () =
 })
 
 test('each quickstart step has matching examples in the English and Chinese tables', () => {
-  const examples = lang => pages.get(`docs/${lang}/getting-started/01-quickstart/`).sections.map(s => s.examples)
+  function examples(lang) {
+    const tables = pages.get(`docs/${lang}/getting-started/01-quickstart/`).sections.map(s => [...s.examples])
+    const command = `flowdemo start job=greet name=Flow language=${lang}`
+    const index = tables[2].indexOf(command)
+    assert.ok(index >= 0, command)
+    assert.equal(tables[2][index + 1], lang === 'en' ? 'Hello, Flow!' : '你好，Flow！')
+    tables[2].splice(index, 2)
+    return tables
+  }
   const en = examples('en')
   assert.deepEqual(examples('zh'), en)
   assert.ok(en[0].includes('pip install . ./flowdemo'))
   assert.ok(en[1].includes('flowdemo start service.port=8090'))
   assert.ok(en[1].includes('FLOWLLM_URL=http://127.0.0.1:8090 flowdemo greet name=Flow'))
   assert.ok(en[2].includes('flowdemo greet name=Flow --output greeting.txt'))
+})
+
+test('skill examples generate a guide in the page language', () => {
+  for (const lang of ['en', 'zh']) {
+    const guide = pages.get(`docs/${lang}/getting-started/03-skill/`)
+    const config = pages.get(`docs/${lang}/reference/02-configuration/`)
+    const jobs = pages.get(`docs/${lang}/reference/03-builtin-jobs/`)
+    assert.ok(guide.inline.has(`flowdemo build_skill language=${lang} --output SKILL.md`), guide.path)
+    assert.ok(guide.inline.has(`result = await app.call("build_skill", language="${lang}")`), guide.path)
+    assert.ok(config.blocks.some(block => block.includes(`skill:\n  language: ${lang}`)), config.path)
+    assert.ok(jobs.inline.has(`flowllm build_skill language=${lang}`), jobs.path)
+  }
 })
 
 test('all four greeting examples use the page language', () => {

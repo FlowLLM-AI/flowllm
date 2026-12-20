@@ -129,7 +129,7 @@ The [`answer` field](../reference/01-api.md#response-fields) contains `Hello, Fl
 | Pass a name with spaces | `flowdemo greet 'name=Flow User'` | `Hello, Flow User!` |
 | Pass digits as a name | `flowdemo greet 'name="123"'` | `Hello, 123!` |
 | Save the greeting | `flowdemo greet name=Flow --output greeting.txt` | The file contains `Hello, Flow!` and `answer` returns `greeting.txt` |
-| Run once without a service | `flowdemo start job=greet name=Flow language=zh` | `你好，Flow！` |
+| Run once without a service | `flowdemo start job=greet name=Flow language=en` | `Hello, Flow!` |
 | Run locally and save the result | `flowdemo start job=greet name=Flow --output greeting.txt` | Writes `greeting.txt` and exits |
 
 The CLI first tries to parse the value after `=` as JSON. Keep the double quotes around a numeric name to pass it as text. The name must be nonempty. With the default settings, run `flowdemo help name=greet` to inspect the arguments or `flowdemo languages` to list the available languages.

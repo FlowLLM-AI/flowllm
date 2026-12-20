@@ -107,7 +107,7 @@ The 10 built-in jobs use the `base` backend. [Presets](02-configuration.md) dete
 | `version` | None | `flowllm version` | `answer` contains the app version and `metadata.framework_version` the framework version |
 | `help` | Optional `name` | `flowllm help name=version` | Each item in `answer` contains `name`, `description`, and `parameters` |
 | `health_check` | None | `flowllm health_check` | `answer.ready`, `alive`, and `worker_id` |
-| `build_skill` | Optional `language`, either `en` or `zh` | `flowllm build_skill language=zh` | Read Markdown in `answer` or save it with `--output SKILL.md`. |
+| `build_skill` | Optional `language`, either `en` or `zh` | `flowllm build_skill language=en` | Read Markdown in `answer` or save it with `--output SKILL.md`. |
 | `machine_status` | Optional `sections`, a nonempty array of unique strings | `flowllm machine_status 'sections=["memory"]'` | Under `answer.sections.memory`, check `status`, `data`, `reason`, and `sampled_at` |
 
 `machine_status` accepts `system`, `cpu`, `memory`, `swap`, `gpu`, `disk`, and `network`. Omit the selection to request every permitted section. `--output` is a [CLI option](01-api.md) shared by all jobs.
