@@ -6,9 +6,11 @@ from collections import deque
 
 import psutil
 
+from ..config.environment import LaunchEnvironment
 from ..core import Caller, Paths
 from ..core.logging import file_logger, prune_logs
 from ..schema import FlowError, ManageServiceRequest, ManageTaskRequest
+from ..services.access import service_tokens
 from ..task import TaskCatalog
 from .channel import Channel
 from .resources import Sampler
@@ -18,7 +20,7 @@ from .task_manager import TaskManager
 
 
 class Supervisor:
-    def __init__(self, cls, config):
+    def __init__(self, cls, config, *, environment=None):
         registry, settings, plugins = cls.plan(config, True)
         self.paths = Paths.resolve(
             cls.spec.app_name, settings.workspace_dir, resource_dir=settings.resource_dir
@@ -36,9 +38,22 @@ class Supervisor:
         self.events = deque(maxlen=256)
         self.spec = cls.spec
         self.config = settings
+        self.environment = environment or LaunchEnvironment()
+        self.child_env = {}
+        self.child_env = self.resolve_environment()
         self.catalog = TaskCatalog(registry)
         self.snapshot = digest((cls.spec.version, plugins.loaded, settings.model_dump(mode="json")))
         self.sampler = Sampler()
+
+    def resolve_environment(self):
+        values = self.environment.resolve()
+        try:
+            tokens = service_tokens(self.config, values)
+        except ValueError as exc:
+            raise FlowError("invalid_config", str(exc)) from None
+        if not tokens and self.child_env.get(self.config.service.token_env):
+            raise FlowError("invalid_config", "Stop and start the daemon to remove authentication")
+        return values
 
     def notify(self, kind, row):
         self.events.append({"kind": kind, "task_id": row["task_id"], "origin": row["origin"]})

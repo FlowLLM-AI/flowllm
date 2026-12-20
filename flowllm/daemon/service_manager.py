@@ -23,6 +23,7 @@ class ServiceManager:
         self.pulse = {}
         self.last_seen = 0
         self.restart = None
+        self.next_env = None
         self.started = time.monotonic()
         self.restarts = 0
         self.drained = self.store.get("maintenance", False)
@@ -93,6 +94,8 @@ class ServiceManager:
         if self.restart:
             raise FlowError("request_conflict")
         if op == "restart":
+            # Keep credentials outside persisted operation records. Validate before draining.
+            self.next_env = self.server.resolve_environment()
             answer = {"state": "reserved", "restart_id": uid(), "worker_id": uid()}
             self.restart = answer
             asyncio.get_running_loop().call_later(10, self.expire, answer["restart_id"])
@@ -111,6 +114,7 @@ class ServiceManager:
     def expire(self, rid):
         if self.restart and self.restart["restart_id"] == rid and self.restart["state"] == "reserved":
             self.restart["state"] = "expired"
+            self.next_env = None
             self.restart = None
             self.store.save("operations", self.operations)
 
@@ -163,6 +167,7 @@ class ServiceManager:
             sys.executable,
             "-m",
             "flowllm.daemon.worker",
+            env=self.server.child_env,
             stdin=asyncio.subprocess.PIPE,
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.STDOUT,
@@ -202,6 +207,8 @@ class ServiceManager:
                 self.store.event("restart", self.wid, restart_id=self.restart["restart_id"])
                 await self.stop()
                 self.restarts += 1
+                self.server.child_env = self.next_env
+                self.next_env = None
                 await self.start()
             elif (
                 self.worker
@@ -213,6 +220,7 @@ class ServiceManager:
             ):
                 self.store.event("crashed", self.wid, exit_code=self.process.returncode)
                 if self.restart:
+                    self.next_env = None
                     self.restart["state"] = "failed"
                     self.store.save("operations", self.operations)
                     self.restart = None
@@ -223,6 +231,10 @@ class ServiceManager:
                     await asyncio.sleep(0.25 * 2**failures)
                     if not self.server.stopping:
                         self.restarts += 1
+                        try:
+                            self.server.child_env = self.server.resolve_environment()
+                        except FlowError:
+                            self.server.logger.warning("Invalid environment, recovering with previous values")
                         await self.start()
             elif self.state == "running" and time.monotonic() > self.deadline:
                 failures = 0

@@ -52,6 +52,8 @@ flowdemo greet name=Flow
 
 ✅ Look for `"answer": "Hello, Flow!"` in the response. [More startup options](https://flowllm-ai.github.io/flowllm/docs/en/getting-started/01-quickstart/)
 
+FlowLLM 0.4.5 loads the nearest `.env` for CLI commands. Shell values win. After editing the file, [restart the worker](https://flowllm-ai.github.io/flowllm/docs/en/operations/01-deployment/) to pick up changes.
+
 ## 🔌 Four ways to call the app
 
 CLI, HTTP and MCP share the service in terminal A. Try the CLI in terminal B with `language=zh`.

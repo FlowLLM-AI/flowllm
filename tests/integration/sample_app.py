@@ -5,7 +5,7 @@ import sys
 from flowllm import Application, AppSpec, BaseStep, BaseTask, Ref, Request, register
 from flowllm.components import DaemonClient
 
-__all__ = ["Counter", "SubmitCounter"]
+__all__ = ["Counter", "ReadSetting", "SubmitCounter"]
 
 
 class Count(Request):
@@ -43,6 +43,12 @@ class SubmitCounter(BaseStep):
         ctx.response.answer = await self.daemon_client.submit(
             "counter", {"steps": 30}, ctx.request.request_key, caller=ctx.caller
         )
+
+
+@register("read_setting")
+class ReadSetting(BaseStep):
+    async def execute(self):
+        self.context.response.answer = os.environ.get("SAMPLE_SETTING", "missing")
 
 
 class Sample(Application):

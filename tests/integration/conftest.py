@@ -18,7 +18,7 @@ import flowllm
 @pytest.fixture
 def serve(tmp_path, unused_tcp_port):
     @contextmanager
-    def start(root, entrypoint, *, token=None, **config):
+    def start(root, entrypoint, *, token=None, start_args=(), **config):
         url = f"http://127.0.0.1:{unused_tcp_port}"
         paths = os.pathsep.join([str(root), str(Path(flowllm.__file__).parents[1])])
         env = dict(os.environ, FLOWLLM_URL=url, PYTHONPATH=paths)
@@ -49,7 +49,7 @@ def serve(tmp_path, unused_tcp_port):
                 time.sleep(0.1)
             raise AssertionError("timed out waiting for " + check.__name__)
 
-        process = subprocess.Popen([*command, "start", "config=app.yaml"], env=env, cwd=tmp_path)
+        process = subprocess.Popen([*command, "start", "config=app.yaml", *start_args], env=env, cwd=tmp_path)
         try:
             with httpx.Client(base_url=url, headers=headers, trust_env=False) as http:
                 wait_for(lambda: http.post("/health_check").json()["answer"]["ready"])

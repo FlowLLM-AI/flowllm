@@ -110,11 +110,25 @@ Job 名以英文字母开头，后续可用英文字母、数字和下划线。�
 
 两个名单的 `null` 表示不额外限制，`[]` 表示全部隐藏。名单、角色和权限都写**原始 Job 名**。必须同时通过 `enabled`、`enable_serve`、名单和角色检查。MCP 只发布 `base`，且排除 `manage_service`。
 
-`FLOWLLM_URL` 覆盖 CLI 连接的服务根地址，不改变监听地址。服务监听 `0.0.0.0` 或 `::` 时，CLI 默认连接本机回环地址，本地生成的 Skill 也使用该地址。远程生成的 Skill 省略地址。请在启动环境中导出变量。FlowLLM 不会自动读取 `.env`，变量名见 [example.env](../../../example.env)。
+`FLOWLLM_URL` 覆盖 CLI 连接的服务根地址，不改变监听地址。服务监听 `0.0.0.0` 或 `::` 时，CLI 默认连接本机回环地址，本地生成的 Skill 也使用该地址。远程生成的 Skill 省略地址。变量名见 [example.env](../../../example.env)。
 
 只要配置了任意令牌，调用 HTTP 工具和连接 MCP 都要提供有效的 Bearer 令牌，包括查询 `help` 和 `health_check`。角色示例见[部署与鉴权](../operations/01-deployment.md)。
 
 `targets` 对 `manage_jobs` 填 Job 名，对 `manage_task` 填任务类型，对 `manage_plugins` 填插件名，对 `manage_components` 填 `类型.实例名`（如 `machine.default`）。`machine_status` 用 `sections` 限制可查分区。省略过滤项表示不加这项限制。
+
+## CLI 环境变量
+
+从 0.4.5 起，启动服务、本地单次执行和远程 CLI 调用都会从当前目录开始，最多向上查找五层，只读取最近的 `.env`。只在可信目录运行这些命令。直接导入 Python SDK 不会加载文件。独立的 curl 和 MCP 客户端仍需自行提供令牌。
+
+每行使用 `KEY=value`。支持空行、注释、单引号、双引号和可选的 `export ` 前缀。值按字面读取，不展开变量或运行命令。避免将密钥写入命令行、YAML 和版本库。
+
+优先级从高到低为 `--env-file` 指定的覆盖文件、启动时的进程环境、自动发现的 `.env`、应用默认值。覆盖文件必须存在。`service.port=8090` 这类参数仍按原规则覆盖 YAML。
+
+```sh
+flowdemo start --env-file private.env service.port=8090
+```
+
+守护进程记住起始目录、文件路径、进程环境和合并后的启动配置。重启 Worker 时重新读取相同路径。若启动时没有找到文件，后续会检查启动目录的 `.env`。删除普通变量后新 Worker 不会继承旧值。见[重启与令牌轮换](../operations/01-deployment.md)。
 
 ## 守护进程与日志
 

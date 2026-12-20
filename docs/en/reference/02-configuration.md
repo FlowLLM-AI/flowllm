@@ -110,11 +110,25 @@ Start job names with an ASCII letter, followed by letters, digits, or underscore
 
 In both allowlists, `null` adds no restriction and `[]` hides every job. Use **original job names** for allowlists, roles, and permissions. Publication requires `enabled`, `enable_serve`, allowlist membership, and role access. MCP publishes only `base` jobs and excludes `manage_service`.
 
-`FLOWLLM_URL` overrides the CLI destination and leaves the listener unchanged. For wildcard listeners (`0.0.0.0` or `::`), the CLI defaults to loopback and a locally generated skill uses that address. A remotely generated skill omits the address. Export variables in the launch environment. FlowLLM does not load `.env` automatically. See [example.env](../../../example.env).
+`FLOWLLM_URL` overrides the CLI destination and leaves the listener unchanged. For wildcard listeners (`0.0.0.0` or `::`), the CLI defaults to loopback and a locally generated skill uses that address. A remotely generated skill omits the address. See [example.env](../../../example.env).
 
 Once any token is configured, every HTTP job request and MCP connection needs a valid bearer token, including `help` and `health_check`. See [Deployment and authentication](../operations/01-deployment.md).
 
 `targets` refers to job names for `manage_jobs`, task types for `manage_task`, plugin names for `manage_plugins`, and `kind.name` (for example, `machine.default`) for `manage_components`. Use `sections` to restrict `machine_status`. Omitted filters add no restriction.
+
+## CLI environment
+
+Since 0.4.5, service startup, local one-off jobs and remote CLI calls search the current directory and up to five parents for the nearest `.env`. Run these commands only in trusted directories. Importing the Python SDK leaves the environment unchanged. Separate curl and MCP clients must supply their own credentials.
+
+Use one `KEY=value` per line. Blank lines, comments, single or double quotes and an optional `export ` prefix are supported. Values are literal. There is no variable expansion or command execution. Keep secrets out of command arguments, YAML and version control.
+
+The highest priority belongs to an explicit `--env-file` override, followed by the initial process environment, the discovered `.env` and application defaults. An explicit file must exist. Settings such as `service.port=8090` still override YAML as usual.
+
+```sh
+flowdemo start --env-file private.env service.port=8090
+```
+
+The daemon keeps the launch directory, selected paths, original environment and merged startup settings. Worker restarts reread the same paths. If no file was found, the daemon checks `.env` in the launch directory on restart. Removing a variable drops its file value for the next worker. See [restarts and token rotation](../operations/01-deployment.md).
 
 ## Daemon and logs
 

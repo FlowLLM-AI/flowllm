@@ -6,29 +6,37 @@ from ..core.scope import MANAGEMENT, Caller
 from ..schema import FlowError
 
 
+def service_tokens(cfg, environment):
+    """Check the same credential rules before shutdown and on worker startup."""
+    tokens = {}
+    admin = environment.get(cfg.service.token_env)
+    if admin:
+        tokens["admin"] = admin
+    for name in cfg.access.tokens:
+        token = environment.get(name)
+        if not token or token in tokens.values() or name == "admin":
+            raise ValueError("duplicate or missing credential")
+        tokens[name] = token
+    if not tokens and cfg.service.host not in {"127.0.0.1", "localhost", "::1"}:
+        raise ValueError("external listener requires authentication")
+    return tokens
+
+
 class Access:
     """The same token mapping protects both routes and MCP discovery."""
 
     def __init__(self, app):
         cfg = app.config
-        self.tokens = {}
+        self.tokens = service_tokens(cfg, os.environ)
         self.users = {}
-        admin = os.getenv(cfg.service.token_env)
-        if admin:
+        if "admin" in self.tokens:
             self.users["admin"] = Caller("admin", None, "http")
-            self.tokens["admin"] = admin
         for env, role in cfg.access.tokens.items():
-            token = os.environ[env]
-            if not token or token in self.tokens.values() or env == "admin":
-                raise ValueError("duplicate or missing credential")
             rules = cfg.access.roles[role].jobs
             if "manage_service" in rules:
                 raise ValueError("service control requires an admin token")
             self.users[env] = Caller(env, rules, "http")
-            self.tokens[env] = token
         if not self.tokens:
-            if cfg.service.host not in {"127.0.0.1", "localhost", "::1"}:
-                raise ValueError("external listener requires authentication")
             self.users["public"] = Caller(
                 "public",
                 {

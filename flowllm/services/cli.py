@@ -12,6 +12,7 @@ from tempfile import TemporaryDirectory
 from pydantic import ValidationError
 
 from ..config import ApplicationConfig, ServiceConfig, merge, parse, read_config
+from ..config.environment import LaunchEnvironment
 from ..config.loader import base_config
 from ..core import Paths
 from ..schema import FlowError
@@ -35,8 +36,10 @@ async def cli(cls, argv):
         return await daemon(cls, action, config, params)
 
     parser = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
+    parser.add_argument("--env-file", type=Path)
     parser.add_argument("--output", type=Path)
     options, args = parser.parse_known_args(args)
+    environment = LaunchEnvironment(options.env_file)
     params = parse(args)
     config = load_config(params)
     if command == "start" and "job" not in params:
@@ -44,13 +47,14 @@ async def cli(cls, argv):
             raise FlowError("invalid_request", "--output requires a job")
         from ..daemon import Supervisor
 
-        await Supervisor(cls, merge(config, params)).run()
+        await Supervisor(cls, merge(config, params), environment=environment).run()
         return None
 
-    call = partial(call_job, cls, command, config, params)
-    if options.output is None:
-        return await call(sys.stdout)
-    return await save_output(options.output, call)
+    with environment.applied():
+        call = partial(call_job, cls, command, config, params)
+        if options.output is None:
+            return await call(sys.stdout)
+        return await save_output(options.output, call)
 
 
 async def save_output(output, call):

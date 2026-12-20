@@ -1,6 +1,5 @@
 import asyncio
 import json
-import os
 import signal
 import sys
 
@@ -157,7 +156,7 @@ class TaskManager:
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.PIPE,
                 start_new_session=True,
-                env={k: v for k, v in os.environ.items() if k not in credentials},
+                env={k: v for k, v in self.server.child_env.items() if k not in credentials},
                 limit=LIMIT,
             )
             assert proc.stdin is not None

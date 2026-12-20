@@ -52,6 +52,8 @@ flowdemo greet name=Flow
 
 ✅ 看到 `"answer": "Hello, Flow!"` 就成功了。[更多安装与启动方式](https://flowllm-ai.github.io/flowllm/docs/zh/getting-started/01-quickstart/)
 
+从 FlowLLM 0.4.5 起，CLI 自动读取最近的 `.env`，终端已导出的值优先。修改文件后，[重启 Worker](https://flowllm-ai.github.io/flowllm/docs/zh/operations/01-deployment/) 即可生效。
+
 ## 🔌 四种接入方式
 
 CLI、HTTP 和 MCP 共用终端 A 的服务。在终端 B 里给 CLI 命令加上 `language=zh`，试试中文问候。

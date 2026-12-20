@@ -49,7 +49,7 @@ MCP now connects to `http://127.0.0.1:8090/mcp`. Send HTTP requests to `http://1
 
 The default listener is `http://127.0.0.1:8080` on this machine. No token is needed until you set `FLOWLLM_TOKEN` on the server or configure role tokens. Then every remote request, including health checks, needs a valid token. The CLI reads it from the environment. HTTP and MCP use Bearer authentication. Binding to a non-loopback address requires authentication.
 
-For a local test, generate one value with `openssl rand -hex 32` and use that same value in both terminals. Replace the placeholders below. The app does not load `.env` automatically. Keep tokens out of YAML, skills and Git.
+For a local test, generate one value with `openssl rand -hex 32` and use that same value in both terminals. Replace the placeholders below. You can also put a `.env` in a trusted launch directory. See [environment precedence](../reference/02-configuration.md). Keep tokens out of YAML, skills and Git.
 
 **Terminal A starts the service**
 
@@ -69,7 +69,7 @@ curl -H "Authorization: Bearer $FLOWLLM_TOKEN" --json '{"name":"Flow"}' http://1
 
 In your MCP client, select Streamable HTTP, connect to `http://127.0.0.1:8080/mcp` and supply the same Bearer token. A missing or invalid token returns HTTP 401. Restricted users see only authorized tools. The embedded SDK runs outside service authentication.
 
-For other machines, configure credentials before running `flowdemo start service.host=0.0.0.0 service.port=8080`. Clients use a reachable hostname or IP, preferably through an HTTPS reverse proxy. The wildcard address is for binding only. After changing credentials or configuration, run `flowdemo daemon stop` and start again. To restore anonymous local access, run `unset FLOWLLM_TOKEN` in both terminals and remove role token mappings.
+For other machines, configure credentials before running `flowdemo start service.host=0.0.0.0 service.port=8080`. Clients use a reachable hostname or IP, preferably through an HTTPS reverse proxy. The wildcard address is for binding only. After rotating a token in `.env`, run `flowdemo daemon restart request_key=rotate-1` in the launch directory. Use a fresh key for each new operation. If the shell exported the same variable, unset it and start the daemon again. To restore anonymous loopback access, stop the daemon and clear file, shell and role credentials before starting again.
 
 ## Manage the built-in service
 
@@ -158,7 +158,7 @@ flowllm manage_service action=restart expected_worker_id="$WORKER_ID" request_ke
 flowllm daemon status
 ```
 
-The local `daemon status` command works while the HTTP worker is restarting. Run `flowllm health_check` again when the service reconnects. After recovery, confirm `ready=true` and a new `worker_id`. You can also pass the returned `restart_id` to `status`. The daemon reuses the saved startup configuration for worker restarts. After changing an external config file or the process environment, stop and start the whole service.
+The local `daemon status` command works while the HTTP worker is restarting. Run `flowllm health_check` again when the service reconnects. After recovery, confirm `ready=true` and a new `worker_id`. You can also pass the returned `restart_id` to `status`. Worker restarts reuse startup settings and reread `.env` and the explicit override file. Invalid assignments, a missing override, invalid role credentials or loss of authentication abort the restart before the old worker stops. Running tasks retain their environment. Newly launched tasks use the updated values with service tokens removed. Changes to YAML, launch arguments or exported shell values require a full daemon restart.
 
 ### 5. Recover when HTTP is unavailable
 

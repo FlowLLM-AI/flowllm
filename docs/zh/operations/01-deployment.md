@@ -49,7 +49,7 @@ MCP 地址相应变为 `http://127.0.0.1:8090/mcp`，HTTP 调用地址为 `http:
 
 默认只监听本机 `http://127.0.0.1:8080`，未配置鉴权时无需 token。服务端设置 `FLOWLLM_TOKEN` 或配置角色令牌后，所有远程请求都要带有效 token，包括健康检查。CLI 从环境变量读取，HTTP 和 MCP 使用 Bearer 认证。监听非回环地址必须配置鉴权。
 
-本机试用时，用 `openssl rand -hex 32` 生成一次随机值，分别在两个终端设置同一值。请替换下面的占位符。应用不会自动加载 `.env`，不要把令牌写进 YAML、Skill 或版本库。
+本机试用时，用 `openssl rand -hex 32` 生成一次随机值，分别在两个终端设置同一值。请替换下面的占位符。也可在可信的启动目录放置 `.env`，详见[环境变量优先级](../reference/02-configuration.md)。不要把令牌写进 YAML、Skill 或版本库。
 
 **终端 A 启动服务**
 
@@ -69,7 +69,7 @@ curl -H "Authorization: Bearer $FLOWLLM_TOKEN" --json '{"name":"Flow"}' http://1
 
 MCP 客户端选择 Streamable HTTP，连接 `http://127.0.0.1:8080/mcp`，把同一令牌填入 Bearer Token。缺少令牌或令牌错误会返回 HTTP 401。权限受限的用户只能看到获准的工具。SDK 在进程内执行，不经过服务鉴权。
 
-跨机器部署时可在配置令牌后运行 `flowdemo start service.host=0.0.0.0 service.port=8080`。`0.0.0.0` 是监听地址。客户端使用能访问的主机名或 IP，建议通过 HTTPS 反向代理连接。修改令牌或配置后，用 `flowdemo daemon stop` 停止服务再重新启动。恢复本机免鉴权模式时，在两个终端执行 `unset FLOWLLM_TOKEN` 并移除角色令牌配置。
+跨机器部署时可在配置令牌后运行 `flowdemo start service.host=0.0.0.0 service.port=8080`。`0.0.0.0` 是监听地址。客户端使用能访问的主机名或 IP，建议通过 HTTPS 反向代理连接。修改 `.env` 里的令牌后，在启动目录执行 `flowdemo daemon restart request_key=rotate-1`。每次新操作换一个请求键。若之前用 export 设置过同名变量，需要清除它并重新启动整个服务。要恢复本机免鉴权模式，先停止服务，再清除文件、终端和角色配置里的令牌。
 
 ## 管理框架内置服务
 
@@ -158,7 +158,7 @@ flowllm manage_service action=restart expected_worker_id="$WORKER_ID" request_ke
 flowllm daemon status
 ```
 
-Worker 重启期间 HTTP 连接可能短暂中断，本地 `daemon status` 仍可查询状态。服务重新连通后，再运行 `flowllm health_check`。恢复后确认 `ready=true` 且 `worker_id` 已变化，也可以给 `status` 传入上一步返回的 `restart_id`。Worker 重启使用 Daemon 保留的启动配置。修改了外部配置文件或进程环境时，应停止并重新启动整个服务。
+Worker 重启期间 HTTP 连接可能短暂中断，本地 `daemon status` 仍可查询状态。服务重新连通后，再运行 `flowllm health_check`。恢复后确认 `ready=true` 且 `worker_id` 已变化，也可以给 `status` 传入上一步返回的 `restart_id`。Worker 重启沿用启动参数，并重新读取 `.env` 和显式覆盖文件。文件格式错误、缺少显式文件、角色令牌无效或意外关闭鉴权时，守护进程会在停止旧 Worker 前拒绝重启。运行中的独立 Task 保留原环境，新 Task 使用更新后的环境，服务令牌仍会被过滤。更改 YAML、启动参数或启动终端导出的变量需停止并重新启动整个服务。
 
 ### 5. HTTP 不可用时
 
