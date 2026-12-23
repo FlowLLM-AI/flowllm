@@ -2,123 +2,110 @@
 
 [English](../../en/reference/02-configuration.md)
 
-只需要修改个别参数时，可以直接用 `flowdemo start service.port=8090`。要复用配置，参照[完整默认配置](../../defaults.yaml)，将以下内容保存为 `app.yaml`。
+将示例保存为 `app.yaml`。另见[完整默认配置](../../defaults.yaml)。
 
 ```yaml
-workspace_dir: .flowdemo-test
+workspace:
+  root: .flowdemo-test
+  instance: demo-local
 service:
   port: 8090
-  mcp:
-    prefix: flowdemo_
-    jobs: [greet]
+  mcp: {prefix: demo_}
+  web:
+    enabled: true
+    role: viewer
+    read_only: true
+    auth: {type: anonymous}
+jobs:
+  languages: {exposure: http}
 skill:
   language: zh
 ```
 
-终端 A 选择一种启动方式。下面使用文件，命令行同名参数优先。
-
 ```sh
-flowdemo start config=app.yaml
+flowdemo config check --config app.yaml
+flowdemo config explain --config app.yaml --role viewer --path jobs.languages.exposure
+flowdemo start --config app.yaml
 ```
 
-终端 B 在同一目录执行。若已设置 `FLOWLLM_URL`，它会覆盖文件中的客户端地址。
-
-```sh
-flowdemo health_check config=app.yaml
-flowdemo greet config=app.yaml name=Flow
-flowdemo build_skill config=app.yaml --output skills/flowdemo/SKILL.md
-```
-
-MCP 连接 `http://127.0.0.1:8090/mcp`，仅发布 `flowdemo_greet`。HTTP 仍可访问 `/greet` 和 `/languages`。用完后执行 `flowdemo daemon stop config=app.yaml`。
+打开 `http://127.0.0.1:8090/`。另一终端执行 `flowdemo greet --config app.yaml name=Flow`。页面可以调用 `greet` 和 `languages`，MCP 只列出 `demo_greet`。用 `flowdemo daemon stop --config app.yaml` 停止服务。
 
 ## 配置从哪里来
 
-应用在 Python 中用 `modules` 选择业务模块。YAML 用 `backend` 引用 `@register` 声明的名字。比如 `backend: greet_step` 选择 Step，`greeter: default` 指向组件实例。配置中不能传入模块路径。
+Python 声明 `Application.modules`、`profiles` 和包资源。YAML 选择已声明的 `profile`、已注册实现和已安装插件。`config check` 校验依赖、调度、角色、凭据和静态资源，无需启动服务。`config explain` 列出允许访问的 Job 和字段来源，省略字段值。
 
-| 预设 | 加载条件 | 增加的 Job |
-| --- | --- | --- |
-| [default.yaml](../../../flowllm/builtin/config/default.yaml) | 所有应用 | `version`、`help`、`health_check`、`build_skill` |
-| [operations.yaml](../../../flowllm/builtin/config/operations.yaml) | 选用 `presets: [operations]` | `manage_jobs`、`machine_status`、`manage_components`、`manage_plugins` |
-| [managed.yaml](../../../flowllm/builtin/config/managed.yaml) | 受管模式自动加载 | `manage_task`、`manage_service` |
-
-内置 Job 默认只对外开放 `version`、`help`、`health_check` 和 `build_skill`。
-
-[加载器](../../../flowllm/config/loader.py)按以下顺序合并，后面的值优先。字典递归合并，列表整体替换。
-
-1. 框架默认配置。
-2. `presets` 列表中的运维预设和应用自定义预设，按列表顺序加载。
-3. 受管模式的 `managed.yaml`。
-4. `AppSpec.defaults` 指定的应用默认配置。
-5. 已启用插件的 `application_defaults`，禁止重复注册同名 Job 或同类同名组件。
-6. 应用初始化参数，或 CLI 的 `config=文件` 与命令行覆盖项。后者优先于文件。
-
-`presets` 优先使用显式指定的列表，其次是应用默认值，最后是框架默认值。显式写 `[]` 可以清空继承的预设。加载器从合并后的配置中选择 `plugins`。配置模型拒绝未知字段。
-
-字段默认值来自配置模型。预设只声明 Job、组件和覆盖项。在仓库根目录运行 `python -m flowllm.config > docs/defaults.yaml` 可重新生成参考文件。YAML 同一层有重复键时会提示文件和行号。拼错字段时 CLI 会指出 `service.porrt`，端口值越界时会指出 `service.port`。角色的 `machine_status.sections` 只能填[已有分区](03-builtin-jobs.md)，帮助和 MCP 只列出获准访问的分区。
+依次加载框架默认值、受管与运维能力、插件默认值、应用预设、应用默认值、部署类型默认值、部署文件和 CLI 覆盖项。对象递归合并，列表、单个具名角色、令牌映射整体替换。重复的 YAML 键报错。重启 Worker 会复用已生成的运行计划。修改 YAML 后需停止并重新启动服务。
 
 ## 应用与 Skill
 
-| 字段 | 默认值 | 含义 |
-| --- | --- | --- |
-| `workspace_dir` | `null` | 默认为启动目录下的 `.<应用名>`。相对工作区路径从启动目录解析 |
-| `resource_dir` | `resource` | 工作区下的资源子目录。配置为 `data/feeds` 时，应用与独立 Task 都从 `paths.resource` 取得 `<workspace_dir>/data/feeds`。禁止绝对路径和 `..` |
-| `presets`、`plugins` | `[]` | 预设名列表、启用的插件名列表 |
-| `timezone` | `UTC` | Cron 使用的时区，如 `Asia/Shanghai` |
-| `job_history_limit` | `100` | 每个 Job 保留的已结束记录数，0 表示不保留 |
-| `skill.language` | `en` | 可选 `en` 或 `zh` |
-| `skill.description` | 空字符串 | 应用用途与触发场景。中文描述放在应用语言文件的 `description` 中 |
-| `skill.examples` | `{}` | 按 Job 原名配置 JSON 示例参数。本地生成时校验并用于 CLI 和 MCP 示例。远程生成时省略 |
-| `skill.templates` | `{}` | 按应用版本和语言组织的引言。包内翻译由 Python 侧 `AppSpec.skill_locales` 指定，见[生成 Skill](../getting-started/03-skill.md) |
-| `components` | `{}` | 按组件类型、实例名配置 `backend` 和构造参数 |
-| `jobs` | 由预设合并 | 按原始 Job 名配置下表字段 |
+```python
+from flowllm import Application, AppSpec, Profile, Settings
+
+
+class Options(Settings):
+    model: str = "baseline"
+
+
+class Demo(Application):
+    spec = AppSpec("demo", "1", settings_model=Options)
+    profiles = {"online": Profile(), "offline": Profile()}
+```
+
+`Demo(profile="offline", app={"model": "test"})` 让 Step 和 Task 通过 `ctx.settings.model` 读取配置。`Profile(modules=(training,))` 可追加模块。`AppSpec.defaults`、`Profile.defaults` 和 `AppSpec.presets` 引用包内资源，例如 `flowdemo:default.yaml`。
+
+`Profile.settings_model` 可按部署方式覆盖 `AppSpec.settings_model`。例如在线服务要求配置模型清单，离线服务可以拒绝这个字段。工作进程与 Task 子进程都按所选模型解析 `app`。
+
+`workspace.root` 默认为启动目录的 `.<应用名>`。`workspace.resource_dir` 默认是该目录下的 `resource`。`workspace.instance` 默认由应用名和主机名组成，共享工作区需分配各自唯一的 ID。`workspace.state_root` 可单独改变 `daemon/<实例>` 和 `logs/<实例>` 所在的根目录。任务产物仍放在业务根目录的 `tasks/<类型>/<ID>`。升级到 0.4.6 时使用新实例，旧版无版本号的状态库会被拒绝。
+
+`skill.language`、`skill.description`、`skill.examples`、`skill.templates` 控制[指南生成](../getting-started/03-skill.md)。`job_history_limit` 默认在当前 Worker 为每个 Job 保留 100 条记录。
 
 ## Job 配置
 
-以下默认值针对新建的 Job。每个 Step 都写作 `{backend: 实现名, 参数名: 值}`，依赖用实例名引用。
+```yaml
+jobs:
+  report:
+    mode: json
+    effect: read
+    exposure: http
+    steps: [{backend: version_step}]
+schedules:
+  morning:
+    job: report
+    cron: "0 9 * * 1-5"
+    timezone: Asia/Shanghai
+```
 
-FlowDemo 已为 `greet` 和 `languages` 设置 `enable_serve: true`，启动即可调用。新建 Job 要显式发布。未配置令牌时，只有本机可以匿名访问已发布且允许匿名的 Job。开启鉴权后，即使 `requires_auth=false` 也要提供有效令牌。
-
-| `jobs.<name>` 下的字段 | 默认值 | 含义 |
-| --- | --- | --- |
-| `backend` | `base` | 内置支持 `base`、`stream`、`cron`、`background` |
-| `description`、`description_zh` | 空字符串 | 工具描述、中文 Skill 描述 |
-| `enabled` | `true` | 是否允许执行。关闭后仍需提供合法定义 |
-| `enable_serve` | `false` | 是否允许通过服务发布 |
-| `requires_auth` | `false` | 排除未配置令牌时的匿名调用 |
-| `parameters` | `null` | 字典输入的 JSON Schema。任一 Step 声明了 `input_model` 时省略此项 |
-| `steps` | `[]` | 非 Cron 必须指定非空执行步骤 |
-| `init_steps`、`cron_steps` | `[]` | Cron 初始化可选，定时执行步骤必填 |
-| `cron` | `null` | Cron 表达式，例如 `"0 9 * * *"` |
-| `interval` | `1` | 后台循环成功后等待的秒数，须大于 0 |
-| `lock_group` | `null` | 调度互斥组，未指定时使用 Job 名 |
-| `cancellable` | `false` | 允许取消执行。流式和后台执行默认可取消 |
-
-Job 名以英文字母开头，后续可用英文字母、数字和下划线。避免 `start`、`daemon`、`plugins`、`docs`、`redoc` 和 MCP 路径冲突。
+Step 和组件使用注册名 `backend`、类型明确的 `settings` 和按名称引用的 `refs`。输入使用一个请求模型或 `parameters`。默认返回 `json`，`stream` 用于 SSE。`enabled: false` 停用 Job。可取消的 JSON Job 指定 `cancellable: true`。[提交任务](../guides/03-tasks.md)需指定 `effect: submit` 和 `tasks: [counter]`。[调度](../guides/02-jobs.md)单独配置。
 
 ## 服务、角色与环境变量
 
-| 字段 | 默认值 | 含义 |
-| --- | --- | --- |
-| `service.host` / `service.port` | `127.0.0.1` / `8080` | 监听地址和端口 |
-| `service.jobs` | `null` | HTTP 和 MCP 共同的 Job 名单 |
-| `service.token_env` | `FLOWLLM_TOKEN` | 管理员令牌所在环境变量名，CLI 也从这里取值 |
-| `service.mcp.enabled` / `service.mcp.path` | `true` / `/mcp` | 是否挂载 MCP 及挂载路径 |
-| `service.mcp.prefix` | 空字符串 | 直接拼接在 Job 名前。仅限字母、数字、下划线、点和连字符，最终名称最多 128 字符 |
-| `service.mcp.jobs` | `null` | 对 MCP 再做一层筛选 |
-| `access.tokens` | `{}` | 令牌环境变量名到角色名的映射 |
-| `access.roles` | `{}` | 每个角色的 `jobs` 指定可见 Job，可再限制 `actions`、`targets`、`sections` |
+`exposure` 默认为 `internal`。`http` 开放 `POST /jobs/{job}` 和远程 CLI，`tool` 还允许 MCP 发现 JSON Job。`service.mcp` 配置 `enabled`、`path`、`prefix`。外部监听需要身份验证和安全传输。
 
-两个名单的 `null` 表示不额外限制，`[]` 表示全部隐藏。名单、角色和权限都写**原始 Job 名**。必须同时通过 `enabled`、`enable_serve`、名单和角色检查。MCP 只发布 `base`，且排除 `manage_service`。
+```yaml
+service:
+  token_env: FLOWLLM_TOKEN
+  web:
+    enabled: true
+    role: viewer
+    read_only: true
+    auth: {type: basic, username: studio, password_env: STUDIO_PASSWORD}
+access:
+  anonymous: null
+  roles:
+    viewer:
+      jobs: {greet: {}, languages: {}}
+  tokens: {READER_TOKEN: viewer}
+```
 
-`FLOWLLM_URL` 覆盖 CLI 连接的服务根地址，不改变监听地址。服务监听 `0.0.0.0` 或 `::` 时，CLI 默认连接本机回环地址，本地生成的 Skill 也使用该地址。远程生成的 Skill 省略地址。变量名见 [example.env](../../../example.env)。
+`service.token_env` 指定管理员令牌变量。具名令牌各有独立身份，绑定一个角色。无令牌时本机使用 `access.anonymous` 指定的角色，内置 public 角色含四个系统查询，FlowDemo 增加两个问候接口。配置任一令牌后，服务和 MCP 都需要 Bearer 认证。详见[部署](../operations/01-deployment.md)。
 
-只要配置了任意令牌，调用 HTTP 工具和连接 MCP 都要提供有效的 Bearer 令牌，包括查询 `help` 和 `health_check`。角色示例见[部署与鉴权](../operations/01-deployment.md)。
+Web 默认关闭。`AppSpec.web_assets` 声明包内资源，或用 `service.web.static_dir` 指向包含 `index.html` 的目录。页面、静态文件和 `POST /api/{job}` 共用 Web 登录。匿名页面仅允许在本机显式启用。只读角色仅接受声明 `read` 的 JSON Job，拒绝管理、提交和写入。业务代码仍要保证查询对数据只读。
 
-`targets` 对 `manage_jobs` 填 Job 名，对 `manage_task` 填任务类型，对 `manage_plugins` 填插件名，对 `manage_components` 填 `类型.实例名`（如 `machine.default`）。`machine_status` 用 `sections` 限制可查分区。省略过滤项表示不加这项限制。
+`service.web.max_body_bytes` 限制每次 `/api/` 请求的字节数，默认 1048576。业务 Step 若支持按目标授权，需要声明 `supports_targets = True` 并逐项调用 `ctx.caller.allows(job, target=...)`。
 
 ## CLI 环境变量
 
-从 0.4.5 起，启动服务、本地单次执行和远程 CLI 调用都会从当前目录开始，最多向上查找五层，只读取最近的 `.env`。只在可信目录运行这些命令。直接导入 Python SDK 不会加载文件。独立的 curl 和 MCP 客户端仍需自行提供令牌。
+启动服务、本地单次执行和远程 CLI 调用都会从当前目录开始，最多向上查找五层，只读取最近的 `.env`。只在可信目录运行这些命令。直接导入 Python SDK 不会加载文件。独立的 curl 和 MCP 客户端仍需自行提供令牌。
 
 每行使用 `KEY=value`。支持空行、注释、单引号、双引号和可选的 `export ` 前缀。值按字面读取，不展开变量或运行命令。避免将密钥写入命令行、YAML 和版本库。
 
@@ -134,6 +121,7 @@ flowdemo start --env-file private.env service.port=8090
 
 | 字段 | 默认值 | 含义 |
 | --- | --- | --- |
+| `daemon.cpu` / `daemon.gpu` | `null` | 每个 Daemon 可分配的 CPU、GPU 总量 |
 | `daemon.max_running` / `daemon.max_queued` | 8 / 100 | 同时运行及额外排队的 Task 数 |
 | `daemon.history_limit` | 1000 | 清理时保留的已结束、可清理任务记录数量上限 |
 | `daemon.retention_days` / `daemon.failure_days` | 7 / 30 | 普通终态与失败记录的保留天数 |

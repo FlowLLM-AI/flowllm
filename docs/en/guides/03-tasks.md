@@ -13,7 +13,7 @@ Use a task when the application should return an ID immediately and keep working
 ```sh
 PYTHONPATH=tests/integration python -c 'from sample_app import Sample
 from flowllm import run_cli
-run_cli(Sample)' start jobs.manage_task.enable_serve=true
+run_cli(Sample)' start workspace.instance=sample-demo jobs.manage_task.exposure=http
 ```
 
 **Terminal B** · Submit a task
@@ -66,53 +66,38 @@ class Counter(BaseTask):
         return {"done": True}
 ```
 
-The default is `direct=False`. Only task types that opt into direct submission accept `manage_task action=submit`. Use `async with ctx.component(kind, name)` inside the task process to open its own dependencies. Keep live clients and running objects out of task arguments.
+`direct=True` allows manual submission. Declare integer `cpu` and `gpu` units per task, and set daemon capacities. Use `await ctx.component(kind, name)` to reuse a component until task exit. The task owns `ctx.task_dir` under `tasks/<type>/<id>`. Declare required business environment names in `BaseTask.env`. Service tokens and the web password are excluded.
 
 ## 3. Submit from an application step
 
-To check business rules before submission, use the framework’s `daemon_client` from a step in a managed application. Export the step below from `steps.py`, include `steps` in the application’s `modules`, set `daemon_client: default` in its configuration, and reuse the same `request_key` for attempts to submit the same work.
+The [sample](../../../tests/integration/sample_app.py) submits work through `ctx.tasks`. The framework binds the caller and execution. Stop the first example with `flowllm daemon stop workspace.root=.sample workspace.instance=sample-demo`. Save this deployment as `counter.yaml`.
 
 ```python
-from flowllm import BaseStep, Ref, Request, register
-from flowllm.components import DaemonClient
-
-__all__ = ["SubmitCounter"]
-
-class Submit(Request):
-    request_key: str
-
 @register("submit_counter")
 class SubmitCounter(BaseStep):
     input_model = Submit
-    daemon_client = Ref(DaemonClient)
 
-    async def execute(self):
-        ctx = self.context
-        ctx.response.answer = await self.daemon_client.submit(
-            "counter", {"steps": 30}, ctx.request.request_key, caller=ctx.caller
+    async def execute(self, ctx):
+        ctx.response.answer = await ctx.tasks.submit(
+            "counter", args={"steps": 30}, request_key=ctx.request.request_key
         )
 ```
 
-Only instances connected to a daemon provide this component. When a step submits work, the framework adds the task ID to the calling job’s `metadata.task_ids` for tracing.
-
-The [sample app](../../../tests/integration/sample_app.py) registers this step with `@register("submit_counter")`. First stop the service from section 1 with `flowllm daemon stop workspace_dir=.sample` in the repository root. Save this configuration as `counter.yaml` at the repository root.
-
 ```yaml
+workspace: {instance: sample-demo}
 jobs:
   submit_counter:
-    enable_serve: true
-    requires_auth: true
-    steps: [{backend: submit_counter, daemon_client: default}]
-  manage_task:
-    enable_serve: true
+    exposure: http
+    effect: submit
+    tasks: [counter]
+    steps: [{backend: submit_counter}]
+  manage_task: {exposure: http}
 ```
-
-Start the service in terminal A with that configuration.
 
 ```sh
 PYTHONPATH=tests/integration python -c 'from sample_app import Sample
 from flowllm import run_cli
-run_cli(Sample)' start config=counter.yaml
+run_cli(Sample)' start --config counter.yaml
 ```
 
 Set the same `FLOWLLM_TOKEN` in terminal B. Use the framework CLI to request a skill from the running service. The resulting `skills/sample/SKILL.md` lists `submit_counter` and any authorized management jobs.
@@ -131,7 +116,9 @@ TASK_ID=$(flowllm submit_counter request_key="$REQUEST_KEY" \
 flowllm manage_task action=get task_id="$TASK_ID"
 ```
 
-For tasks requiring confirmation, set `reconcile = True` on the task class. After the task reaches a terminal state, persist the business outcome first. Then have the responsible step call `await self.daemon_client.acknowledge(task_id, caller=ctx.caller)`. Non-admin callers can acknowledge only their own tasks. This releases cleanup protection. Unacknowledged records are retained.
+For tasks requiring confirmation, set `reconcile = True` on the task class. After the task reaches a terminal state, persist the business outcome first. Then have the responsible step call `await ctx.tasks.acknowledge(task_id)`. Non-admin callers can acknowledge only their own tasks. This releases cleanup protection. Unacknowledged records are retained.
+
+Use a job with `effect: manage` and permission to get that task. A task client also supports `get`, `stop` and `retry` within the caller’s management permissions.
 
 ## 4. Handle duplicate requests and interruptions
 
@@ -146,6 +133,6 @@ For tasks requiring confirmation, set `reconcile = True` on the task class. Afte
 | Daemon crashed or the machine restarted | For `unknown` or `lost`, verify the actual outcome before resubmitting |
 | Clean up history | Preview eligible records with `flowllm manage_task action=cleanup retention_days=7`. The default is `dry_run=true`. Active tasks and records awaiting confirmation are protected. |
 
-When finished, run `flowllm daemon stop workspace_dir=.sample` in the same workspace. The daemon waits for running tasks to exit before shutting down.
+When finished, run `flowllm daemon stop workspace.root=.sample workspace.instance=sample-demo` in the same workspace. The daemon waits for running tasks to exit before shutting down.
 
 [Management parameters](../reference/03-builtin-jobs.md) · [Process model](../operations/01-deployment.md) · [Documentation](../index.md)

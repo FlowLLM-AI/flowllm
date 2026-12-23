@@ -2,7 +2,7 @@ import asyncio
 from itertools import chain
 
 from ..schema import FlowError
-from .dependencies import Dependency
+from .dependencies import refs, validate_binding
 
 
 class ComponentGraph:
@@ -42,19 +42,17 @@ class ComponentGraph:
         params = self.app.config.components.get(kind, {}).get(name)
         if params is None:
             return None
-        cls = self.app.registry.get(kind, params.get("backend"))
-        obj = cls(name=name, **params)
+        cls = self.app.registry.get(kind, params.backend)
+        path = f"components.{kind}.{name}"
+        obj = cls(name=name, backend=params.backend, settings=validate_binding(cls, params, path))
         obj.app = self.app
         dependencies = []
-        for attr, dep in vars(obj).copy().items():
-            if isinstance(dep, Dependency):
-                target = dep.base_cls.component_type, dep.name
-                value = self.resolve(
-                    *target, dep.base_cls, dep.optional, f"components.{kind}.{name}.{attr}", (*stack, key)
-                )
-                if value is not None:
-                    dependencies.append(target)
-                setattr(obj, attr, value)
+        for attr, dep in refs(cls).items():
+            target = dep.kind, params.refs.get(attr)
+            value = self.resolve(*target, dep.base_cls, dep.optional, f"{path}.refs.{attr}", (*stack, key))
+            if value is not None:
+                dependencies.append(target)
+            setattr(obj, attr, value)
         self.items[key] = obj
         self.edges[key] = dependencies
         return obj

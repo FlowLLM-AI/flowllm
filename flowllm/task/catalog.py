@@ -27,6 +27,8 @@ class TaskCatalog:
             "name": name,
             "parameters": cls.input_model.model_json_schema(),
             "direct": cls.direct,
+            "cpu": cls.cpu,
+            "gpu": cls.gpu,
             "retryable": cls.retryable,
             "result": cls.output_model.model_json_schema() if cls.output_model else {},
         }

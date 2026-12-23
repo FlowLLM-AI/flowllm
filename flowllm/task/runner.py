@@ -8,18 +8,17 @@ import os
 import signal
 import sys
 
-from ..core import Paths
+from ..config.plan import RuntimePlan
 from ..daemon.channel import LIMIT, encode
-from ..daemon.storage import digest
 from ..schema import FlowError
 from .base import TaskContext
 
 
 async def run(spec, report):
     app = getattr(importlib.import_module(spec["module"]), spec["name"])
-    registry, settings, plugins = app.plan(spec["config"], managed=True)
-    snapshot = digest((app.spec.version, plugins.loaded, settings.model_dump(mode="json")))
-    if snapshot != spec["snapshot"]:
+    plan = RuntimePlan.restore(app, spec["plan"])
+    registry, settings = plan.registry, plan.config
+    if plan.snapshot(spec["task"]) != spec["snapshot"]:
         raise FlowError("version_unavailable")
     cls = registry.get("task", spec["task"])
     args = cls.input_model.model_validate(spec["args"])
@@ -35,9 +34,7 @@ async def run(spec, report):
         check()
         report("progress", value=data if data is not None else fields)
 
-    paths = Paths.resolve(
-        app.spec.app_name, settings.workspace_dir, spec["launch"], resource_dir=settings.resource_dir
-    )
+    paths = plan.paths
     logging.basicConfig(stream=sys.stderr, level=logging.INFO)
     ctx = TaskContext(
         spec["id"],
@@ -47,12 +44,17 @@ async def run(spec, report):
         progress,
         check,
         registry,
+        app.app_settings(settings),
+        spec["task"],
     )
     report("ready")
     if await asyncio.to_thread(sys.stdin.readline) != "go\n":
         return
     try:
-        output = await cls().run(ctx, args)
+        try:
+            output = await cls().run(ctx, args)
+        finally:
+            await ctx.graph.close()
         if cls.output_model:
             output = cls.output_model.model_validate(output).model_dump(mode="json")
         report("result", value=output)

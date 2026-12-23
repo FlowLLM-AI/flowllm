@@ -1,17 +1,17 @@
 """Application assembly, lifecycle and execution context."""
 
+from ..components.base import BaseComponent
+from ..jobs.executor import JobManager
+from ..jobs.history import JobHistory
 from ..schema import AppSpec
+from .access.policy import Caller
 from .application import Application
-from .component import BaseComponent
 from .context import RuntimeContext
 from .dependencies import Ref
 from .events import EventBus
 from .graph import ComponentGraph
-from .history import JobHistory
-from .job_manager import JobManager
 from .paths import Paths
 from .schedules import Schedules
-from .scope import Caller
 
 __all__ = [
     "AppSpec",

@@ -1,7 +1,7 @@
 from contextvars import ContextVar
 from dataclasses import dataclass, replace
 
-from ..schema import Actions
+from ...schema import Actions
 
 MANAGEMENT = frozenset(
     ("manage_service", "manage_task", "manage_jobs", "manage_plugins", "manage_components", "machine_status")
@@ -59,17 +59,31 @@ def visible(app, caller, job):
         not actions or (isinstance(job.model, Actions) and not job.model.models.keys() & set(actions))
     ):
         return False
-    if cfg.backend in {"cron", "background"}:
+    if caller.protocol in {"web", "http", "mcp"} and cfg.exposure == "internal":
         return False
-    if caller.protocol in {"http", "mcp"}:
-        svc = app.config.service
-        if not cfg.enable_serve or (svc.jobs is not None and job.name not in svc.jobs):
-            return False
-        if caller.protocol == "mcp":
-            return (
-                svc.mcp.enabled
-                and cfg.backend == "base"
-                and job.name != "manage_service"
-                and (svc.mcp.jobs is None or job.name in svc.mcp.jobs)
-            )
+    if caller.protocol == "mcp":
+        return app.config.service.mcp.enabled and cfg.exposure == "tool" and job.name != "manage_service"
     return True
+
+
+def project_schema(name, schema, options):
+    """Apply the same restrictions to help, MCP and generated instructions."""
+    props = schema.setdefault("properties", {})
+    if name == "machine_status" and "sections" in options:
+        items = props["sections"]["anyOf"][0]["items"]
+        items["enum"] = [s for s in items["enum"] if s in options["sections"]]
+    if "targets" in options and name in {"manage_task", "manage_jobs", "manage_plugins"}:
+        for entry in [schema, *schema.get("oneOf", [])]:
+            field = entry.get("properties", {}).get("name")
+            if field is not None:
+                targets = options["targets"]
+                if targets:
+                    field["enum"] = list(targets) if "name" in entry.get("required", []) else [*targets, None]
+                else:
+                    field["type"] = "null"
+    if "actions" in options:
+        field = props.setdefault("action", {})
+        actions = options["actions"]
+        field["enum"] = [a for a in field.get("enum", actions) if a in actions]
+        schema["required"] = list(dict.fromkeys([*schema.get("required", []), "action"]))
+    return schema

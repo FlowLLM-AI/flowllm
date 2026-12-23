@@ -10,18 +10,24 @@ class PluginManager:
     def __init__(self, registry):
         self.registry = registry
         self.loaded = {}
+        self.bindings = {}
 
     @cached_property
     def entries(self):
         return discover()
 
-    def activate(self, name):
+    def activate(self, name, *, binding=None):
         entry = self.entries.get(name)
         if entry is None:
             raise ValueError(f"unknown plugin {name}")
         if name in self.loaded:
             raise ValueError(f"duplicate plugin {name}")
-        cfg = manifest(entry)
+        if binding is None:
+            cfg = manifest(entry)
+        else:
+            if entry.dist.version != binding["version"] or entry.module != binding["module"]:
+                raise FlowError("version_unavailable")
+            cfg = binding["declarations"]
         backends = cfg.get("backends", {})
         if "task" in backends:
             raise ValueError(f"plugin {name}: declare tasks under tasks, not backends.task")
@@ -37,6 +43,15 @@ class PluginManager:
         defaults = cfg.get("application_defaults", {})
         if set(defaults) - {"jobs", "components"}:
             raise ValueError("plugin can only register jobs and components")
+        self.bindings[name] = {
+            "module": entry.module,
+            "version": entry.dist.version,
+            "declarations": {
+                "backends": backends,
+                "tasks": kinds["task"],
+                "application_defaults": {"jobs": dict.fromkeys(defaults.get("jobs", {}))},
+            },
+        }
         self.loaded[name] = {
             "name": name,
             "version": entry.dist.version,

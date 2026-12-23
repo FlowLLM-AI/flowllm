@@ -2,6 +2,7 @@ import re
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
+from types import ModuleType
 from typing import Any, Literal, get_args
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -12,11 +13,24 @@ from .machine import Section
 Language = Literal["en", "zh"]
 
 
+class Settings(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True, hide_input_in_errors=True)
+
+
+@dataclass(frozen=True)
+class Profile:
+    modules: tuple[ModuleType, ...] = ()
+    defaults: str | None = None
+    settings_model: type[Settings] | None = None
+
+
 @dataclass(frozen=True)
 class AppSpec:
     app_name: str
     version: str
     defaults: str | None = None
+    web_assets: str | None = field(default=None, kw_only=True)
+    settings_model: type[Settings] = field(default=Settings, kw_only=True)
     presets: dict = field(default_factory=dict, kw_only=True)
     skill_locales: dict[Language, str] = field(default_factory=dict, kw_only=True)
 
@@ -25,15 +39,10 @@ class AppSpec:
             raise ValueError("invalid app_name")
 
 
-class Settings(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-
 class MCPConfig(Settings):
     enabled: bool = True
     path: str = "/mcp"
     prefix: str = Field(default="", pattern=r"^[a-zA-Z0-9_.-]*$", max_length=127)
-    jobs: list[str] | None = None
 
     def tool_name(self, job_name: str) -> str:
         name = self.prefix + job_name
@@ -44,17 +53,40 @@ class MCPConfig(Settings):
     @field_validator("path")
     @classmethod
     def canonical(cls, v):
-        if not re.fullmatch(r"(/[a-zA-Z0-9_-]+)+", v) or v in ("/docs", "/redoc"):
+        if not re.fullmatch(r"(/[a-zA-Z0-9_-]+)+", v) or v.split("/")[1] in {
+            "api",
+            "daemon",
+            "jobs",
+            "assets",
+            "docs",
+            "redoc",
+            "openapi.json",
+        }:
             raise ValueError("invalid MCP path")
         return v
 
 
+class WebAuth(Settings):
+    type: Literal["basic", "anonymous"] = "basic"
+    username: str = Field(default="studio", min_length=1, pattern="^[^:]+$")
+    password_env: str = Field(default="FLOWLLM_WEB_PASSWORD", pattern=r"^[a-zA-Z_][a-zA-Z0-9_]*$")
+
+
+class WebConfig(Settings):
+    enabled: bool = False
+    role: str = "studio"
+    read_only: bool = True
+    max_body_bytes: int = Field(default=1048576, ge=1)
+    auth: WebAuth = Field(default_factory=WebAuth)
+    static_dir: str | None = None
+
+
 class ServiceConfig(Settings):
+    web: WebConfig = Field(default_factory=WebConfig)
     host: str = "127.0.0.1"
     port: int = Field(default=8080, ge=1, le=65535)
-    jobs: list[str] | None = None
     mcp: MCPConfig = Field(default_factory=MCPConfig)
-    token_env: str = "FLOWLLM_TOKEN"
+    token_env: str = Field(default="FLOWLLM_TOKEN", pattern=r"^[a-zA-Z_][a-zA-Z0-9_]*$")
 
     @property
     def client_url(self) -> str:
@@ -83,33 +115,62 @@ def next_cron(expression: str, current: datetime) -> datetime | None:
         return None
 
 
+class Binding(Settings):
+    backend: str = Field(min_length=1)
+    settings: dict[str, Any] = Field(default_factory=dict)
+    refs: dict[str, str] = Field(default_factory=dict)
+
+
 class JobConfig(Settings):
-    backend: str = "base"
+    mode: Literal["json", "stream"] = "json"
+    exposure: Literal["internal", "http", "tool"] = "internal"
+    effect: Literal["read", "write", "submit", "manage"] | None = None
+    tasks: list[str] = Field(default_factory=list)
     description: str = ""
     description_zh: str = ""
     enabled: bool = True
-    enable_serve: bool = False
-    requires_auth: bool = False
     parameters: dict | None = None
-    steps: list[dict] = Field(default_factory=list)
-    init_steps: list[dict] = Field(default_factory=list)
-    cron_steps: list[dict] = Field(default_factory=list)
-    cron: str | None = None
-    lock_group: str | None = None
+    steps: list[Binding] = Field(min_length=1)
     cancellable: bool = False
-    interval: float = Field(default=1, gt=0)
 
     @model_validator(mode="after")
-    def stages(self):
-        if self.backend == "cron":
-            if self.steps or not self.cron_steps or not self.cron:
-                raise ValueError("Cron needs cron and cron_steps")
-        elif not self.steps or self.cron or self.init_steps or self.cron_steps:
-            raise ValueError("non-Cron Job needs steps only")
+    def permissions(self):
+        if self.mode == "stream" and self.exposure == "tool":
+            raise ValueError("stream jobs require http or internal exposure")
+        if self.tasks and self.effect != "submit":
+            raise ValueError("task submission requires effect=submit")
+        return self
+
+
+class Schedule(Settings):
+    job: str
+    params: dict[str, JsonValue] = Field(default_factory=dict)
+    role: str | None = None
+    cron: str | None = None
+    interval: float | None = Field(default=None, ge=0.001, allow_inf_nan=False)
+    init_job: str | None = None
+    timezone: str = "UTC"
+    overlap: Literal["skip", "wait"] = "skip"
+    misfire: Literal["skip", "latest"] = "skip"
+    lock_group: str | None = None
+    enabled: bool = True
+
+    @model_validator(mode="after")
+    def timing(self):
+        if (self.cron is None) == (self.interval is None):
+            raise ValueError("choose cron or interval")
+        try:
+            zone = ZoneInfo(self.timezone)
+            if self.cron is not None:
+                next_cron(self.cron, datetime.now(zone))
+        except (ZoneInfoNotFoundError, ValueError, KeyError, OverflowError) as exc:
+            raise ValueError("invalid timezone, schedule or impossible date") from exc
         return self
 
 
 class DaemonSettings(Settings):
+    cpu: int | None = Field(default=None, ge=1)
+    gpu: int | None = Field(default=None, ge=0)
     max_running: int = Field(default=8, ge=1)
     max_queued: int = Field(default=100, ge=0)
     history_limit: int = Field(default=1000, ge=1)
@@ -145,28 +206,27 @@ class Role(Settings):
 
 
 class Access(Settings):
+    anonymous: str | None = None
     roles: dict[str, Role] = Field(default_factory=dict)
     tokens: dict[str, str] = Field(default_factory=dict)
+
+    @field_validator("roles")
+    @classmethod
+    def valid_role_names(cls, roles):
+        if any(not name.strip() for name in roles):
+            raise ValueError("role names must not be blank")
+        return roles
 
 
 def valid_component_type(kind: str) -> bool:
     return kind not in {"step", "job", "task"} and bool(re.fullmatch(r"[\w-]+", kind))
 
 
-class ApplicationConfig(Settings):
-    workspace_dir: str | None = None
+class Workspace(Settings):
+    root: str | None = None
+    instance: str | None = Field(default=None, pattern=r"^[a-zA-Z0-9_][a-zA-Z0-9_.-]*$", max_length=128)
+    state_root: str | None = None
     resource_dir: str = "resource"
-    presets: list[str] = Field(default_factory=list)
-    plugins: list[str] = Field(default_factory=list)
-    timezone: str = "UTC"
-    job_history_limit: int = Field(default=100, ge=0)
-    skill: SkillConfig = Field(default_factory=SkillConfig)
-    service: ServiceConfig = Field(default_factory=ServiceConfig)
-    daemon: DaemonSettings = Field(default_factory=DaemonSettings)
-    logging: LogSettings = Field(default_factory=LogSettings)
-    access: Access = Field(default_factory=Access)
-    components: dict[str, dict[str, dict[str, Any]]] = Field(default_factory=dict)
-    jobs: dict[str, JobConfig] = Field(default_factory=dict)
 
     @field_validator("resource_dir")
     @classmethod
@@ -176,36 +236,42 @@ class ApplicationConfig(Settings):
             raise ValueError("resource_dir must be a relative directory inside the workspace")
         return str(path)
 
-    @field_validator("timezone")
-    @classmethod
-    def valid_zone(cls, value):
-        try:
-            ZoneInfo(value)
-        except ZoneInfoNotFoundError as exc:
-            raise ValueError("unknown timezone") from exc
-        return value
+
+class ApplicationConfig(Settings):
+    workspace: Workspace = Field(default_factory=Workspace)
+    profile: str | None = None
+    app: dict[str, Any] = Field(default_factory=dict)
+    schedules: dict[str, Schedule] = Field(default_factory=dict)
+    presets: list[str] = Field(default_factory=list)
+    plugins: list[str] = Field(default_factory=list)
+    job_history_limit: int = Field(default=100, ge=0)
+    skill: SkillConfig = Field(default_factory=SkillConfig)
+    service: ServiceConfig = Field(default_factory=ServiceConfig)
+    daemon: DaemonSettings = Field(default_factory=DaemonSettings)
+    logging: LogSettings = Field(default_factory=LogSettings)
+    access: Access = Field(default_factory=Access)
+    components: dict[str, dict[str, Binding]] = Field(default_factory=dict)
+    jobs: dict[str, JobConfig] = Field(default_factory=dict)
 
     @model_validator(mode="after")
     def names(self):
-        for name, job in self.jobs.items():
-            if job.enabled and job.cron:
-                try:
-                    next_cron(job.cron, datetime.now(ZoneInfo(self.timezone)))
-                except (ValueError, KeyError, OverflowError) as exc:
-                    raise ValueError(f"jobs.{name}.cron: invalid schedule or impossible date") from exc
+        for name in self.access.tokens:
+            if not re.fullmatch(r"[a-zA-Z_][a-zA-Z0-9_]*", name):
+                raise ValueError("invalid credential environment name")
+        for name in self.jobs:
             if not re.fullmatch("[a-zA-Z][a-zA-Z0-9_]*", name) or name in {
                 "start",
+                "run",
                 "daemon",
+                "config",
                 "plugins",
                 "docs",
                 "redoc",
             }:
                 raise ValueError(f"invalid or reserved job {name}")
-            if self.service.mcp.enabled and self.service.mcp.path == "/" + name:
-                raise ValueError(f"MCP conflicts with {name}")
-        for allowed in (self.service.jobs, self.service.mcp.jobs):
-            if allowed and set(allowed) - self.jobs.keys():
-                raise ValueError("unknown service job")
+        for name in self.schedules:
+            if not re.fullmatch(r"[\w-]+", name):
+                raise ValueError(f"invalid schedule {name}")
         for key, names in self.components.items():
             if not valid_component_type(key) or not all(re.fullmatch(r"[\w-]+", x) for x in names):
                 raise ValueError(f"invalid component: {key}")

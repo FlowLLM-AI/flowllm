@@ -7,7 +7,8 @@ __all__ = ["modules"]
 
 def modules() -> tuple[ModuleType, ...]:
     """Load backend definitions only when assembling an application."""
-    from .. import components, jobs
+    from .. import jobs
+    from ..components import client, daemon_client, machine
     from ..steps import management, system
 
-    return components, jobs, system, management
+    return client, daemon_client, machine, jobs, system, management

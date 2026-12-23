@@ -22,9 +22,8 @@ In **terminal B**, set `FLOWLLM_TOKEN` if authentication is enabled, then check 
 
 | Job type | Remote CLI | HTTP | MCP | Embedded SDK |
 | --- | --- | --- | --- | --- |
-| `base` | Command | JSON | Tool call | `app.call()` |
+| `json` | Command | JSON | Tool call | `app.call()` |
 | `stream` | Line by line | SSE | Unavailable | `app.stream()` |
-| `background`, `cron` | No direct call | No direct call | Unavailable | Automatic when scheduling is enabled |
 | `manage_service` | Administrator | Administrator | Unavailable | Unavailable in a regular embedded app |
 
 Remote calls require [publication and caller access](02-configuration.md).
@@ -47,17 +46,19 @@ The CLI parses each `key=value` value as JSON and keeps it as a string if parsin
 | Command | Where it runs |
 | --- | --- |
 | `flowdemo start` | Start a local managed service |
-| `flowdemo start job=greet name=Flow` | Run one local job in a fresh instance |
+| `flowdemo run greet name=Flow` | Run one local job in a fresh instance |
 | `flowdemo build_skill --output SKILL.md` | The service returns Markdown and the client writes the file |
 | `flowdemo plugins list`, `flowdemo plugins inspect NAME` | Read plugins in the current Python environment |
 | `flowdemo daemon status`, `restart`, `stop` | Contact the daemon through the local workspace. Restart requires `request_key` |
 | `flowdemo greet name=Flow` | Send the job name and arguments to the HTTP service |
 
-`config` selects a YAML file. For remote calls the CLI reads connection settings from it. For `start job=...`, application settings such as `service` and `jobs` configure the local app. The remaining fields go to the job. Use HTTP or the SDK for arguments that conflict with CLI options.
+`--config FILE` selects the deployment. Remote clients read the service address and token variable. `run JOB` creates an embedded application. All `key=value` arguments after the job name belong to the job.
 
 Regular calls return JSON. The CLI exits with code 1 on `success=false` or an HTTP error. Streaming calls print the content after each `data: ` prefix.
 
-Local and remote jobs share `--output FILE`. For example, `flowdemo greet name=Flow --output greeting.txt` saves the greeting and `flowdemo start job=languages --output languages.json` saves a JSON array. The CLI writes strings verbatim, other answers as JSON and streams line by line as displayed. For regular calls, the printed JSON contains the file path in `answer`. Only a successful write replaces the target file. An argument such as `output=value` still goes to the job.
+Local and remote jobs share `--output FILE`. For example, `flowdemo greet name=Flow --output greeting.txt` saves the greeting and `flowdemo run languages --output languages.json` saves a JSON array. The CLI writes strings verbatim, other answers as JSON and streams line by line as displayed. For regular calls, the printed JSON contains the file path in `answer`. Only a successful write replaces the target file. An argument such as `output=value` still goes to the job.
+
+If you set `FLOWLLM_URL`, the remote CLI contacts that service without requiring a local profile. Choose a profile when starting the service. The local daemon commands use `workspace.root`, `workspace.instance` and the optional `workspace.state_root`.
 
 ## HTTP
 
@@ -65,13 +66,13 @@ Local and remote jobs share `--output FILE`. For example, `flowdemo greet name=F
 
 ```sh
 # Default local service
-curl --json '{"name":"Flow"}' "${FLOWLLM_URL:-http://127.0.0.1:8080}/greet"
+curl --json '{"name":"Flow"}' "${FLOWLLM_URL:-http://127.0.0.1:8080}/jobs/greet"
 
 # For authenticated services, use this command instead
-# curl -H "Authorization: Bearer $FLOWLLM_TOKEN" --json '{"name":"Flow"}' "${FLOWLLM_URL:-http://127.0.0.1:8080}/greet"
+# curl -H "Authorization: Bearer $FLOWLLM_TOKEN" --json '{"name":"Flow"}' "${FLOWLLM_URL:-http://127.0.0.1:8080}/jobs/greet"
 ```
 
-Send `POST /<job_name>` with a JSON object. An empty body is equivalent to `{}`. With authentication enabled, add `Authorization: Bearer <token>`. A Python `Request` model trims strings and rejects unknown fields by default. `greet` uses [GreetRequest](../../../flowdemo/flowdemo/greetings.py). Jobs that declare YAML `parameters` use JSON Schema. They preserve whitespace and reject extra fields unless the schema allows them.
+Send `POST /jobs/<job_name>` with a JSON object. An empty body is equivalent to `{}`. With authentication enabled, add `Authorization: Bearer <token>`. A Python `Request` model trims strings and rejects unknown fields by default. `greet` uses [GreetRequest](../../../flowdemo/flowdemo/greetings.py). Jobs that declare YAML `parameters` use JSON Schema. They preserve whitespace and reject extra fields unless the schema allows them.
 
 ### Response fields
 
@@ -181,4 +182,8 @@ When `manage_jobs` cancels an execution, a regular call returns `metadata.error.
 | 503 | `not_started`, `daemon_unavailable`, `draining` | Check the daemon and worker readiness |
 | 504 | `outcome_unknown` | Check the operation’s outcome before retrying |
 
-[HTTP implementation](../../../flowllm/services/http.py) · [Built-in jobs](03-builtin-jobs.md) · [Documentation](../index.md)
+[HTTP implementation](../../../flowllm/services/http/server.py) · [Built-in jobs](03-builtin-jobs.md) · [Documentation](../index.md)
+
+## Web on the service port
+
+Set `AppSpec(web_assets="flowdemo:static", ...)` in Python. The package must include `index.html` and its assets. To try FlowDemo on loopback, use `flowdemo start service.web.enabled=true service.web.auth.type=anonymous` and open `http://127.0.0.1:8080/`. The page posts to `/api/greet` as the viewer. `/jobs/greet` uses service authentication. Both paths return the same envelope. Browser metadata is restricted. See [configuration](02-configuration.md).

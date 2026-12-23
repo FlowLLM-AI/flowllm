@@ -7,31 +7,28 @@ from collections import deque
 import psutil
 
 from ..config.environment import LaunchEnvironment
-from ..core import Caller, Paths
+from ..config.plan import RuntimePlan
+from ..core import Caller
 from ..core.logging import file_logger, prune_logs
 from ..schema import FlowError, ManageServiceRequest, ManageTaskRequest
-from ..services.access import service_tokens
+from ..services.auth import service_tokens
 from ..task import TaskCatalog
 from .channel import Channel
 from .resources import Sampler
 from .service_manager import ServiceManager
-from .storage import Store, digest
+from .storage import Store
 from .task_manager import TaskManager
 
 
 class Supervisor:
     def __init__(self, cls, config, *, environment=None):
-        registry, settings, plugins = cls.plan(config, True)
-        self.paths = Paths.resolve(
-            cls.spec.app_name, settings.workspace_dir, resource_dir=settings.resource_dir
-        )
-        settings.workspace_dir = str(self.paths.workspace)
-        config = {**config, "workspace_dir": settings.workspace_dir}
+        self.plan = config if isinstance(config, RuntimePlan) else cls.plan(config, True)
+        self.paths = self.plan.paths
+        settings = self.plan.config
         self.bootstrap = {
             "module": cls.__module__,
             "name": cls.__name__,
-            "config": config,
-            "launch": str(self.paths.launch),
+            "plan": self.plan.payload,
         }
         self.channel = Channel(self.paths, self.dispatch)
         self.stopping = False
@@ -41,8 +38,7 @@ class Supervisor:
         self.environment = environment or LaunchEnvironment()
         self.child_env = {}
         self.child_env = self.resolve_environment()
-        self.catalog = TaskCatalog(registry)
-        self.snapshot = digest((cls.spec.version, plugins.loaded, settings.model_dump(mode="json")))
+        self.catalog = TaskCatalog(self.plan.registry)
         self.sampler = Sampler()
 
     def resolve_environment(self):
@@ -68,10 +64,13 @@ class Supervisor:
         if local:
             if op != "local":
                 raise FlowError("forbidden")
-            if msg["request"]["action"] == "stop":
+            request = msg["request"]
+            if request.get("action") == "stop":
+                if request.keys() != {"action"}:
+                    raise FlowError("invalid_request")
                 self.stopping = True
                 return {"state": "stopping"}
-            req = ManageServiceRequest.validate(msg["request"])
+            req = ManageServiceRequest.validate(request)
             if req.action not in ("status", "restart"):
                 raise FlowError("forbidden")
             return self.service.manage(req, Caller(), local=True)
@@ -87,10 +86,20 @@ class Supervisor:
             self.store.pause(msg["name"], msg["paused"])
             return True
         caller = Caller(**msg["caller"])
+        if (
+            caller.protocol == "web"
+            and self.config.service.web.read_only
+            and op in {"ack", "submit", "task", "service"}
+        ):
+            raise FlowError("forbidden")
         if op == "ack":
             self.store.tasks.acknowledge(msg["task_id"], None if caller.rules is None else caller.subject)
             return True
         if op == "submit":
+            job = msg["origin"].get("job")
+            cfg = self.config.jobs.get(job)
+            if not cfg or not cfg.enabled or msg["name"] not in cfg.tasks or not caller.allows(job):
+                raise FlowError("forbidden")
             return self.tasks.submit(caller, msg["name"], msg["args"], msg["request_key"], msg["origin"])
         if op == "task":
             return self.tasks.manage(ManageTaskRequest.validate(msg["request"]), caller)
@@ -125,6 +134,8 @@ class Supervisor:
 
     async def run(self):
         root = self.paths.daemon
+        if self.paths.instance and root.parent.is_symlink():
+            raise FlowError("unsafe_workspace")
         root.mkdir(exist_ok=True, parents=True, mode=0o700)
         if root.is_symlink() or any(p.is_symlink() for p in root.iterdir()):
             raise FlowError("unsafe_workspace")

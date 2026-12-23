@@ -8,6 +8,5 @@ class ManagePluginsStep(BaseStep):
     required_job = "manage_plugins"
     input_model = ManagePluginsRequest
 
-    async def execute(self):
-        ctx = self.context
+    async def execute(self, ctx):
         ctx.response.answer = await ctx.app.plugins.inspect(ctx.request, caller=ctx.caller)

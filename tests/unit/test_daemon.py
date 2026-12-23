@@ -18,7 +18,7 @@ from flowllm.schema import ManageTaskRequest
 @pytest.fixture
 def manager(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
-    server = Supervisor(Application, {"workspace_dir": str(tmp_path), "daemon": {"max_running": 1}})
+    server = Supervisor(Application, {"workspace": {"root": str(tmp_path)}, "daemon": {"max_running": 1}})
     with closing(Store(tmp_path / "state.db")) as store:
         server.store = store
         yield TaskManager(server)
@@ -84,12 +84,12 @@ def test_daemon_uses_default_workspace(tmp_path, monkeypatch):
     monkeypatch.setattr(
         loader,
         "resource",
-        lambda ref: {"workspace_dir": "custom"} if ref == Example.spec.defaults else resource(ref),
+        lambda ref: {"workspace": {"root": "custom"}} if ref == Example.spec.defaults else resource(ref),
     )
     daemon = Supervisor(Example, {})
     assert daemon.paths.workspace == Example().paths.workspace == tmp_path / "custom"
-    assert daemon.bootstrap["config"]["workspace_dir"] == str(tmp_path / "custom")
-    assert Supervisor(Example, {"workspace_dir": "explicit"}).paths.workspace == tmp_path / "explicit"
+    assert daemon.plan.config.workspace.root == str(tmp_path / "custom")
+    assert Supervisor(Example, {"workspace": {"root": "explicit"}}).paths.workspace == tmp_path / "explicit"
 
 
 @pytest.mark.parametrize("action", ["list", "stats"])
@@ -144,25 +144,13 @@ def test_paging_survives_insert_delete_and_filters_targets(manager, monkeypatch)
     assert manager.summary()["running"] == 0
 
 
-def test_task_pagination_survives_migration_and_older_writers(tmp_path):
-    path = tmp_path / "shared.db"
-    request = ManageTaskRequest.validate({"action": "list"})
+def test_unversioned_store_is_left_untouched(tmp_path):
+    path = tmp_path / "previous.db"
     with closing(sqlite3.connect(path)) as db:
-        db.executescript("""
-            CREATE TABLE tasks(id TEXT PRIMARY KEY, owner TEXT, name TEXT, state TEXT,
-                               finished REAL, reconcile INTEGER, payload TEXT, params TEXT);
-            INSERT INTO tasks(id, payload) VALUES ('a', '{"id":"a"}'), ('b', '{"id":"b"}');
-        """)
-        with closing(Store(path)) as store:
-            assert list(store.tasks.page(request, None, None)) == [(2, {"id": "b"}), (1, {"id": "a"})]
-
-        # An older daemon only writes to the original tasks table.
-        db.executescript("""
-            DELETE FROM tasks WHERE id='a';
-            INSERT INTO tasks(id, payload) VALUES ('c', '{"id":"c"}');
-        """)
-    with closing(Store(path)) as store:
-        assert list(store.tasks.page(request, None, None)) == [(3, {"id": "c"}), (2, {"id": "b"})]
+        db.executescript("CREATE TABLE tasks(id TEXT PRIMARY KEY); INSERT INTO tasks VALUES ('a');")
+        with pytest.raises(ValueError, match="unsupported state schema"):
+            Store(path)
+        assert db.execute("SELECT * FROM tasks").fetchall() == [("a",)]
 
 
 async def test_log_severity_and_task_truncation(manager, caplog):
@@ -187,7 +175,9 @@ async def test_log_severity_and_task_truncation(manager, caplog):
         ("WARNING", "worker WARNING:demo:last"),
     ]
     path = manager.logs / "job.log"
-    manager.server.config.logging.max_file_mb = 1
+    manager.server.config = manager.server.config.model_copy(
+        update={"logging": manager.server.config.logging.model_copy(update={"max_file_mb": 1})}
+    )
     stream = asyncio.StreamReader()
     stream.feed_data(b"x" * 1024**2 + b"latest\n")
     stream.feed_eof()
@@ -197,7 +187,7 @@ async def test_log_severity_and_task_truncation(manager, caplog):
 
 
 async def test_retention_protects_results_until_owner_acknowledges(manager, monkeypatch, tmp_path):
-    from flowllm.components import DaemonClient
+    from flowllm.components.daemon_client import DaemonClient
 
     row = {"task_id": "ack", "owner": "owner", "name": "task", "state": "running"}
     manager.store.insert("req", "hash", row, {}, True, 60)
@@ -227,3 +217,12 @@ async def test_retention_protects_results_until_owner_acknowledges(manager, monk
     manager.delete("ack")
     with pytest.raises(FlowError, match="task_deleted"):
         manager.store.lookup("req")
+
+
+async def test_daemon_stop_rejects_unexpected_parameters(tmp_path):
+    server = Supervisor(Application, {"workspace": {"root": str(tmp_path)}})
+    with pytest.raises(FlowError, match="invalid_request"):
+        await server.dispatch({"op": "local", "request": {"action": "stop", "instance": "other"}}, True)
+    assert not server.stopping
+    await server.dispatch({"op": "local", "request": {"action": "stop"}}, True)
+    assert server.stopping

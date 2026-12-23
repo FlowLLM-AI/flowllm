@@ -70,7 +70,7 @@
     <use href="#cli" class="focus" style="animation-delay:0s"/>
     <path class="icon" transform="translate(46 97) scale(1.167)" d="M4 5l7 7-7 7M13 19h8"/>
     <text x="91" y="107" class="label" text-anchor="start">CLI or HTTP</text>
-    <text x="91" y="134" class="mono" text-anchor="start">POST /greet</text>
+    <text x="91" y="134" class="mono" text-anchor="start">POST /jobs/greet</text>
     <use href="#cli-request" class="wire"/>
     <use href="#cli-request" class="signal" style="animation-delay:0.55s"/>
     <use href="#mcp" class="paper"/>

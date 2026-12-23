@@ -8,8 +8,8 @@ from importlib.resources import files
 from string import Template
 
 from ...config import Language, parse, resource
+from ...core.access.policy import MANAGEMENT
 from ...core.registry import register
-from ...core.scope import MANAGEMENT
 from ...schema import FlowError, Request
 from .. import BaseStep
 
@@ -121,7 +121,7 @@ def command(app, job, caller, args, schema):
     # Validate examples without invoking the job or its providers.
     job.prepare_call(args, caller)
     tokens = [argument(k, v) for k, v in args.items()]
-    if "config" in args or parse(tokens) != args:
+    if parse(tokens) != args:
         raise FlowError("invalid_example", job.name)
     return shlex.join([app.spec.app_name, job.name, *tokens])
 
@@ -175,8 +175,7 @@ def catalog(app, caller, examples):
 class BuildSkillStep(BaseStep):
     input_model = BuildSkill
 
-    async def execute(self):
-        ctx = self.context
+    async def execute(self, ctx):
         app, caller = ctx.app, ctx.caller
         config = app.config.skill
         language = ctx.request.language or config.language
@@ -204,6 +203,8 @@ class BuildSkillStep(BaseStep):
             quick.append(Template(labels["help"]).substitute(app=name))
         quick.append(labels["result"])
 
+        role = app.config.access.anonymous
+        public_jobs = app.config.access.roles[role].jobs if role else {}
         parts = []
         for key, job in jobs.items():
             cfg = job.config
@@ -212,11 +213,11 @@ class BuildSkillStep(BaseStep):
             parts.append(f"### `{commands[key]}`")
             if description:
                 parts.append(description)
-            if cfg.requires_auth or key in MANAGEMENT:
+            if key in MANAGEMENT or key not in public_jobs:
                 parts.append(labels["auth"])
             if job.requires_daemon:
                 parts.append(labels["managed"])
-            if cfg.backend == "stream":
+            if cfg.mode == "stream":
                 parts.append(labels["stream"])
             parts.extend(parameters(schemas[key], labels, local))
 

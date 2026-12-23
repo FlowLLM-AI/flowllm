@@ -19,7 +19,8 @@ pip check
 
 | Directory | Responsibilities |
 | --- | --- |
-| [core](flowllm/core/) | Application assembly, dependencies, execution context, scheduling, events, and permission scopes |
+| [core](flowllm/core/) | Application assembly, dependencies, context and events |
+| [access](flowllm/core/access/) / [schedules](flowllm/core/schedules/) | Identity, authorization and timers |
 | [jobs](flowllm/jobs/) / [steps](flowllm/steps/) | Execution modes, basic queries, and management operations |
 | [components](flowllm/components/) | Remote clients, the daemon client, and machine metrics |
 | [services](flowllm/services/) | CLI, HTTP, MCP, and service authentication |
@@ -32,7 +33,7 @@ pip check
 
 1. Consider [registering a step](docs/en/getting-started/02-first-app.md) in your application first. Reserve built-ins for functionality shared across applications.
 2. Define a step in `steps/system/` or `steps/management/`. Describe parameters with an input model. Group related management operations in one job with an `action` field.
-3. Implement [BaseComponent](flowllm/core/component.py) for shared resources. Use `bind()` between components and `Ref` in steps.
+3. Implement [BaseComponent](flowllm/components/base.py) for shared resources. Use `Ref` in components and steps. Select instances with `refs`.
 4. Decorate the class with `@register("name")` and export it through `__all__` in a [built-in module](flowllm/builtin/__init__.py). Configure the job in a [preset](flowllm/builtin/config/). Check default visibility, role restrictions and output.
 5. Test success, denied access, and invalid inputs. Compare actual results with the [built-in jobs reference](docs/en/reference/03-builtin-jobs.md).
 
@@ -92,7 +93,7 @@ python -m twine check --strict dist/*
 python .github/scripts/check_distributions.py
 ```
 
-Set the three-part framework version (`major.minor.patch`) only in [flowllm/_version.py](flowllm/_version.py). Packaging and the runtime share this value. To display it, use `flowllm.__version__` or run `flowllm start job=version`.
+Set the three-part framework version (`major.minor.patch`) only in [flowllm/_version.py](flowllm/_version.py). Packaging and the runtime share this value. To display it, use `flowllm.__version__` or run `flowllm run version`.
 
 Run the full suite with `--cov` to check the 70% threshold in [pyproject.toml](pyproject.toml). Before releasing, install the built wheel in a clean environment, then test the CLI, presets, skill resources, and all four interfaces outside the checkout.
 

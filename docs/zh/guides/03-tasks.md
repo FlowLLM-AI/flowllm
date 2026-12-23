@@ -13,7 +13,7 @@
 ```sh
 PYTHONPATH=tests/integration python -c 'from sample_app import Sample
 from flowllm import run_cli
-run_cli(Sample)' start jobs.manage_task.enable_serve=true
+run_cli(Sample)' start workspace.instance=sample-demo jobs.manage_task.exposure=http
 ```
 
 **终端 B** · 提交任务
@@ -66,53 +66,38 @@ class Counter(BaseTask):
         return {"done": True}
 ```
 
-默认 `direct=False`，只有明确允许直接提交的类型才可通过 `manage_task action=submit` 创建。任务进程可以用 `async with ctx.component(kind, name)` 打开自己的组件依赖。不要传入客户端连接或运行中的对象。
+`direct=True` 允许手动提交。任务以整数声明 `cpu`、`gpu` 需求，Daemon 配置对应容量。用 `await ctx.component(kind, name)` 获取组件，同一任务内可复用，任务结束时统一关闭。`ctx.task_dir` 对应 `tasks/<类型>/<ID>`。在 `BaseTask.env` 声明需要的业务环境变量名。服务令牌和页面密码不会传入任务。
 
 ## 3. 通过业务 Step 提交
 
-如果需要先校验业务条件，在受管应用的 Step 中使用框架提供的 `daemon_client`。注册下列 Step 后，在其配置里指定 `daemon_client: default`，并通过 `request_key` 标识同一次提交意图。
+[示例应用](../../../tests/integration/sample_app.py) 通过 `ctx.tasks` 提交，框架自动绑定调用者和本次执行。先用 `flowllm daemon stop workspace.root=.sample workspace.instance=sample-demo` 停止上个示例，再把配置保存成 `counter.yaml`。
 
 ```python
-from flowllm import BaseStep, Ref, Request, register
-from flowllm.components import DaemonClient
-
-__all__ = ["SubmitCounter"]
-
-class Submit(Request):
-    request_key: str
-
 @register("submit_counter")
 class SubmitCounter(BaseStep):
     input_model = Submit
-    daemon_client = Ref(DaemonClient)
 
-    async def execute(self):
-        ctx = self.context
-        ctx.response.answer = await self.daemon_client.submit(
-            "counter", {"steps": 30}, ctx.request.request_key, caller=ctx.caller
+    async def execute(self, ctx):
+        ctx.response.answer = await ctx.tasks.submit(
+            "counter", args={"steps": 30}, request_key=ctx.request.request_key
         )
 ```
 
-只有接入 Daemon 的实例才提供这个组件。由 Step 提交时，框架还会把任务 ID 加入本次 Job 的 `metadata.task_ids`，便于追踪。
-
-[示例应用](../../../tests/integration/sample_app.py)已通过 `@register("submit_counter")` 注册这个 Step。在仓库根目录执行 `flowllm daemon stop workspace_dir=.sample` 停止第 1 节的服务，等待还在运行的任务结束。在仓库根目录把下面的配置保存为 `counter.yaml`。
-
 ```yaml
+workspace: {instance: sample-demo}
 jobs:
   submit_counter:
-    enable_serve: true
-    requires_auth: true
-    steps: [{backend: submit_counter, daemon_client: default}]
-  manage_task:
-    enable_serve: true
+    exposure: http
+    effect: submit
+    tasks: [counter]
+    steps: [{backend: submit_counter}]
+  manage_task: {exposure: http}
 ```
-
-终端 A 用上述配置启动服务。
 
 ```sh
 PYTHONPATH=tests/integration python -c 'from sample_app import Sample
 from flowllm import run_cli
-run_cli(Sample)' start config=counter.yaml
+run_cli(Sample)' start --config counter.yaml
 ```
 
 终端 B 设置相同的 `FLOWLLM_TOKEN`。用框架 CLI 向该服务请求 Skill。生成的 `skills/sample/SKILL.md` 会列出 `submit_counter` 和已授权的管理任务。
@@ -131,7 +116,9 @@ TASK_ID=$(flowllm submit_counter request_key="$REQUEST_KEY" \
 flowllm manage_task action=get task_id="$TASK_ID"
 ```
 
-如果处理结果后需要业务确认，在 Task 类上设置 `reconcile = True`。任务进入终态后，应用先把处理结果持久化，再由负责确认的 Step 调用 `await self.daemon_client.acknowledge(task_id, caller=ctx.caller)`。普通调用者只能确认自己的任务。确认只解除清理保护，未确认的记录会保留。
+如果处理结果后需要业务确认，在 Task 类上设置 `reconcile = True`。任务进入终态后，应用先把处理结果持久化，再由负责确认的 Step 调用 `await ctx.tasks.acknowledge(task_id)`。普通调用者只能确认自己的任务。确认只解除清理保护，未确认的记录会保留。
+
+确认结果的 Job 需声明 `effect: manage` 并有权查询该任务。任务客户端还支持在调用者的管理权限内使用 `get`、`stop` 和 `retry`。
 
 ## 4. 处理重复提交和运行中断
 
@@ -146,6 +133,6 @@ flowllm manage_task action=get task_id="$TASK_ID"
 | Daemon 异常退出或机器重启 | 可能出现 `unknown` 或 `lost`，先核实业务结果，再决定是否重新提交 |
 | 清理历史 | 用 `flowllm manage_task action=cleanup retention_days=7` 预览候选项，默认 `dry_run=true`。运行中或等待业务确认的记录受保护 |
 
-示例结束后，在同一工作区运行 `flowllm daemon stop workspace_dir=.sample`。停止 Daemon 会等待在跑的任务退出。
+示例结束后，在同一工作区运行 `flowllm daemon stop workspace.root=.sample workspace.instance=sample-demo`。停止 Daemon 会等待在跑的任务退出。
 
 [管理动作参数](../reference/03-builtin-jobs.md) · [进程关系](../operations/01-deployment.md) · [文档首页](../index.md)

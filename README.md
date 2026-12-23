@@ -52,7 +52,7 @@ flowdemo greet name=Flow
 
 ✅ Look for `"answer": "Hello, Flow!"` in the response. [More startup options](https://flowllm-ai.github.io/flowllm/docs/en/getting-started/01-quickstart/)
 
-FlowLLM 0.4.5 loads the nearest `.env` for CLI commands. Shell values win. After editing the file, [restart the worker](https://flowllm-ai.github.io/flowllm/docs/en/operations/01-deployment/) to pick up changes.
+The FlowLLM CLI loads the nearest `.env` for CLI commands. Shell values win. After editing the file, [restart the worker](https://flowllm-ai.github.io/flowllm/docs/en/operations/01-deployment/) to pick up changes.
 
 ## 🔌 Four ways to call the app
 
@@ -71,7 +71,7 @@ If authentication is enabled, add `-H "Authorization: Bearer $FLOWLLM_TOKEN"` to
 
 ```sh
 curl --json '{"name":"Flow","language":"en"}' \
-  "${FLOWLLM_URL:-http://127.0.0.1:8080}/greet"
+  "${FLOWLLM_URL:-http://127.0.0.1:8080}/jobs/greet"
 ```
 
 </details>
@@ -138,7 +138,7 @@ Copy `skills/flowdemo/` to your agent’s skills directory, give it CLI or MCP a
 <details>
 <summary>🛑 Check status and stop</summary>
 
-Run these from the service launch directory. Repeat `workspace_dir=…` if you changed the workspace.
+Run these from the service launch directory. Repeat `workspace.root=…` if you changed the workspace.
 
 ```sh
 flowdemo daemon status
@@ -157,10 +157,10 @@ flowdemo daemon stop
 @register("greet_step")
 class GreetStep(BaseStep):
     input_model = GreetRequest
+    output_model = str
     greeter = Ref(Greeter)
 
-    async def execute(self):
-        ctx = self.context
+    async def execute(self, ctx):
         ctx.response.answer = self.greeter.greet(ctx.request.name, ctx.request.language)
 ```
 
@@ -180,7 +180,7 @@ class GreetStep(BaseStep):
 
 Combine Python steps into jobs that share clients, connections and configuration. Choose when each job runs and how it returns results.
 
-![A base job returns one answer, a stream sends chunks, background repeats after a delay and cron runs on a schedule.](https://raw.githubusercontent.com/flowllm-ai/flowllm/main/docs/figure/jobs.svg)
+![A JSON job returns one answer, a stream sends chunks, an interval repeats after a delay and cron runs on a schedule.](https://raw.githubusercontent.com/flowllm-ai/flowllm/main/docs/figure/jobs.svg)
 
 For long computations, use an [independent task](https://flowllm-ai.github.io/flowllm/docs/en/guides/03-tasks/). Its process keeps running across worker restarts, so you can track progress with the same task ID.
 
@@ -209,3 +209,8 @@ For long computations, use an [independent task](https://flowllm-ai.github.io/fl
 ## 📄 License
 
 You can use, modify, and distribute FlowLLM under the terms of the [Apache License 2.0](https://github.com/flowllm-ai/flowllm/blob/main/LICENSE).
+
+
+## FlowLLM 0.4.6 deployment
+
+Check a deployment with `flowdemo config check --config app.yaml`. Inspect a role with `flowdemo config explain --role viewer`. Try the bundled page locally with `flowdemo start service.web.enabled=true service.web.auth.type=anonymous`. Use a new instance for 0.4.6. See the [configuration reference](https://flowllm-ai.github.io/flowllm/docs/en/reference/02-configuration/).

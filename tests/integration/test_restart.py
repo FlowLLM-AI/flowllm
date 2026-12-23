@@ -15,25 +15,34 @@ async def check_mcp(url):
         assert result.structured_content["answer"][0]["name"] == "counter"
 
 
-def test_same_task_survives_worker_restart(serve, tmp_path):
+def test_same_task_survives_worker_restart(serve, tmp_path, monkeypatch):
+    monkeypatch.setenv("SAMPLE_DATA_TOKEN", "data-only")
+    monkeypatch.setenv("SAMPLE_OTHER_TOKEN", "not-for-task")
+    monkeypatch.setenv("FLOWLLM_WEB_PASSWORD", "not-for-task")
     entrypoint = "from sample_app import Sample; from flowllm import run_cli; run_cli(Sample)"
     jobs = {
-        "manage_task": {"enable_serve": True},
-        "manage_jobs": {"enable_serve": True},
-        "manage_service": {"enable_serve": True},
-        "ping": {"enable_serve": True, "steps": [{"backend": "version_step"}]},
-        "tick": {"backend": "cron", "cron": "0 0 * * *", "cron_steps": [{"backend": "version_step"}]},
+        "manage_task": {"exposure": "tool"},
+        "manage_jobs": {"exposure": "http"},
+        "manage_service": {"exposure": "http"},
+        "ping": {"exposure": "http", "steps": [{"backend": "version_step"}]},
+        "health_check": {"exposure": "http"},
+        "build_skill": {"exposure": "http"},
+        "tick": {"steps": [{"backend": "version_step"}]},
         "submit_counter": {
-            "enable_serve": True,
-            "requires_auth": True,
-            "steps": [{"backend": "submit_counter", "daemon_client": "default"}],
+            "exposure": "http",
+            "tasks": ["counter"],
+            "effect": "submit",
+            "steps": [{"backend": "submit_counter"}],
         },
     }
-    mcp = {"prefix": "ops.", "jobs": ["help", "version", "manage_task", "manage_service"]}
+    mcp = {"prefix": "ops."}
     with serve(
         Path(__file__).parent,
         entrypoint,
         token="test-only",
+        app={"check_resources": True},
+        components={"probe": {"default": {"backend": "probe"}}},
+        schedules={"daily": {"job": "tick", "cron": "0 0 * * *"}},
         presets=["operations"],
         service={"mcp": mcp},
         daemon={"max_running": 1, "max_queued": 1},
@@ -41,7 +50,7 @@ def test_same_task_survives_worker_restart(serve, tmp_path):
     ) as (http, cli, wait_for):
 
         def call(job, **args):
-            reply = http.post("/" + job, json=args).json()
+            reply = http.post("/jobs/" + job, json=args).json()
             assert reply["success"], reply
             return reply["answer"]
 
@@ -50,7 +59,7 @@ def test_same_task_survives_worker_restart(serve, tmp_path):
             return status if status["ready"] and status["worker_id"] != old else None
 
         worker = wait_for(ready)["worker_id"]
-        assert http.post("/version", headers={"Authorization": "Bearer wrong"}).status_code == 401
+        assert http.post("/jobs/version", headers={"Authorization": "Bearer wrong"}).status_code == 401
         asyncio.run(check_mcp(str(http.base_url.join("/mcp"))))
         call("manage_jobs", action="pause", name="tick", expected_worker_id=worker)
 
@@ -74,20 +83,22 @@ def test_same_task_survives_worker_restart(serve, tmp_path):
         queued = call("manage_task", action="submit", name="counter", args={"steps": 1}, request_key="two")
         assert call("manage_task", action="get", task_id=queued["task_id"])["state"] == "queued"
         third = {**submit, "request_key": "three"}
-        assert http.post("/manage_task", json=third).status_code == 429
-        assert http.post("/manage_task", json={**submit, "request_key": "two"}).status_code == 409
+        assert http.post("/jobs/manage_task", json=third).status_code == 429
+        assert http.post("/jobs/manage_task", json={**submit, "request_key": "two"}).status_code == 409
         assert call("manage_task", action="stop", task_id=queued["task_id"])["state"] == "cancelled"
 
         def control(action, key):
             return call("manage_service", action=action, expected_worker_id=worker, request_key=key)
 
         control("drain", "d")
-        assert http.post("/ping").status_code == 503
-        assert http.post("/manage_task", json=third).status_code == 503
+        assert http.post("/jobs/ping").status_code == 503
+        assert http.post("/jobs/manage_task", json=third).status_code == 503
         control("resume", "resume")
         control("drain", "d")
         assert call("ping") == "1.0"
 
+        # The active service retains its original plan across worker replacements.
+        (tmp_path / "app.yaml").write_text("app: {check_resources: false}\n")
         restart = control("restart", "r")
         second = wait_for(lambda: ready(worker))
         assert second["worker_id"] == restart["worker_id"]
@@ -95,7 +106,7 @@ def test_same_task_survives_worker_restart(serve, tmp_path):
         assert status["restart"]["state"] == "ready"
         assert control("restart", "r")["restart_id"] == restart["restart_id"]
         stale = {"action": "restart", "request_key": "stale", "expected_worker_id": worker}
-        assert http.post("/manage_service", json=stale).status_code == 409
+        assert http.post("/jobs/manage_service", json=stale).status_code == 409
 
         task = wait_for(running)
         assert task["pid"] == first["pid"]
@@ -113,5 +124,6 @@ def test_same_task_survives_worker_restart(serve, tmp_path):
             return task if task["state"] == "succeeded" else None
 
         assert wait_for(completed)["result"] == {"done": True}
-        assert (tmp_path / ".sample/daemon/state.db").is_file()
-        assert list(tmp_path.glob(f"logs/sample-*/tasks/{tid}.log"))
+        assert (tmp_path / ".sample/tasks/counter" / short_id / "marker").read_text() == "closed"
+        assert list(tmp_path.glob(".sample/daemon/sample-*/state.db"))
+        assert list(tmp_path.glob(f".sample/logs/sample-*/tasks/{tid}.log"))

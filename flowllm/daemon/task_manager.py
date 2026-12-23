@@ -66,6 +66,7 @@ class TaskManager:
         if not key:
             raise FlowError("invalid_request")
         args = self.catalog.validate(name, args, direct)
+        task = self.catalog.get(name)
         token = digest((caller.subject, key))
         signature = digest((name, args, retry_of))
         existing = self.store.lookup(token, signature)
@@ -73,7 +74,14 @@ class TaskManager:
             return {"task_id": existing["task_id"], "state": existing["state"], "reused": True}
         if self.server.stopping or self.server.service.blocked:
             raise FlowError("draining")
-        if sum(self.store.counts(pending=True).values()) >= self.cfg.max_running + self.cfg.max_queued:
+        resources = {"cpu": task.cpu, "gpu": task.gpu}
+        if self.exceeds(resources, self.capacity()):
+            raise FlowError("capacity_exceeded")
+        queued = self.store.counts(pending=True).get("queued", 0)
+        busy = len(self.runners) + len(self.unverified) >= self.cfg.max_running or self.exceeds(
+            resources, self.remaining()
+        )
+        if busy and queued >= self.cfg.max_queued:
             raise FlowError("queue_full")
         tid = uid()
         record = {
@@ -88,7 +96,8 @@ class TaskManager:
             "result": None,
             "error": None,
             "version": self.server.spec.version,
-            "snapshot": self.server.snapshot,
+            "snapshot": self.server.plan.snapshot(name),
+            "resources": resources,
         }
         self.store.insert(
             token, signature, record, args, self.catalog.get(name).reconcile, self.cfg.dedup_days * 86400
@@ -97,13 +106,45 @@ class TaskManager:
         self.pump()
         return {"task_id": tid, "state": "queued", "reused": False, "retry_of": retry_of}
 
+    @staticmethod
+    def exceeds(resources, capacity):
+        return any(resources[k] > v for k, v in capacity.items())
+
+    def capacity(self):
+        return {k: getattr(self.cfg, k) for k in ("cpu", "gpu") if getattr(self.cfg, k) is not None}
+
+    def remaining(self):
+        remaining = self.capacity()
+        if remaining:
+            for tid in self.runners.keys() | self.unverified:
+                current = self.store.get(tid)
+                for k in remaining:
+                    remaining[k] -= current["resources"][k]
+        return remaining
+
     def pump(self):
         if self.server.stopping:
             return
         available = self.cfg.max_running - len(self.runners) - len(self.unverified)
         if available <= 0:
             return
-        for row in self.store.rows(state="queued", pending=True, limit=available):
+        remaining = self.remaining()
+        for row in self.store.rows(state="queued", pending=True):
+            if not available:
+                break
+            error = None
+            if row["snapshot"] != self.server.plan.snapshot(row["name"]):
+                error = "version_unavailable"
+            elif self.exceeds(row["resources"], self.capacity()):
+                error = "capacity_exceeded"
+            if error:
+                self.server.notify("task.failed", self.store.save(row, state="failed", error=error))
+                continue
+            if self.exceeds(row["resources"], remaining):
+                continue
+            available -= 1
+            for k in remaining:
+                remaining[k] -= row["resources"][k]
             tid = row["task_id"]
             self.store.save(row, state="starting")
             self.runners[tid] = asyncio.create_task(self.launch(tid))
@@ -133,7 +174,7 @@ class TaskManager:
         state = "failed"
         error = "launch_failed"
         try:
-            if row["snapshot"] != self.server.snapshot:
+            if row["snapshot"] != self.server.plan.snapshot(row["name"]):
                 raise FlowError("version_unavailable")
             if row["state"] == "stopping":
                 state = "cancelled"
@@ -147,7 +188,23 @@ class TaskManager:
             )
             raw = encode(spec)
             config = self.server.config
-            credentials = {config.service.token_env, *config.access.tokens}
+            credentials = {
+                config.service.token_env,
+                *config.access.tokens,
+                config.service.web.auth.password_env,
+            }
+            allowed = {
+                "HOME",
+                "PATH",
+                "LANG",
+                "LC_ALL",
+                "TMPDIR",
+                "PYTHONPATH",
+                "VIRTUAL_ENV",
+                "LD_LIBRARY_PATH",
+                "CUDA_VISIBLE_DEVICES",
+                *self.catalog.get(row["name"]).env,
+            } - credentials
             proc = await asyncio.create_subprocess_exec(
                 sys.executable,
                 "-m",
@@ -156,7 +213,7 @@ class TaskManager:
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.PIPE,
                 start_new_session=True,
-                env={k: v for k, v in self.server.child_env.items() if k not in credentials},
+                env={k: v for k, v in self.server.child_env.items() if k in allowed},
                 limit=LIMIT,
             )
             assert proc.stdin is not None
@@ -309,7 +366,7 @@ class TaskManager:
         if op == "retry":
             if row["state"] != "failed" or not self.catalog.get(row["name"]).retryable:
                 raise FlowError("unsupported_action")
-            if row["snapshot"] != self.server.snapshot:
+            if row["snapshot"] != self.server.plan.snapshot(row["name"]):
                 raise FlowError("version_unavailable")
             return self.submit(
                 caller, row["name"], self.store.params(req.task_id), req.request_key, {}, retry_of=req.task_id

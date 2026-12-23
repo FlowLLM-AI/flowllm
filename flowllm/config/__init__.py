@@ -16,7 +16,7 @@ from ..schema import (
     SkillConfig,
 )
 from .arguments import parse
-from .loader import assemble, merge, read_config, resource
+from .loader import merge, read_config, resource
 
 __all__ = [
     "Access",
@@ -32,7 +32,6 @@ __all__ = [
     "ServiceConfig",
     "Settings",
     "SkillConfig",
-    "assemble",
     "merge",
     "parse",
     "read_config",

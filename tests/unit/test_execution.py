@@ -15,8 +15,7 @@ __all__ = ["ActionStep", "WaitForCancel"]
 
 @register("action")
 class ActionStep(BaseStep):
-    async def execute(self):
-        ctx = self.context
+    async def execute(self, ctx):
         ctx.app.calls.append(ctx.arguments.get("action"))
         if ctx.queue is not None:
             await ctx.emit("started")
@@ -35,15 +34,20 @@ class ActionApp(Application):
         self.entered = asyncio.Event()
         jobs = {
             name: {
-                "backend": backend,
-                "enable_serve": True,
-                "cancellable": backend == "base",
+                "mode": backend,
+                "exposure": "http",
+                "cancellable": backend == "json",
                 "steps": [{"backend": "action"}],
                 "parameters": {"properties": {"action": {"type": "string"}}},
             }
-            for name, backend in (("query", "base"), ("feed", "stream"))
+            for name, backend in (("query", "json"), ("feed", "stream"))
         }
-        super().__init__(jobs=jobs, service={"mcp": {"enabled": False}}, **config)
+        super().__init__(
+            jobs=jobs,
+            access={"roles": {"public": {"jobs": {"feed": {}, "query": {}}}}},
+            service={"mcp": {"enabled": False}},
+            **config,
+        )
 
 
 async def test_action_restrictions_before_http_and_stream_execution(monkeypatch):
@@ -59,13 +63,13 @@ async def test_action_restrictions_before_http_and_stream_execution(monkeypatch)
         assert not app.job_manager.public(Caller("none", {"query": {"actions": []}}))
         for name in ("query", "feed"):
             for body in ({}, {"action": "write"}):
-                assert (await c.post("/" + name, json=body)).status_code == 403
+                assert (await c.post("/jobs/" + name, json=body)).status_code == 403
         assert (await app.call("query", action="write")).metadata["error"]["code"] == "forbidden"
         chunks = [chunk async for chunk in app.stream("feed", action="write")]
         assert chunks[0].data["code"] == "forbidden"
         assert app.calls == []
-        assert (await c.post("/query", json={"action": "read"})).json()["answer"] == "ok"
-        sse = await c.post("/feed", json={"action": "read"})
+        assert (await c.post("/jobs/query", json={"action": "read"})).json()["answer"] == "ok"
+        sse = await c.post("/jobs/feed", json={"action": "read"})
         assert "started" in sse.text
         assert sse.text.endswith("data: [DONE]\n\n")
         assert app.calls == ["read", "read"]
@@ -80,8 +84,11 @@ async def test_close_cancels_active_requests_and_streams():
         assert (await anext(stream)).data == "started"
     with pytest.raises(asyncio.CancelledError):
         await request
-    assert (await anext(stream)).data["cancelled"]
-    await stream.aclose()
+    error, done = [chunk async for chunk in stream]
+    assert error.event == "error"
+    assert error.data["code"] == "cancelled"
+    assert done.event == "done"
+    assert done.data["cancelled"]
     assert not app.job_manager.handles
     assert not app.job_manager.history.active
     with pytest.raises(FlowError, match="not_started"):
@@ -96,21 +103,16 @@ def test_action_schemas_accept_optional_null_fields():
         validate(params, schema)
 
 
-async def test_unmanaged_app_filters_daemon_jobs_without_widening_allowlists():
-    async with Application(
-        service={"jobs": ["manage_service", "manage_task"], "mcp": {"jobs": ["manage_task"]}},
-        jobs={"manage_service": {"enable_serve": True}, "manage_task": {"enable_serve": True}},
-    ) as app:
-        assert not app.job_manager.public(Caller(protocol="http"))
-        assert not app.job_manager.public(Caller(protocol="mcp"))
-        assert (await app.call("version")).success
-    with pytest.raises(ValueError, match="unknown service job"):
-        Application(service={"jobs": ["misspelled"]})
+def test_unmanaged_app_rejects_inapplicable_config():
+    with pytest.raises(ValueError, match="manage_service"):
+        Application(jobs={"manage_service": {"exposure": "http"}})
+    with pytest.raises(ValueError, match=r"service\.jobs"):
+        Application(service={"jobs": ["version"]})
 
 
 async def test_events_preserve_each_publishers_scope():
     from flowllm.core import EventBus
-    from flowllm.core.scope import current_caller
+    from flowllm.core.access.policy import current_caller
 
     bus = EventBus("demo")
     observed = []
@@ -136,27 +138,34 @@ async def test_events_preserve_each_publishers_scope():
 async def test_scheduler_restart_reinitializes_and_reports_disabled():
     steps = [{"backend": "version_step"}]
     jobs = {
-        "cron": {"backend": "cron", "cron": "0 0 1 1 *", "init_steps": steps, "cron_steps": steps},
-        "disabled": {"backend": "background", "enabled": False, "steps": steps},
+        "cron": {"steps": steps},
+        "disabled": {"steps": steps, "enabled": False},
     }
-    app = Application(presets=["operations"], scheduler=True, jobs=jobs)
+    app = Application(
+        presets=["operations"],
+        scheduler=True,
+        jobs=jobs,
+        schedules={
+            "timer": {"job": "cron", "cron": "0 0 1 1 *", "init_job": "version"},
+            "inactive": {"job": "cron", "interval": 5, "enabled": False},
+        },
+    )
     for count in (1, 2):
         async with app:
-            await asyncio.sleep(0)
-            assert app.job_manager.history.stats("cron")["succeeded"] == count
-            assert not (await app.call("cron")).success
+            await asyncio.sleep(0.01)
+            assert app.job_manager.history.stats("version")["succeeded"] == count
+            assert (await app.call("cron")).success
             job = (await app.call("manage_jobs", action="get", name="disabled")).answer
             assert job["state"] == "disabled"
             target = {"name": "cron", "expected_worker_id": app.worker_id}
             assert (await app.call("manage_jobs", action="pause", **target)).answer["state"] == "paused"
-            assert app.job_manager.jobs["cron"].next_run is None
+            assert app.schedules.timers["timer"].next_run is None
             assert (await app.call("manage_jobs", action="resume", **target)).answer["state"] == "active"
 
 
 @register("wait")
 class WaitForCancel(BaseStep):
-    async def execute(self):
-        ctx = self.context
+    async def execute(self, ctx):
         ctx.app.runs.put_nowait(ctx.execution)
         await asyncio.Event().wait()
 
@@ -172,8 +181,12 @@ class SchedulerApp(Application):
             presets=["operations"],
             scheduler=True,
             jobs={
-                "watch": {"backend": "background", "steps": wait, "interval": 0.01},
-                "daily": {"backend": "cron", "cron": "0 0 1 1 *", "cron_steps": wait, "cancellable": True},
+                "watch": {"steps": wait},
+                "daily": {"steps": wait, "cancellable": True},
+            },
+            schedules={
+                "watch": {"job": "watch", "interval": 0.01},
+                "daily": {"job": "daily", "cron": "0 0 1 1 *"},
             },
         )
 
@@ -198,7 +211,7 @@ async def test_cancel_only_stops_one_scheduled_execution():
         assert second["job"] == "watch"
         assert second["request_id"] != first["request_id"]
         daily = app.job_manager.jobs["daily"]
-        run = asyncio.create_task(app.job_manager.scheduled(daily, "scheduled"))
+        run = asyncio.create_task(app.job_manager.execute(daily, {}, Caller("scheduler"), "scheduled"))
         record = await asyncio.wait_for(app.runs.get(), 1)
         assert record["job"] == "daily"
         await cancel(record)
@@ -251,7 +264,7 @@ async def test_http_cancel_reports_failure_to_waiting_client(name, monkeypatch):
         ActionApp(presets=["operations"]) as app,
         AsyncClient(transport=ASGITransport(app=HttpService(app).api), base_url="http://local") as client,
     ):
-        request = asyncio.create_task(client.post("/" + name, json={"action": "wait"}))
+        request = asyncio.create_task(client.post("/jobs/" + name, json={"action": "wait"}))
         await asyncio.wait_for(app.entered.wait(), 1)
         eid = next(iter(app.job_manager.handles))
         result = await app.call(

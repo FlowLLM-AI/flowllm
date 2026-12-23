@@ -59,7 +59,7 @@ class Actions:
 
 ManageJobsRequest = Actions(
     "Job",
-    list={**PAGE, "backend": (Name | None, None), "state": (Name | None, None)},
+    list={**PAGE, "mode": (Name | None, None), "state": (Name | None, None)},
     get=NAME,
     running={**FILTER, **PAGE},
     history={**NAME, **PAGE, "state": (Name | None, None), "execution_id": (Name | None, None)},

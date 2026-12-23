@@ -14,7 +14,7 @@ flowllm help
 flowllm daemon status
 ```
 
-`health_check` and `help` use HTTP. `daemon status` reads the local workspace, so run it in the launch directory on the service host. For a custom workspace, repeat the original `workspace_dir=...` or `config=...`.
+`health_check` and `help` use HTTP. `daemon status` reads the local workspace, so run it in the launch directory on the service host. For a custom workspace, repeat the original `workspace.root=...` or `--config ...`.
 
 | Symptom | Check first | Next step |
 | --- | --- | --- |

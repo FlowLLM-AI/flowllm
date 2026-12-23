@@ -33,7 +33,7 @@ def serve(tmp_path, unused_tcp_port):
 
         def cli(*args):
             output = subprocess.check_output(
-                [*command, *args, "config=app.yaml"], env=env, cwd=tmp_path, timeout=15
+                [*command, *args, "--config", "app.yaml"], env=env, cwd=tmp_path, timeout=15
             )
             return json.loads(output)
 
@@ -49,10 +49,12 @@ def serve(tmp_path, unused_tcp_port):
                 time.sleep(0.1)
             raise AssertionError("timed out waiting for " + check.__name__)
 
-        process = subprocess.Popen([*command, "start", "config=app.yaml", *start_args], env=env, cwd=tmp_path)
+        process = subprocess.Popen(
+            [*command, "start", "--config", "app.yaml", *start_args], env=env, cwd=tmp_path
+        )
         try:
             with httpx.Client(base_url=url, headers=headers, trust_env=False) as http:
-                wait_for(lambda: http.post("/health_check").json()["answer"]["ready"])
+                wait_for(lambda: http.post("/jobs/health_check").json()["answer"]["ready"])
                 yield http, cli, wait_for
         finally:
             if process.poll() is None:

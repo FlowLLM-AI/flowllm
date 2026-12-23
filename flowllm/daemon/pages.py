@@ -2,7 +2,7 @@
 
 from collections import deque
 
-from ..core.job_manager import page
+from ..jobs.executor import page
 from ..schema import FlowError
 from .channel import LIMIT, encode
 

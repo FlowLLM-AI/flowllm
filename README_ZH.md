@@ -52,7 +52,7 @@ flowdemo greet name=Flow
 
 ✅ 看到 `"answer": "Hello, Flow!"` 就成功了。[更多安装与启动方式](https://flowllm-ai.github.io/flowllm/docs/zh/getting-started/01-quickstart/)
 
-从 FlowLLM 0.4.5 起，CLI 自动读取最近的 `.env`，终端已导出的值优先。修改文件后，[重启 Worker](https://flowllm-ai.github.io/flowllm/docs/zh/operations/01-deployment/) 即可生效。
+CLI 自动读取最近的 `.env`，终端已导出的值优先。修改文件后，[重启 Worker](https://flowllm-ai.github.io/flowllm/docs/zh/operations/01-deployment/) 即可生效。
 
 ## 🔌 四种接入方式
 
@@ -71,7 +71,7 @@ flowdemo greet name=Flow language=zh
 
 ```sh
 curl --json '{"name":"Flow","language":"zh"}' \
-  "${FLOWLLM_URL:-http://127.0.0.1:8080}/greet"
+  "${FLOWLLM_URL:-http://127.0.0.1:8080}/jobs/greet"
 ```
 
 </details>
@@ -138,7 +138,7 @@ flowdemo build_skill language=zh --output skills/flowdemo/SKILL.md
 <details>
 <summary>🛑 查看状态与停止</summary>
 
-在服务启动目录执行。自定义工作区时加上相同的 `workspace_dir=…`。
+在服务启动目录执行。自定义工作区时加上相同的 `workspace.root=…`。
 
 ```sh
 flowdemo daemon status
@@ -157,10 +157,10 @@ flowdemo daemon stop
 @register("greet_step")
 class GreetStep(BaseStep):
     input_model = GreetRequest
+    output_model = str
     greeter = Ref(Greeter)
 
-    async def execute(self):
-        ctx = self.context
+    async def execute(self, ctx):
         ctx.response.answer = self.greeter.greet(ctx.request.name, ctx.request.language)
 ```
 
@@ -180,7 +180,7 @@ class GreetStep(BaseStep):
 
 把 Python 步骤组合成 Job，在应用内共享客户端、连接和配置。根据调用场景，选择执行时间和返回结果的方式。
 
-![base 一次返回完整结果，stream 分段返回，background 间隔运行，cron 按计划执行。](docs/figure/jobs.svg)
+![json 一次返回完整结果，stream 分段返回，interval 间隔运行，cron 按计划执行。](docs/figure/jobs.svg)
 
 耗时计算可以交给[独立任务](https://flowllm-ai.github.io/flowllm/docs/zh/guides/03-tasks/)。即使 Worker 重启，任务进程也会继续运行，仍可用原来的任务 ID 查询进度。
 
@@ -209,3 +209,8 @@ class GreetStep(BaseStep):
 ## 📄 许可证
 
 你可以按照 [Apache License 2.0](LICENSE) 的条款使用、修改和分发 FlowLLM。
+
+
+## FlowLLM 0.4.6 部署
+
+用 `flowdemo config check --config app.yaml` 检查配置，用 `flowdemo config explain --role viewer` 查看权限。执行 `flowdemo start service.web.enabled=true service.web.auth.type=anonymous` 可在本机试用内置页面。升级到 0.4.6 时使用新实例，详见[配置参考](https://flowllm-ai.github.io/flowllm/docs/zh/reference/02-configuration/)。

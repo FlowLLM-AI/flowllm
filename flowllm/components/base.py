@@ -1,38 +1,26 @@
 import asyncio
-from typing import TYPE_CHECKING, Literal, TypeVar, overload
+from typing import TYPE_CHECKING, Any
 
-from .dependencies import Dependency
+from ..schema import Settings
 
 if TYPE_CHECKING:
+    from ..core.application import Application
     from ..task import TaskContext
-    from .application import Application
-
-T = TypeVar("T")
 
 
 class BaseComponent:
     component_type = "component"
 
-    def __init__(self, *, name="default", backend="", **settings):
+    settings_model: type[Settings] = Settings
+    settings: Any
+
+    def __init__(self, *, name="default", backend="", settings=None):
         self.name = name
         self.backend = backend
-        self.settings = settings
+        self.settings = self.settings_model.model_validate({} if settings is None else settings)
         self.app: Application | TaskContext | None = None
         self.is_started = False
         self._lock = asyncio.Lock()
-
-    @staticmethod
-    @overload
-    def bind(name, base_cls: type[T], *, optional: Literal[False] = False) -> T: ...
-
-    @staticmethod
-    @overload
-    def bind(name, base_cls: type[T], *, optional: bool) -> T | None: ...
-
-    @staticmethod
-    def bind(name, base_cls: type[T], *, optional=False) -> Dependency | T | None:
-        # ComponentGraph replaces this marker with the declared instance before startup.
-        return Dependency(name, base_cls, optional)
 
     async def start(self):
         async with self._lock:

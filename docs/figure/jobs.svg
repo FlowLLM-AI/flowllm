@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="496" viewBox="0 0 1000 496"
      role="img" aria-labelledby="title desc" text-anchor="middle">
   <title id="title">Four ways a FlowLLM application runs jobs</title>
-  <desc id="desc">A base job runs on request and returns one answer. A stream emits chunks until done. A background job waits an interval after each successful run. A cron job can initialize once before running on a clock schedule.</desc>
+  <desc id="desc">A JSON job runs on request and returns one answer. A stream emits chunks until done. A background job waits an interval after each successful run. A cron job can initialize once before running on a clock schedule.</desc>
   <defs>
     <style>
       :root {
@@ -77,7 +77,7 @@
 
     <!-- base -->
     <path class="icon" transform="translate(37 100) scale(1.25)" d="M6 4l14 8-14 8Z"/>
-    <text x="84" y="112" class="mono strong" text-anchor="start">base</text>
+    <text x="84" y="112" class="mono strong" text-anchor="start">json</text>
     <text x="84" y="138" class="note" text-anchor="start">On request</text>
     <path class="rule" d="M238 89v52"/>
     <path class="rule" d="M30 162.5H968"/>
@@ -117,7 +117,7 @@
 
     <!-- background -->
     <path class="icon" transform="translate(37 312) scale(1.25)" d="M3 10a9 9 0 0 1 15-5l3 3m0-6v6h-6m6 6a9 9 0 0 1-15 5l-3-3m0 6v-6h6"/>
-    <text x="84" y="324" class="mono strong" text-anchor="start">background</text>
+    <text x="84" y="324" class="mono strong" text-anchor="start">interval</text>
     <text x="84" y="350" class="note" text-anchor="start">Scheduled</text>
     <path class="rule" d="M238 301v52"/>
     <path class="rule" d="M30 374.5H968"/>
@@ -162,7 +162,7 @@
   <g class="compact" display="none">
     <rect x="26" y="18" width="948" height="96" rx="18" class="paper"/>
     <path class="icon" transform="translate(57.5 44.5) scale(1.792)" d="M6 4l14 8-14 8Z"/>
-    <text x="127" y="78" class="big" text-anchor="start">base</text>
+    <text x="127" y="78" class="big" text-anchor="start">json</text>
     <path class="rule" d="M363 41v50"/>
     <text x="474" y="78" class="big">Call</text>
     <path class="wire" d="M551 66h56" marker-end="url(#arrow)"/>
@@ -176,7 +176,7 @@
     <text x="789" y="199" class="big teal">Data · Data · Done</text>
     <rect x="26" y="260" width="948" height="96" rx="18" class="paper"/>
     <path class="icon" transform="translate(57.5 286.5) scale(1.792)" d="M3 10a9 9 0 0 1 15-5l3 3m0-6v6h-6m6 6a9 9 0 0 1-15 5l-3-3m0 6v-6h6"/>
-    <text x="127" y="320" class="big" text-anchor="start">background</text>
+    <text x="127" y="320" class="big" text-anchor="start">interval</text>
     <path class="rule" d="M363 283v50"/>
     <text x="474" y="320" class="big">Run</text>
     <path class="wire" d="M551 308h56" marker-end="url(#arrow)"/>

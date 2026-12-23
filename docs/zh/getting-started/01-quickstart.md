@@ -44,12 +44,12 @@ flowdemo start
 | --- | --- | --- |
 | 显式指定默认地址 | `flowdemo start service.host=127.0.0.1 service.port=8080` | `flowdemo greet name=Flow` |
 | 8080 已被占用 | `flowdemo start service.port=8090` | `FLOWLLM_URL=http://127.0.0.1:8090 flowdemo greet name=Flow` |
-| 同时运行第二个实例 | `flowdemo start workspace_dir=.demo2 service.port=8091` | `FLOWLLM_URL=http://127.0.0.1:8091 flowdemo greet name=Flow` |
+| 同时运行第二个实例 | `flowdemo start workspace.root=.demo2 service.port=8091` | `FLOWLLM_URL=http://127.0.0.1:8091 flowdemo greet name=Flow` |
 | 用 JSON 一次设置多个字段 | `flowdemo start 'service={"host":"127.0.0.1","port":8090}'` | `FLOWLLM_URL=http://127.0.0.1:8090 flowdemo greet name=Flow` |
 | 启用令牌鉴权 | `FLOWLLM_TOKEN='<token>' flowdemo start` | `FLOWLLM_TOKEN='<token>' flowdemo greet name=Flow` |
 | 自定义服务端令牌变量 | `DEMO_TOKEN='<token>' flowdemo start service.token_env=DEMO_TOKEN` | `FLOWLLM_TOKEN='<token>' flowdemo greet name=Flow` |
 
-`FLOWLLM_URL` 填服务根地址，省略 `/greet` 和 `/mcp`。命令前的变量只对这一次调用生效。想让后续命令都使用 8090，在终端 B 运行 `export FLOWLLM_URL=http://127.0.0.1:8090`，恢复默认时运行 `unset FLOWLLM_URL`。
+`FLOWLLM_URL` 填服务根地址，省略 `/jobs/greet` 和 `/mcp`。命令前的变量只对这一次调用生效。想让后续命令都使用 8090，在终端 B 运行 `export FLOWLLM_URL=http://127.0.0.1:8090`，恢复默认时运行 `unset FLOWLLM_URL`。
 
 鉴权示例中，用 `openssl rand -hex 32` 生成一次随机值，把两边的 `<token>` 都换成这个值。最后一行只改了服务端的变量名，客户端仍读取 `FLOWLLM_TOKEN`。跨机器访问需要鉴权，见[部署与鉴权](../operations/01-deployment.md)。
 
@@ -59,7 +59,7 @@ flowdemo start
 终端 A 在独立工作区启动服务。
 
 ```sh
-FLOWLLM_TOKEN='<token>' flowdemo start service.host=127.0.0.1 service.port=8090 workspace_dir=.demo2
+FLOWLLM_TOKEN='<token>' flowdemo start service.host=127.0.0.1 service.port=8090 workspace.root=.demo2
 ```
 
 终端 B 使用同一个令牌。下面的 CLI 和 HTTP 调用都会返回 `你好，Flow！`。
@@ -68,12 +68,12 @@ FLOWLLM_TOKEN='<token>' flowdemo start service.host=127.0.0.1 service.port=8090 
 export FLOWLLM_URL=http://127.0.0.1:8090
 export FLOWLLM_TOKEN='<token>'
 flowdemo greet name=Flow language=zh
-curl -H "Authorization: Bearer $FLOWLLM_TOKEN" --json '{"name":"Flow","language":"zh"}' "$FLOWLLM_URL/greet"
+curl -H "Authorization: Bearer $FLOWLLM_TOKEN" --json '{"name":"Flow","language":"zh"}' "$FLOWLLM_URL/jobs/greet"
 ```
 
 MCP 客户端连接 `http://127.0.0.1:8090/mcp`，用同一个 Bearer 令牌调用 `greet`，传入 `{"name":"Flow","language":"zh"}`。第 3 步的 Python MCP 示例会直接读取上面的环境变量。
 
-用完后，在启动目录执行 `flowdemo daemon stop workspace_dir=.demo2`，再在终端 B 执行 `unset FLOWLLM_URL FLOWLLM_TOKEN`。
+用完后，在启动目录执行 `flowdemo daemon stop workspace.root=.demo2`，再在终端 B 执行 `unset FLOWLLM_URL FLOWLLM_TOKEN`。
 
 </details>
 
@@ -81,8 +81,8 @@ MCP 客户端连接 `http://127.0.0.1:8090/mcp`，用同一个 Bearer 令牌调�
 
 | 场景 | 终端 A 启动 | 效果 |
 | --- | --- | --- |
-| 所有远程入口只开放 `greet` | `flowdemo start 'service.jobs=["greet"]'` | CLI、HTTP 和 MCP 都只能调用 `greet` |
-| 只限制 MCP 的工具列表 | `flowdemo start 'service.mcp.jobs=["greet"]'` | MCP 只列出 `greet`，CLI 和 HTTP 仍可调用 `languages` |
+| 本机匿名用户只开放 `greet` | `flowdemo start 'access.roles.public.jobs={"greet":{}}'` | 匿名用户只能调用 `greet` |
+| 只限制 MCP 的工具列表 | `flowdemo start jobs.languages.exposure=http` | MCP 只列出 `greet`，CLI 和 HTTP 仍可调用 `languages` |
 | 更换 MCP 路径 | `flowdemo start service.mcp.path=/tools` | MCP 客户端连接 `http://127.0.0.1:8080/tools` |
 | 给 MCP 工具加前缀 | `flowdemo start service.mcp.prefix=demo_` | MCP 调用 `demo_greet`，CLI 和 HTTP 仍用 `greet` |
 | 关闭 MCP | `flowdemo start service.mcp.enabled=false` | 仍可用 CLI 和 HTTP 调用 `greet` |
@@ -93,20 +93,21 @@ MCP 客户端连接 `http://127.0.0.1:8090/mcp`，用同一个 Bearer 令牌调�
 把下面的内容保存为仓库根目录下的 `app.yaml`。两个终端都从该目录执行命令。
 
 ```yaml
-workspace_dir: .demo2
+workspace: {root: .demo2}
 service:
   port: 8090
   mcp:
     prefix: demo_
-    jobs: [greet]
+jobs:
+  languages: {exposure: http}
 ```
 
 | 场景 | 终端 A 启动 | 终端 B 调用 |
 | --- | --- | --- |
-| 共用配置文件 | `flowdemo start config=app.yaml` | `flowdemo greet config=app.yaml name=Flow` |
-| 临时覆盖文件中的端口 | `flowdemo start config=app.yaml service.port=8091` | `FLOWLLM_URL=http://127.0.0.1:8091 flowdemo greet config=app.yaml name=Flow` |
+| 共用配置文件 | `flowdemo start --config app.yaml` | `flowdemo greet --config app.yaml name=Flow` |
+| 临时覆盖文件中的端口 | `flowdemo start --config app.yaml service.port=8091` | `FLOWLLM_URL=http://127.0.0.1:8091 flowdemo greet --config app.yaml name=Flow` |
 
-启动时，命令行参数优先于 YAML。调用时，`FLOWLLM_URL` 优先于文件中的地址。用 `flowdemo daemon stop config=app.yaml` 停止这个工作区的服务。[更多配置项](../reference/02-configuration.md)
+启动时，命令行参数优先于 YAML。调用时，`FLOWLLM_URL` 优先于文件中的地址。用 `flowdemo daemon stop --config app.yaml` 停止这个工作区的服务。[更多配置项](../reference/02-configuration.md)
 
 </details>
 
@@ -129,8 +130,8 @@ flowdemo greet name=Flow
 | 名字包含空格 | `flowdemo greet 'name=Flow User'` | `Hello, Flow User!` |
 | 把数字当作名字 | `flowdemo greet 'name="123"'` | `Hello, 123!` |
 | 保存问候语 | `flowdemo greet name=Flow --output greeting.txt` | 文件内容为 `Hello, Flow!`，`answer` 返回 `greeting.txt` |
-| 不启动服务，直接运行一次 | `flowdemo start job=greet name=Flow language=zh` | `你好，Flow！` |
-| 本地运行并保存结果 | `flowdemo start job=greet name=Flow --output greeting.txt` | 写入 `greeting.txt` 后退出 |
+| 不启动服务，直接运行一次 | `flowdemo run greet name=Flow language=zh` | `你好，Flow！` |
+| 本地运行并保存结果 | `flowdemo run greet name=Flow --output greeting.txt` | 写入 `greeting.txt` 后退出 |
 
 CLI 会先把 `key=value` 中的值当作 JSON 解析。如果名字全是数字，请保留数字两边的双引号。`name` 不能为空。默认配置下，可用 `flowdemo help name=greet` 查看参数，用 `flowdemo languages` 查看支持的语言。
 
@@ -152,7 +153,7 @@ flowdemo greet name=Flow language=zh
 
 ```sh
 curl --json '{"name":"Flow","language":"zh"}' \
-  "${FLOWLLM_URL:-http://127.0.0.1:8080}/greet"
+  "${FLOWLLM_URL:-http://127.0.0.1:8080}/jobs/greet"
 ```
 
 #### MCP
@@ -206,7 +207,7 @@ flowdemo build_skill language=zh --output skills/flowdemo/SKILL.md
 
 ### 查看状态与停止
 
-在服务启动目录执行。自定义工作区时加上相同的 `workspace_dir=…`。
+在服务启动目录执行。自定义工作区时加上相同的 `workspace.root=…`。
 
 ```sh
 flowdemo daemon status

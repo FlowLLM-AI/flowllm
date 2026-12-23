@@ -1,50 +1,46 @@
 from copy import deepcopy
-from functools import partial
 
-from pydantic import ValidationError
+from pydantic import TypeAdapter, ValidationError
 
-from ..core.dependencies import refs
+from ..core.access.policy import project_schema
+from ..core.dependencies import refs, validate_binding
 from ..core.registry import register
-from ..schema import Actions, FlowError, MachineStatusRequest, Request
+from ..schema import Actions, FlowError, Request
 from ..schema.job import compile_parameters
 
 
-@register("base")
+@register("json")
 class BaseJob:
     def __init__(self, app, name, config):
         self.app, self.name, self.config = app, name, config
-        self._steps = {}
-        self.factories = {}
-        self._dependencies = []
-        self.requires_daemon = False
-        self.model = None
-        self.next_run = None
-        self.loop = None
-        self.schedule_error = None
-        self.completed = False
-        for stage, field in (("call", "steps"), ("init", "init_steps"), ("scheduled", "cron_steps")):
-            self._steps[stage] = []
-            for i, entry in enumerate(getattr(config, field)):
-                path = f"jobs.{name}.{field}.{i}"
-                backend = entry.get("backend")
-                if not isinstance(backend, str):
-                    raise ValueError(f"{path} requires a step backend")
-                cls = app.registry.get("step", backend)
-                # Management permissions follow the implementation, including aliases and subclasses.
-                if cls.required_job and cls.required_job != name:
-                    raise ValueError(f"{backend} requires job {cls.required_job}")
-                params = {k: v for k, v in entry.items() if k != "backend"}
-                prepare = partial(cls.prepare, app, path, **params)
-                self._steps[stage].append((backend, prepare))
-                for attr, ref in refs(cls).items():
-                    if ref.kind == "daemon_client" and (not ref.optional or params.get(attr)):
-                        self.requires_daemon = True
-                    if app.graph.lazy and params.get(attr):
-                        self._dependencies.append((ref.kind, params[attr]))
-                if stage == "call" and cls.input_model is not None:
-                    if self.model is not None and self.model is not cls.input_model:
-                        raise FlowError("invalid_config", f"{path}: inconsistent step input models")
-                    self.model = cls.input_model
+        self.steps = []
+        self.supports_targets = True
+        self.model = self.output = self.event = None
+        self.requires_daemon = bool(config.tasks)
+        for i, entry in enumerate(config.steps):
+            path = f"jobs.{name}.steps.{i}"
+            cls = app.registry.get("step", entry.backend)
+            if cls.required_job and cls.required_job != name:
+                raise ValueError(f"{entry.backend} requires job {cls.required_job}")
+            self.supports_targets &= cls.supports_targets
+            settings = validate_binding(cls, entry, path)
+            links = {attr: (ref.kind, entry.refs.get(attr)) for attr, ref in refs(cls).items()}
+            self.requires_daemon |= any(
+                kind == "daemon_client" and key is not None for kind, key in links.values()
+            )
+            self.steps.append((entry.backend, cls, settings, links))
+            if cls.input_model is not None:
+                if self.model is not None and self.model is not cls.input_model:
+                    raise FlowError("invalid_config", f"{path}: inconsistent step input models")
+                self.model = cls.input_model
+            if cls.output_model is not None:
+                if self.output or config.mode != "json" or i != len(config.steps) - 1:
+                    raise ValueError(f"{path}: output_model belongs on the final JSON step")
+                self.output = TypeAdapter(cls.output_model)
+            if cls.event_model is not None:
+                if self.event or config.mode != "stream":
+                    raise ValueError(f"{path}: declare one event_model per stream")
+                self.event = TypeAdapter(cls.event_model)
         if self.model and config.parameters is not None:
             raise FlowError("invalid_config", f"jobs.{name}: choose parameters or a step input_model")
         self.validator = (
@@ -53,38 +49,16 @@ class BaseJob:
         if self.validator is None:
             self.model = self.model or Request
 
-        if not app.graph.lazy:
-            self.bind()
-
-    def bind(self):
-        self.factories = {
-            stage: [(name, prepare()) for name, prepare in steps] for stage, steps in self._steps.items()
-        }
-        self._steps.clear()
-
     def schema(self, caller):
         if isinstance(self.model, Actions):
-            return self.model.schema(caller.options(self.name).get("actions"))
-        if self.validator:
+            schema = self.model.schema(caller.options(self.name).get("actions"))
+        elif self.validator:
             schema = deepcopy(self.validator.schema)
             assert isinstance(schema, dict)
         else:
             assert self.model is not None
             schema = self.model.model_json_schema()
-        options = caller.options(self.name)
-        if self.model is MachineStatusRequest and "sections" in options:
-            items = schema["properties"]["sections"]["anyOf"][0]["items"]
-            items["enum"] = [s for s in items["enum"] if s in options["sections"]]
-        actions = options.get("actions")
-        if actions is None:
-            return schema
-        properties = dict(schema.get("properties", {}))
-        field = properties.get("action", {})
-        if isinstance(field, dict):
-            choices = field.get("enum", actions)
-            properties["action"] = {**field, "enum": [a for a in choices if a in actions]}
-        required = list(dict.fromkeys([*schema.get("required", []), "action"]))
-        return {**schema, "properties": properties, "required": required}
+        return project_schema(self.name, schema, caller.options(self.name))
 
     def prepare_call(self, params, caller):
         request = self.parse(params)
@@ -98,7 +72,7 @@ class BaseJob:
         if self.validator:
             if not self.validator.is_valid(params):
                 raise FlowError("invalid_request", self.name)
-            return params
+            return deepcopy(params)
         try:
             if isinstance(self.model, Actions):
                 return self.model.validate(params)
@@ -108,13 +82,16 @@ class BaseJob:
             bad = exc.errors()[0]
             raise FlowError("invalid_request", ".".join(map(str, bad["loc"])) + " " + bad["type"]) from None
 
-    async def run(self, ctx, phase):
-        if not self.factories:
-            self.bind()
-        for key in self._dependencies:
-            await self.app.graph.get(*key)
-        for name, factory in self.factories[phase]:
-            ctx.execution["step"] = name
-            await factory(ctx).execute()
+    async def run(self, ctx):
+        for backend, cls, settings, links in self.steps:
+            ctx.execution["step"] = backend
+            step = cls()
+            step.settings = settings.model_copy(deep=True)
+            for attr, (kind, name) in links.items():
+                setattr(step, attr, await self.app.graph.get(kind, name) if name is not None else None)
+            await step.execute(ctx)
             if not ctx.response.success:
-                break
+                return
+        if self.output:
+            value = self.output.validate_python(ctx.response.answer)
+            ctx.response.answer = self.output.dump_python(value, mode="json")

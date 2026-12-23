@@ -9,9 +9,7 @@ class MCPClient(BaseClient):
     async def _start(self):
         from fastmcp import Client
 
-        self.client = Client(
-            self.settings["url"], auth=os.environ.get(self.settings.get("token_env", "FLOWLLM_TOKEN"))
-        )
+        self.client = Client(self.settings.url, auth=os.environ.get(self.settings.token_env))
         await self.client.__aenter__()
 
     async def _close(self):

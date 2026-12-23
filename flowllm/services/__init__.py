@@ -2,7 +2,7 @@
 
 from typing import TYPE_CHECKING
 
-from .access import Access
+from .auth import Access
 from .cli import run_cli
 
 if TYPE_CHECKING:

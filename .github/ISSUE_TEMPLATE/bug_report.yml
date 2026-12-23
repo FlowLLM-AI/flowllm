@@ -32,7 +32,7 @@ body:
     attributes:
       label: Steps to reproduce
       description: Include the smallest command, request or application that reproduces the problem.
-      placeholder: flowdemo start job=greet name=Flow
+      placeholder: flowdemo run greet name=Flow
     validations:
       required: true
   - type: textarea

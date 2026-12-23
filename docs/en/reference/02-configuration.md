@@ -2,123 +2,110 @@
 
 [中文](../../zh/reference/02-configuration.md)
 
-For a single override, use `flowdemo start service.port=8090`. To reuse the configuration, save the following as `app.yaml`. See the [full defaults](../../defaults.yaml).
+Save as `app.yaml`. See the [generated defaults](../../defaults.yaml).
 
 ```yaml
-workspace_dir: .flowdemo-test
+workspace:
+  root: .flowdemo-test
+  instance: demo-local
 service:
   port: 8090
-  mcp:
-    prefix: flowdemo_
-    jobs: [greet]
+  mcp: {prefix: demo_}
+  web:
+    enabled: true
+    role: viewer
+    read_only: true
+    auth: {type: anonymous}
+jobs:
+  languages: {exposure: http}
 skill:
   language: en
 ```
 
-Choose one launch method in terminal A. The following uses the file. Command-line overrides take precedence.
-
 ```sh
-flowdemo start config=app.yaml
+flowdemo config check --config app.yaml
+flowdemo config explain --config app.yaml --role viewer --path jobs.languages.exposure
+flowdemo start --config app.yaml
 ```
 
-Run these in the same directory in terminal B. An existing `FLOWLLM_URL` overrides the client address from the file.
-
-```sh
-flowdemo health_check config=app.yaml
-flowdemo greet config=app.yaml name=Flow
-flowdemo build_skill config=app.yaml --output skills/flowdemo/SKILL.md
-```
-
-MCP at `http://127.0.0.1:8090/mcp` exposes only `flowdemo_greet`. HTTP still serves `/greet` and `/languages`. Stop with `flowdemo daemon stop config=app.yaml`.
+Open `http://127.0.0.1:8090/`. In a second terminal run `flowdemo greet --config app.yaml name=Flow`. The page can call `greet` and `languages`. MCP lists only `demo_greet`. Stop with `flowdemo daemon stop --config app.yaml`.
 
 ## Configuration sources
 
-The application selects Python modules with `modules`. YAML refers to names declared by `@register`. For example, `backend: greet_step` selects a step and `greeter: default` points to an instance. Module paths are not configuration fields.
+Python declares `Application.modules`, `profiles` and package resources. YAML selects a declared `profile`, registered backends and installed plugins. `config check` validates dependencies, schedules, roles, credentials and assets without starting the service. `config explain` lists permitted jobs and reports the source of a setting without printing its value.
 
-| Preset | Loaded when | Jobs added |
-| --- | --- | --- |
-| [default.yaml](../../../flowllm/builtin/config/default.yaml) | All applications | `version`, `help`, `health_check`, `build_skill` |
-| [operations.yaml](../../../flowllm/builtin/config/operations.yaml) | Selected with `presets: [operations]` | `manage_jobs`, `machine_status`, `manage_components`, `manage_plugins` |
-| [managed.yaml](../../../flowllm/builtin/config/managed.yaml) | Automatically in managed mode | `manage_task`, `manage_service` |
-
-Of the built-in jobs, only `version`, `help`, `health_check`, and `build_skill` are published by default.
-
-The [loader](../../../flowllm/config/loader.py) merges these sources in order. Later values win. Dictionaries merge recursively and lists replace earlier lists in full.
-
-1. Framework defaults.
-2. Operations and application presets in the order specified by `presets`.
-3. `managed.yaml` in managed mode.
-4. Application defaults from `AppSpec.defaults`.
-5. `application_defaults` from enabled plugins. Job names must be unique, as must instance names within a component type.
-6. Application constructor arguments or CLI settings from `config=file` and explicit overrides. Command-line overrides take precedence over the file.
-
-The loader takes `presets` from explicit overrides, then application defaults, then framework defaults. An explicit `[]` clears inherited presets. It selects `plugins` from the merged configuration. Unknown fields are rejected.
-
-The configuration models supply field defaults. Presets declare jobs, components and overrides. Regenerate the reference from the repository root with `python -m flowllm.config > docs/defaults.yaml`. Duplicate YAML keys report the file and line. The CLI reports field paths such as `service.porrt` for an unknown option and `service.port` for an invalid port. The `machine_status.sections` role setting accepts only [known sections](03-builtin-jobs.md). Help and MCP list the permitted subset.
+Precedence runs from framework defaults through managed and operations definitions, plugin defaults, application presets, application defaults, profile defaults, deployment YAML and CLI overrides. Mappings merge recursively. Lists, each named role and the credential mapping are replaced in full. Duplicate YAML keys fail. Worker restarts reuse the plan. Stop and start the service to switch YAML.
 
 ## Application and skills
 
-| Field | Default | Meaning |
-| --- | --- | --- |
-| `workspace_dir` | `null` | Defaults to `.<app_name>` under the launch directory. Relative workspace paths resolve from the launch directory. |
-| `resource_dir` | `resource` | Directory relative to the workspace. With `data/feeds`, both application and Task contexts resolve `paths.resource` to `<workspace_dir>/data/feeds`. Absolute paths and `..` are rejected. |
-| `presets`, `plugins` | `[]` | Preset names and enabled plugin names |
-| `timezone` | `UTC` | Cron time zone, such as `Asia/Shanghai` |
-| `job_history_limit` | `100` | Completed records retained per job. Set to 0 to keep none. |
-| `skill.language` | `en` | Either `en` or `zh` |
-| `skill.description` | Empty string | App purpose and trigger for the skill. A packaged translation can set `description`. |
-| `skill.examples` | `{}` | JSON arguments by raw job name. Local generation validates them for CLI and MCP examples. Remote generation omits them. |
-| `skill.templates` | `{}` | Introductions by application version and language. Set `AppSpec.skill_locales` in Python for packaged translations. See [Generate an agent skill](../getting-started/03-skill.md). |
-| `components` | `{}` | `backend` and constructor arguments by component type and instance name |
-| `jobs` | Merged from presets | Configure the fields below under each original job name |
+```python
+from flowllm import Application, AppSpec, Profile, Settings
+
+
+class Options(Settings):
+    model: str = "baseline"
+
+
+class Demo(Application):
+    spec = AppSpec("demo", "1", settings_model=Options)
+    profiles = {"online": Profile(), "offline": Profile()}
+```
+
+`Demo(profile="offline", app={"model": "test"})` supplies `ctx.settings.model` to steps and tasks. Select additional modules with `Profile(modules=(training,))`. `AppSpec.defaults`, `Profile.defaults` and `AppSpec.presets` use package resources such as `flowdemo:default.yaml`.
+
+Set `Profile.settings_model` to override `AppSpec.settings_model` for one profile. For example, an online service can require a model list while an offline service rejects that field. Workers and task processes validate `app` with the same model.
+
+`workspace.root` defaults to `.<app>` under the launch directory. `workspace.resource_dir` defaults to `resource` inside that root. `workspace.instance` defaults to the application and hostname. Assign each daemon a unique ID on shared storage. `workspace.state_root` relocates `daemon/<instance>` and `logs/<instance>`. Outputs stay under `tasks/<type>/<id>` in the business root. Use a fresh instance when upgrading to 0.4.6. Unversioned databases are rejected.
+
+`skill.language`, `skill.description`, `skill.examples` and `skill.templates` control [generated instructions](../getting-started/03-skill.md). `job_history_limit` defaults to 100 records per job in the current worker.
 
 ## Job settings
 
-These defaults apply to new jobs. Write each step as `{backend: implementation, option: value}`. Refer to dependencies by instance name.
+```yaml
+jobs:
+  report:
+    mode: json
+    effect: read
+    exposure: http
+    steps: [{backend: version_step}]
+schedules:
+  morning:
+    job: report
+    cron: "0 9 * * 1-5"
+    timezone: Asia/Shanghai
+```
 
-FlowDemo already sets `enable_serve: true` for `greet` and `languages`. Explicitly publish new jobs. Without credentials, only local clients can call published jobs that permit anonymous access. Once authentication is enabled, even jobs with `requires_auth=false` require a token.
-
-| Field under `jobs.<name>` | Default | Meaning |
-| --- | --- | --- |
-| `backend` | `base` | Built-in options include `base`, `stream`, `cron`, and `background` |
-| `description`, `description_zh` | Empty string | Tool description and Chinese skill description |
-| `enabled` | `true` | Allow execution. Disabled jobs still need valid definitions. |
-| `enable_serve` | `false` | Allow publication through the service |
-| `requires_auth` | `false` | Block anonymous calls when no token is configured |
-| `parameters` | `null` | JSON Schema for a dictionary request. Omit when any step declares `input_model`. |
-| `steps` | `[]` | Non-cron jobs require a nonempty list of steps |
-| `init_steps`, `cron_steps` | `[]` | Cron initialization is optional. Scheduled steps are required. |
-| `cron` | `null` | Cron expression, such as `"0 9 * * *"` |
-| `interval` | `1` | Seconds to wait after a successful background run. Must be positive. |
-| `lock_group` | `null` | Mutual exclusion group for scheduling. Defaults to the job name. |
-| `cancellable` | `false` | Allow cancellation. Stream and background jobs allow it by default. |
-
-Start job names with an ASCII letter, followed by letters, digits, or underscores. Avoid collisions with `start`, `daemon`, `plugins`, `docs`, `redoc`, and the MCP path.
+Steps and components use a registered `backend`, typed `settings` and named `refs`. Choose one input model or `parameters`. Jobs return `json` by default or `stream` for SSE. Set `enabled: false` to disable a job. Use `cancellable: true` for cancellable JSON jobs. Declare `effect: submit` and `tasks: [counter]` for [task submission](../guides/03-tasks.md). Configure [schedules](../guides/02-jobs.md) separately.
 
 ## Service, roles, and environment variables
 
-| Field | Default | Meaning |
-| --- | --- | --- |
-| `service.host` / `service.port` | `127.0.0.1` / `8080` | Listen address and port |
-| `service.jobs` | `null` | Shared job allowlist for HTTP and MCP |
-| `service.token_env` | `FLOWLLM_TOKEN` | Environment variable holding the administrator token. The CLI reads it too. |
-| `service.mcp.enabled` / `service.mcp.path` | `true` / `/mcp` | Whether to mount MCP and where |
-| `service.mcp.prefix` | Empty string | Prepend directly to the job name. Use letters, digits, underscores, dots, and hyphens. The resulting name can have at most 128 characters. |
-| `service.mcp.jobs` | `null` | Additional filter for MCP |
-| `access.tokens` | `{}` | Map token environment variable names to roles |
-| `access.roles` | `{}` | Each role’s `jobs` lists visible jobs and can restrict `actions`, `targets`, and `sections` |
+`exposure` defaults to `internal`. `http` permits `POST /jobs/{job}` and remote CLI. `tool` also permits MCP discovery of JSON jobs. `service.mcp` controls `enabled`, `path` and `prefix`. Use authentication and protected transport when binding externally.
 
-In both allowlists, `null` adds no restriction and `[]` hides every job. Use **original job names** for allowlists, roles, and permissions. Publication requires `enabled`, `enable_serve`, allowlist membership, and role access. MCP publishes only `base` jobs and excludes `manage_service`.
+```yaml
+service:
+  token_env: FLOWLLM_TOKEN
+  web:
+    enabled: true
+    role: viewer
+    read_only: true
+    auth: {type: basic, username: studio, password_env: STUDIO_PASSWORD}
+access:
+  anonymous: null
+  roles:
+    viewer:
+      jobs: {greet: {}, languages: {}}
+  tokens: {READER_TOKEN: viewer}
+```
 
-`FLOWLLM_URL` overrides the CLI destination and leaves the listener unchanged. For wildcard listeners (`0.0.0.0` or `::`), the CLI defaults to loopback and a locally generated skill uses that address. A remotely generated skill omits the address. See [example.env](../../../example.env).
+`service.token_env` selects the administrator token. Named tokens each have their own identity and grant a role. Without tokens, loopback uses `access.anonymous` if configured. The built-in public role grants four system queries. FlowDemo adds two greetings. With any token configured all service and MCP calls require bearer authentication. See [deployment](../operations/01-deployment.md).
 
-Once any token is configured, every HTTP job request and MCP connection needs a valid bearer token, including `help` and `health_check`. See [Deployment and authentication](../operations/01-deployment.md).
+Web is off by default. Declare packaged `AppSpec.web_assets` or a `service.web.static_dir` containing `index.html`. Basic authentication protects pages, assets and `POST /api/{job}`. Anonymous Web requires explicit loopback mode. A read-only role accepts explicit `read` JSON jobs and rejects management, submission and write operations. Application code must keep the data read-only.
 
-`targets` refers to job names for `manage_jobs`, task types for `manage_task`, plugin names for `manage_plugins`, and `kind.name` (for example, `machine.default`) for `manage_components`. Use `sections` to restrict `machine_status`. Omitted filters add no restriction.
+`service.web.max_body_bytes` limits each `/api/` request to 1048576 bytes by default. To support target permissions in a custom step, declare `supports_targets = True` and check each target with `ctx.caller.allows(job, target=...)`.
 
 ## CLI environment
 
-Since 0.4.5, service startup, local one-off jobs and remote CLI calls search the current directory and up to five parents for the nearest `.env`. Run these commands only in trusted directories. Importing the Python SDK leaves the environment unchanged. Separate curl and MCP clients must supply their own credentials.
+Service startup, local one-off jobs and remote CLI calls search the current directory and up to five parents for the nearest `.env`. Run these commands only in trusted directories. Importing the Python SDK leaves the environment unchanged. Separate curl and MCP clients must supply their own credentials.
 
 Use one `KEY=value` per line. Blank lines, comments, single or double quotes and an optional `export ` prefix are supported. Values are literal. There is no variable expansion or command execution. Keep secrets out of command arguments, YAML and version control.
 
@@ -134,6 +121,7 @@ The daemon keeps the launch directory, selected paths, original environment and 
 
 | Field | Default | Meaning |
 | --- | --- | --- |
+| `daemon.cpu` / `daemon.gpu` | `null` | Optional capacity per daemon in declared task units |
 | `daemon.max_running` / `daemon.max_queued` | 8 / 100 | Maximum concurrent tasks and additional queued tasks |
 | `daemon.history_limit` | 1000 | Maximum eligible completed task records retained during cleanup |
 | `daemon.retention_days` / `daemon.failure_days` | 7 / 30 | Retention in days for regular terminal records and failures |

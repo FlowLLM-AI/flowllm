@@ -2,11 +2,13 @@
 
 import yaml
 
-from ..core import Application
+from ..builtin.config import DEFAULT
+from ..schema import ApplicationConfig
+from .loader import resource
 
 
 def main():
-    _, settings, _ = Application.plan({}, managed=False)
+    settings = ApplicationConfig.model_validate(resource(DEFAULT))
     print("# Generated with python -m flowllm.config > docs/defaults.yaml")
     print(yaml.safe_dump(settings.model_dump(mode="json"), sort_keys=False), end="")
 

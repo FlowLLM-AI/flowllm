@@ -5,24 +5,31 @@ import sys
 import pytest
 from httpx import ASGITransport, AsyncClient
 
-from flowllm import Application, AppSpec, BaseComponent, BaseStep, FlowError, Ref, Request, register
+from flowllm import Application, AppSpec, BaseComponent, BaseStep, FlowError, Ref, Request, Settings, register
 from flowllm.services import HttpService
 
 __all__ = ["Echo", "Node"]
 
 
-@register("node")
-class Node(BaseComponent):
+class NodeSettings(Settings):
+    fail: bool = False
+
+
+class NodeBase(BaseComponent):
     component_type = "node"
 
-    def __init__(self, *, parent=None, **settings):
-        super().__init__(**settings)
-        self.parent = self.bind(parent, Node, optional=True)
+
+@register("node")
+class Node(NodeBase):
+    component_type = "node"
+
+    settings_model = NodeSettings
+    parent = Ref(NodeBase, optional=True)
 
     async def _start(self):
         assert isinstance(self.app, Sample)
         self.app.trace.append("+" + self.name)
-        if self.settings.get("fail"):
+        if self.settings.fail:
             raise RuntimeError("failed")
 
     async def _close(self):
@@ -39,8 +46,7 @@ class Echo(BaseStep):
     input_model = Message
     node = Ref(Node)
 
-    async def execute(self):
-        ctx = self.context
+    async def execute(self, ctx):
         assert self.node.is_started
         assert not hasattr(self, "invoked")
         self.invoked = True
@@ -58,11 +64,12 @@ class Sample(Application):
         self.trace = []
         super().__init__(
             components={
-                "node": nodes or {"child": {"backend": "node", "parent": "root"}, "root": {"backend": "node"}}
+                "node": nodes
+                or {"child": {"backend": "node", "refs": {"parent": "root"}}, "root": {"backend": "node"}}
             },
             jobs={
-                "say": {"steps": [{"backend": "echo", "node": "child"}]},
-                "stream": {"backend": "stream", "steps": [{"backend": "echo", "node": "child"}]},
+                "say": {"steps": [{"backend": "echo", "refs": {"node": "child"}}]},
+                "stream": {"mode": "stream", "steps": [{"backend": "echo", "refs": {"node": "child"}}]},
             },
             **kw,
         )
@@ -84,13 +91,16 @@ async def test_start_close_and_bounded_history():
 
 async def test_failed_start_rolls_back_and_cycles_are_rejected():
     app = Sample(
-        nodes={"child": {"backend": "node", "parent": "root", "fail": True}, "root": {"backend": "node"}}
+        nodes={
+            "child": {"backend": "node", "refs": {"parent": "root"}, "settings": {"fail": True}},
+            "root": {"backend": "node"},
+        }
     )
     with pytest.raises(RuntimeError):
         await app.start()
     assert app.trace == ["+root", "+child", "-child", "-root"]
     with pytest.raises(ValueError, match="cycle"):
-        Sample(nodes={"child": {"backend": "node", "parent": "child"}})
+        Sample(nodes={"child": {"backend": "node", "refs": {"parent": "child"}}})
 
 
 async def test_start_rejects_a_borrowed_node_closed_by_its_owner():
@@ -136,7 +146,7 @@ async def test_concurrent_lazy_start_can_call_a_job_with_another_dependency(monk
     monkeypatch.setattr(Node, "_start", start)
     nodes = {
         "other": {"backend": "node"},
-        "child": {"backend": "node", "parent": "root"},
+        "child": {"backend": "node", "refs": {"parent": "root"}},
         "root": {"backend": "node"},
     }
     async with Sample(lazy_components=True, nodes=nodes) as app:
@@ -169,8 +179,8 @@ async def test_visibility_and_scoped_machine_status(monkeypatch):
     }
     app = Application(
         presets=["operations"],
-        jobs={"machine_status": {"enable_serve": True}},
-        service={"mcp": {"enabled": False}, "jobs": ["help", "machine_status"]},
+        jobs={"machine_status": {"exposure": "http"}, "version": {"exposure": "internal"}},
+        service={"mcp": {"enabled": False}},
         access=access,
     )
     async with (
@@ -181,12 +191,12 @@ async def test_visibility_and_scoped_machine_status(monkeypatch):
             headers={"Authorization": "Bearer reader"},
         ) as c,
     ):
-        assert (await c.post("/version")).status_code == 404
-        jobs = {job["name"]: job for job in (await c.post("/help")).json()["answer"]}
+        assert (await c.post("/jobs/version")).status_code == 404
+        jobs = {job["name"]: job for job in (await c.post("/jobs/help")).json()["answer"]}
         assert jobs.keys() == {"help", "machine_status"}
         sections = jobs["machine_status"]["parameters"]["properties"]["sections"]
         assert sections["anyOf"][0]["items"]["enum"] == ["memory"]
-        value = (await c.post("/machine_status")).json()["answer"]
+        value = (await c.post("/jobs/machine_status")).json()["answer"]
         assert set(value["sections"]) == {"memory"}
         assert value["sections"]["memory"]["data"]["total_bytes"] > 0
-        assert (await c.post("/machine_status", json={"sections": ["cpu"]})).status_code == 403
+        assert (await c.post("/jobs/machine_status", json={"sections": ["cpu"]})).status_code == 403

@@ -21,8 +21,8 @@
 | --- | --- | --- |
 | `service.host` | `127.0.0.1` | 监听地址。跨机器访问需配置鉴权 |
 | `service.port` | `8080` | CLI、HTTP 和 MCP 共用的端口，可选 1 到 65535 |
-| `workspace_dir` | `.flowdemo/` | 相对启动目录解析，保存服务状态 |
-| `config` | 可省略 | 加载 YAML，例如 `config=app.yaml`。同名命令行参数优先 |
+| `workspace.root` | `.flowdemo/` | 相对启动目录解析，保存服务状态 |
+| `--config` | 可省略 | 加载 YAML，例如 `--config app.yaml`。同名命令行参数优先 |
 | `service.mcp.enabled` | `true` | 设为 `false` 可停用 MCP，保留 CLI 和 HTTP |
 | `service.mcp.path` | `/mcp` | MCP 客户端连接路径 |
 | `service.mcp.prefix` | 空 | 只给 MCP 工具名加前缀，CLI 和 HTTP 仍用原名 |
@@ -32,7 +32,7 @@
 
 ```sh
 # 可选：下例只修改端口，地址和工作区使用默认值
-flowdemo start service.host=127.0.0.1 service.port=8090 workspace_dir=.flowdemo
+flowdemo start service.host=127.0.0.1 service.port=8090 workspace.root=.flowdemo
 ```
 
 终端 B 把 `FLOWLLM_URL` 设为服务根地址，不带 `/mcp` 或任务名。该变量只改变客户端连接地址。
@@ -43,7 +43,7 @@ flowdemo health_check
 flowdemo greet name=Flow
 ```
 
-MCP 地址相应变为 `http://127.0.0.1:8090/mcp`，HTTP 调用地址为 `http://127.0.0.1:8090/greet`。切回默认示例前，在启动目录执行 `flowdemo daemon stop`，在客户端执行 `unset FLOWLLM_URL`。
+MCP 地址相应变为 `http://127.0.0.1:8090/mcp`，HTTP 调用地址为 `http://127.0.0.1:8090/jobs/greet`。切回默认示例前，在启动目录执行 `flowdemo daemon stop`，在客户端执行 `unset FLOWLLM_URL`。
 
 ## 什么时候需要 token
 
@@ -64,7 +64,7 @@ flowdemo start service.host=127.0.0.1 service.port=8080
 ```sh
 export FLOWLLM_TOKEN="<same-private-token>"
 flowdemo greet name=Flow
-curl -H "Authorization: Bearer $FLOWLLM_TOKEN" --json '{"name":"Flow"}' http://127.0.0.1:8080/greet
+curl -H "Authorization: Bearer $FLOWLLM_TOKEN" --json '{"name":"Flow"}' http://127.0.0.1:8080/jobs/greet
 ```
 
 MCP 客户端选择 Streamable HTTP，连接 `http://127.0.0.1:8080/mcp`，把同一令牌填入 Bearer Token。缺少令牌或令牌错误会返回 HTTP 401。权限受限的用户只能看到获准的工具。SDK 在进程内执行，不经过服务鉴权。
@@ -78,19 +78,19 @@ MCP 客户端选择 Streamable HTTP，连接 `http://127.0.0.1:8080/mcp`，把�
 接着上例操作时，先在启动目录执行 `flowdemo daemon stop` 释放端口。下面的 curl 示例假设本机免鉴权。若保留鉴权，给 curl 加上 `-H "Authorization: Bearer $FLOWLLM_TOKEN"`。
 
 ```sh
-flowllm start workspace_dir=.flowllm service.host=127.0.0.1 service.port=8080
+flowllm start workspace.root=.flowllm service.host=127.0.0.1 service.port=8080
 ```
 
-在终端 B 运行 `flowllm health_check` 和 `flowllm version`，也可以用 `curl --json '{}' http://127.0.0.1:8080/version`。HTTP、SSE 和 MCP 共用一个端口。
+在终端 B 运行 `flowllm health_check` 和 `flowllm version`，也可以用 `curl --json '{}' http://127.0.0.1:8080/jobs/version`。HTTP、SSE 和 MCP 共用一个端口。
 
 | 位置 | 保存内容 |
 | --- | --- |
-| `<工作区>/daemon/state.db` | 任务、去重记录、调度暂停与维护状态等 |
-| `<工作区>/daemon/endpoint.json` | 本地管理连接信息，限制访问并避免分享 |
-| `<启动目录>/logs/<应用名>-<工作区摘要>/app.log` | Daemon 与 Worker 日志 |
+| `<工作区>/daemon/<instance>/state.db` | 任务、去重记录、调度暂停与维护状态等 |
+| `<工作区>/daemon/<instance>/endpoint.json` | 本地管理连接信息，限制访问并避免分享 |
+| `<工作区>/logs/<实例>/app.log` | Daemon 与 Worker 日志 |
 | 同一日志目录的 `tasks/<task_id>.log` | 单个任务的输出 |
 
-每个实例使用自己的私有工作区和端口。相对路径从启动目录解析。在另一个终端从同一目录运行 `flowllm daemon status`。切换到下面的运维示例前先运行 `flowllm daemon stop`。
+共享工作区的实例使用各自的 `workspace.instance`，同一机器上的端口也要分开。相对路径从启动目录解析。在另一个终端从同一目录运行 `flowllm daemon status`。切换到下面的运维示例前先运行 `flowllm daemon stop`。
 
 ### 2. 开启需要的管理工具
 
@@ -98,9 +98,9 @@ flowllm start workspace_dir=.flowllm service.host=127.0.0.1 service.port=8080
 
 ```sh
 flowllm start 'presets=["operations"]' \
-  jobs.manage_service.enable_serve=true \
-  jobs.machine_status.enable_serve=true \
-  jobs.manage_jobs.enable_serve=true
+  jobs.manage_service.exposure=http \
+  jobs.machine_status.exposure=http \
+  jobs.manage_jobs.exposure=http
 ```
 
 **管理终端**
@@ -116,15 +116,15 @@ flowllm manage_jobs action=list
 
 ### 3. 给只读用户分配权限
 
-将只读配置保存为 `reader.yaml`。在服务进程中设置 `READER_TOKEN`，如保留管理员令牌，两者值须不同。停止前一个示例后运行 `flowllm start config=reader.yaml`。
+将只读配置保存为 `reader.yaml`。在服务进程中设置 `READER_TOKEN`，如保留管理员令牌，两者值须不同。停止前一个示例后运行 `flowllm start --config reader.yaml`。
 
 ```yaml
 presets: [operations]
 jobs:
   machine_status:
-    enable_serve: true
+    exposure: tool
   manage_jobs:
-    enable_serve: true
+    exposure: tool
 access:
   tokens:
     READER_TOKEN: reader
@@ -170,6 +170,6 @@ Worker 重启期间 HTTP 连接可能短暂中断，本地 `daemon status` 仍�
 | 替换 Worker | `flowllm daemon restart request_key="recover-$(python -c 'import uuid; print(uuid.uuid4().hex)')"` |
 | 停止整个服务 | `flowllm daemon stop` |
 
-若使用自定义工作区，附上相同的 `workspace_dir=...` 或 `config=...`。停止前确认长任务的处理方式，正常退出会等待活跃任务结束。
+若使用自定义工作区，附上相同的 `workspace.root=...` 或 `--config ...`。停止前确认长任务的处理方式，正常退出会等待活跃任务结束。
 
 [故障排查](02-observability.md) · [管理参数表](../reference/03-builtin-jobs.md) · [文档首页](../index.md)

@@ -10,9 +10,9 @@ class HttpClient(BaseClient):
     async def _start(self):
         import httpx
 
-        token = os.environ.get(self.settings.get("token_env", "FLOWLLM_TOKEN"))
+        token = os.environ.get(self.settings.token_env)
         self.client = httpx.AsyncClient(
-            base_url=self.settings["url"],
+            base_url=self.settings.url,
             headers={"Authorization": "Bearer " + token} if token else {},
             timeout=60,
         )
@@ -22,7 +22,7 @@ class HttpClient(BaseClient):
             await self.client.aclose()
 
     async def call(self, job: str, **params) -> Response:
-        return Response.model_validate((await self.client.post("/" + job, json=params)).json())
+        return Response.model_validate((await self.client.post("/jobs/" + job, json=params)).json())
 
     async def list_actions(self) -> list[dict]:
         result = await self.call("help")

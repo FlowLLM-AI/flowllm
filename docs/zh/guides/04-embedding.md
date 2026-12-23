@@ -30,8 +30,8 @@ asyncio.run(main())
 ```python
 import asyncio
 from flowllm import Application
-from flowllm.components import LocalMachineComponent
-from flowllm.core import Caller
+from flowllm.components.machine import LocalMachineComponent
+from flowllm import Caller
 
 async def main():
     machine = LocalMachineComponent()
@@ -63,11 +63,11 @@ asyncio.run(main())
 ```python
 import asyncio
 import os
-from flowllm.components import HttpClient, MCPClient
+from flowllm.components.client import ClientSettings, HttpClient, MCPClient
 
 async def main():
     root = (os.getenv("FLOWLLM_URL") or "http://127.0.0.1:8080").rstrip("/")
-    for client in (HttpClient(url=root), MCPClient(url=root + "/mcp")):
+    for client in (HttpClient(settings=ClientSettings(url=root)), MCPClient(settings=ClientSettings(url=root + "/mcp"))):
         await client.start()
         try:
             print(await client.list_actions())

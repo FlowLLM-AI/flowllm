@@ -153,7 +153,7 @@
         <path class="icon" transform="translate(20 -13) scale(1.08)" d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM2 12h20M12 2c-6 5-6 15 0 20 6-5 6-15 0-20Z"/>
         <text x="61" y="7" class="label">HTTP</text>
       </g>
-      <text x="204" y="6" class="mono">POST /greet {"name":"Flow"}</text>
+      <text x="204" y="6" class="mono">POST /jobs/greet {"name":"Flow"}</text>
     </g>
   </g>
 

@@ -67,4 +67,4 @@ async def test_explicit_file_is_required_and_sdk_is_unchanged(tmp_path, monkeypa
         assert (await app.call("version")).success
         assert "DEMO_NEW" not in os.environ
     with pytest.raises(FlowError, match="Missing environment file"):
-        await cli(Application, ["start", "--env-file", "missing.env", "job=version"])
+        await cli(Application, ["run", "version", "--env-file", "missing.env"])

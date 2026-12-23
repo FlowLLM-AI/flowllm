@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FlowDemo</title>
+<style>
+body{margin:0;min-height:100svh;display:grid;place-items:center;color:#102b28;background:#f2f6f3;font:16px system-ui}
+main{width:min(90%,32rem)}h1{font-size:clamp(2rem,7vw,4rem);letter-spacing:-.05em;overflow-wrap:anywhere}
+small{color:#05674a;font-weight:700;letter-spacing:.08em}form{display:flex;gap:.4rem}
+input,button,select{min-width:0;border:1px solid #c4d6d1;background:white;color:inherit;padding:.8rem;border-radius:.7rem;font:inherit}
+input{flex:1}button{cursor:pointer;color:white;background:#05674a}
+</style>
+<main>
+<small>FLOWDEMO / GREET</small>
+<h1 aria-live="polite">Hello, Flow!</h1>
+<form>
+<input aria-label="Name" value="Flow" required>
+<select aria-label="Language"><option value="en">English</option><option value="zh">中文</option></select>
+<button>Greet</button>
+</form>
+</main>
+<script src="/assets/demo.js"></script>
+</html>

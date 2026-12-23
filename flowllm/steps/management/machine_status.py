@@ -10,8 +10,7 @@ class MachineStatusStep(BaseStep):
     input_model = MachineStatusRequest
     machine = Ref(MachineComponent)
 
-    async def execute(self):
-        ctx = self.context
+    async def execute(self, ctx):
         sections = ctx.request.sections
         allowed = ctx.caller.options("machine_status").get("sections")
         if allowed is not None:

@@ -53,8 +53,7 @@ class GreetStep(BaseStep):
     input_model = GreetRequest
     greeter = Ref(Greeter)
 
-    async def execute(self):
-        ctx = self.context
+    async def execute(self, ctx):
         ctx.response.answer = self.greeter.greet(ctx.request.name, ctx.request.language)
 
 
@@ -62,8 +61,8 @@ class GreetStep(BaseStep):
 class LanguagesStep(BaseStep):
     greeter = Ref(Greeter)
 
-    async def execute(self):
-        self.context.response.answer = list(self.greeter.templates)
+    async def execute(self, ctx):
+        ctx.response.answer = list(self.greeter.templates)
 ```
 
 `GreetRequest` 提供默认值，去掉字符串首尾空白，拒绝空姓名和不支持的语言代码。FlowLLM 还用这些字段生成 `help`、MCP 参数说明和 Agent 使用指南。
@@ -109,23 +108,36 @@ components:
     default: {backend: local}
 
 service:
-  mcp:
-    jobs: [greet, languages]
+  web:
+    role: viewer
+
+access:
+  roles:
+    public:
+      jobs: {version: {}, help: {}, health_check: {}, build_skill: {}, greet: {}, languages: {}}
+    viewer:
+      jobs: {greet: {}, languages: {}}
 
 jobs:
+  version: {exposure: http}
+  help: {exposure: http}
+  health_check: {exposure: http}
+  build_skill: {exposure: http}
   greet:
     description: Greet a person by name in English or Chinese.
     description_zh: 按姓名用中文或英文问候用户。
-    enable_serve: true
-    steps: [{backend: greet_step, greeter: default}]
+    exposure: tool
+    effect: read
+    steps: [{backend: greet_step, refs: {greeter: default}}]
   languages:
     description: List the language codes accepted by greet.
     description_zh: 列出 greet 支持的语言代码。
-    enable_serve: true
-    steps: [{backend: languages_step, greeter: default}]
+    exposure: tool
+    effect: read
+    steps: [{backend: languages_step, refs: {greeter: default}}]
 ```
 
-`enable_serve` 允许通过 HTTP 和远程 CLI 调用 Job。`service.mcp.jobs` 选择哪些 Job 对外提供 MCP 工具。`skill.examples` 为本地生成的使用指南提供示例参数。
+`exposure: tool` 允许 JSON Job 通过 HTTP 和 MCP 发布。服务未配置令牌时，本机匿名用户可以访问 `access.roles.public.jobs` 中的公开 Job。`refs` 按名称选择共享组件。
 
 ## 运行应用
 
@@ -134,7 +146,7 @@ jobs:
 ```sh
 flowdemo help name=greet
 flowdemo greet name=Flow
-curl --json '{"name":"Flow"}' "${FLOWLLM_URL:-http://127.0.0.1:8080}/greet"
+curl --json '{"name":"Flow"}' "${FLOWLLM_URL:-http://127.0.0.1:8080}/jobs/greet"
 ```
 
 启用鉴权时，给 `curl` 加上 `-H "Authorization: Bearer $FLOWLLM_TOKEN"`。两次问候都返回 `Hello, Flow!`。还可以试试 [MCP 和 Python SDK](../reference/01-api.md)，结束后执行 `flowdemo daemon stop`。

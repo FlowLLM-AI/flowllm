@@ -55,7 +55,7 @@ Use `flowdemo build_skill language=zh` for a Chinese guide. The `language` argum
 | --- | --- | --- |
 | Read a running service’s guide | `flowdemo build_skill` | `answer` in the JSON response |
 | Save a remote guide on the client | `flowdemo build_skill language=en --output SKILL.md` | `SKILL.md` in the current directory |
-| Use a local deployment configuration | `flowdemo start job=build_skill config=app.yaml --output SKILL.md` | `SKILL.md` in the current directory |
+| Use a local deployment configuration | `flowdemo run build_skill --config app.yaml --output SKILL.md` | `SKILL.md` in the current directory |
 
 `--output` takes a full file path and works with any job. To keep both languages, use `skills/flowdemo/SKILL.md` and `skills-zh/flowdemo/SKILL.md`.
 
@@ -68,7 +68,7 @@ Use `flowdemo build_skill language=zh` for a Chinese guide. The `language` argum
 | Job descriptions | `description` and optional `description_zh` on each job |
 | Layout and labels | FlowLLM’s [template](../../../flowllm/builtin/skill/SKILL.md.tmpl) and [English](../../../flowllm/builtin/skill/en.yaml) or [Chinese](../../../flowllm/builtin/skill/zh.yaml) text |
 
-Generate locally with `flowdemo start job=build_skill language=en --output .flowdemo/skills-local/flowdemo/SKILL.md` to include these sample arguments.
+Generate locally with `flowdemo run build_skill language=en --output .flowdemo/skills-local/flowdemo/SKILL.md` to include these sample arguments.
 
 ![FlowDemo uses its published jobs and examples to generate one agent guide.](../../figure/skill.svg)
 
@@ -80,7 +80,7 @@ skill:
 
 FlowLLM validates the example without running the job. The first example with a published MCP tool also supplies its JSON arguments. Without example values the guide still lists commands and parameters.
 
-Local `start job=build_skill` reads job definitions without starting business components. A published business step that requires `daemon_client` gets a managed-service note. You can [generate a task guide from the running service](../guides/03-tasks.md).
+For a deployment with daemon-only jobs, request the guide from the running service using `flowdemo build_skill`.` gets a managed-service note. You can [generate a task guide from the running service](../guides/03-tasks.md).
 
 For custom instructions, set `skill.description` or `skill.templates` in [configuration](../reference/02-configuration.md). A template can reference `$cli_greet`, which expands to `flowdemo greet name=Flow`. The generator skips introductions that reference unavailable commands. Packaged translations via `AppSpec.skill_locales` are optional.
 
@@ -104,8 +104,8 @@ The CLI creates missing parent directories and replaces the requested regular fi
 
 ## Local files and remote permissions
 
-The local build uses the service's publication rules (`enabled`, `enable_serve` and `service.jobs`). Private, cron and background jobs are excluded. Daemon-only jobs (`manage_service` and `manage_task`) require a managed worker and are absent from an embedded build. The guide marks authorization requirements. Actual access depends on the client's credentials.
+The guide lists enabled HTTP jobs and the subset marked `exposure: tool` for MCP. A remote caller only sees jobs and actions permitted for their identity.
 
-In the SDK, call `result = await app.call("build_skill", language="en")` and read the Markdown from `result.answer`. The HTTP job is enabled by default. Disable it with `jobs.build_skill.enable_serve=false`. The CLI handles `--output` locally and never sends the path to the server.
+In the SDK use `result = await app.call("build_skill", language="en")` and read `result.answer`. HTTP clients use `POST /jobs/build_skill`.
 
 Next → [Connect an agent](04-agent.md) · [Generator source](../../../flowllm/steps/system/build_skill.py) · [Documentation](../index.md)

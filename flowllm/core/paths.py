@@ -1,6 +1,8 @@
+import socket
 from dataclasses import dataclass
-from hashlib import sha256
 from pathlib import Path
+
+from ..schema.config import Workspace
 
 
 @dataclass(frozen=True)
@@ -8,13 +10,19 @@ class Paths:
     launch: Path
     workspace: Path
     app_name: str
-    resource_dir: str = "resource"
+    resource_dir: str
+    instance: str
+    state_root: Path
 
     @classmethod
-    def resolve(cls, app_name, workspace_dir=None, launch=None, *, resource_dir="resource"):
+    def resolve(cls, app_name, workspace=None, launch=None):
+        cfg = workspace or Workspace()
         start = Path(launch or Path.cwd()).resolve()
-        root = start / Path(workspace_dir or "." + app_name).expanduser()
-        return cls(start, root.resolve(), app_name, resource_dir)
+        root = (start / Path(cfg.root or "." + app_name).expanduser()).resolve()
+        state = (start / Path(cfg.state_root).expanduser()).resolve() if cfg.state_root else root
+        instance = cfg.instance or f"{app_name}-{socket.gethostname()}"
+        Workspace(instance=instance)
+        return cls(start, root, app_name, cfg.resource_dir, instance, state)
 
     @property
     def resource(self):
@@ -22,17 +30,12 @@ class Paths:
 
     @property
     def daemon(self):
-        return self.workspace / "daemon"
-
-    @property
-    def identity(self):
-        return self.app_name + "-" + sha256(str(self.workspace).encode()).hexdigest()[:16]
+        return self.state_root / "daemon" / self.instance
 
     @property
     def logs(self):
-        return self.launch / "logs" / self.identity
+        return self.state_root / "logs" / self.instance
 
     @property
     def socket(self):
-        # A loopback endpoint with a private discovery file avoids Unix socket path limits.
         return self.daemon / "endpoint.json"

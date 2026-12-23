@@ -3,33 +3,35 @@ import logging
 from types import ModuleType
 from typing import ClassVar
 
-from .. import builtin
 from .._version import __version__
-from ..config import assemble
 from ..jobs import StreamJob
-from ..plugin import PluginManager
+from ..jobs.executor import JobManager
 from ..schema import AppSpec, FlowError
+from ..schema.config import Profile
 from ..schema.job import uid
+from .access.policy import Caller, current_caller
 from .events import EventBus
 from .graph import ComponentGraph
-from .job_manager import JobManager
-from .paths import Paths
-from .registry import Registry
 from .schedules import Schedules
-from .scope import Caller, current_caller
 
 
 class Application:
     spec = AppSpec("flowllm", __version__)
     modules: ClassVar[tuple[ModuleType, ...]] = ()
 
+    profiles: ClassVar[dict[str, Profile]] = {}
+
     @classmethod
-    def plan(cls, config, managed):
-        registry = Registry(*builtin.modules(), *cls.modules)
-        plugins = PluginManager(registry)
-        settings = assemble(cls.spec, config, managed, plugins)
-        registry.freeze()
-        return registry, settings, plugins
+    def app_settings(cls, config):
+        profile = cls.profiles.get(config.profile)
+        model = profile.settings_model if profile and profile.settings_model else cls.spec.settings_model
+        return model.model_validate(config.app)
+
+    @classmethod
+    def plan(cls, config, managed=False, **options):
+        from ..config.plan import compile_plan
+
+        return compile_plan(cls, config, managed, **options)
 
     def __init__(
         self,
@@ -42,12 +44,20 @@ class Application:
         launch=None,
         scope=None,
         lazy_components=False,
+        runtime_plan=None,
         **config,
     ):
-        self.registry, self.config, self.plugins = self.plan(config, daemon_client is not None)
-        self.paths = Paths.resolve(
-            self.spec.app_name, self.config.workspace_dir, launch, resource_dir=self.config.resource_dir
+        if runtime_plan is not None and config:
+            raise ValueError("cannot override a compiled plan")
+        plan = runtime_plan or self.plan(config, daemon_client is not None, launch=launch, borrowed=borrowed)
+        self.runtime_plan = plan
+        self.registry, self.config, self.plugins, self.paths = (
+            plan.registry,
+            plan.config,
+            plan.plugins,
+            plan.paths,
         )
+        self.settings = self.app_settings(self.config)
         self.logger = logger if logger is not None else logging.getLogger(self.spec.app_name)
         self.worker_id = worker_id or uid()
         self.scheduler = scheduler

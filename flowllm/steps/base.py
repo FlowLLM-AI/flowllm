@@ -1,31 +1,16 @@
-from copy import deepcopy
+from typing import Any
 
-from ..core.dependencies import refs
+from ..schema import Settings
 
 
 class BaseStep:
     required_job: str | None = None
+    supports_targets = False
     input_model = None
+    output_model = None
+    event_model = None
+    settings_model: type[Settings] = Settings
+    settings: Any
 
-    def __init__(self, context, **kwargs):
-        self.context = context
-        for k, v in kwargs.items():
-            setattr(self, k, v)
-
-    @classmethod
-    def prepare(cls, app, path, **config):
-        components = {
-            attr: app.graph.resolve(
-                ref.kind, config.pop(attr, None), ref.base_cls, ref.optional, f"{path}.{attr}"
-            )
-            for attr, ref in refs(cls).items()
-        }
-
-        def create(context):
-            # Each call owns its settings. Shared components keep their identity.
-            return cls(context, **deepcopy(config), **components)
-
-        return create
-
-    async def execute(self):
+    async def execute(self, ctx):
         raise NotImplementedError

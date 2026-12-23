@@ -8,9 +8,9 @@ import pytest
 from flowllm import Application, __version__
 from flowllm.builtin.config import DEFAULT
 from flowllm.components.machine.gpu import apple
-from flowllm.config import ServiceConfig, loader, resource
+from flowllm.config import ServiceConfig, resource
 from flowllm.core import Caller
-from flowllm.core.scope import current_caller
+from flowllm.core.access.policy import current_caller
 from flowllm.schema import MCPConfig
 from flowllm.services import Access
 
@@ -25,7 +25,7 @@ def test_embedded_app_leaves_servers_and_probes_unloaded():
 import sys
 from flowllm import Application, services
 
-assert "flowllm.components" not in sys.modules
+assert not {"flowllm.components.machine", "flowllm.components.client", "flowllm.components.daemon_client"} & sys.modules.keys()
 assert "HttpService" in dir(services)
 Application()
 deferred = {"croniter", "fastapi", "fastmcp", "httpx", "jsonschema", "psutil", "uvicorn",
@@ -48,15 +48,17 @@ def test_builtin_jobs_are_private_unless_published():
     operations = {"machine_status", "manage_components", "manage_jobs", "manage_plugins"}
     assert Application().config.jobs.keys() == public
     assert Application(presets=["operations"]).config.jobs.keys() == public | operations
-    _, managed, _ = Application.plan({"presets": ["operations"]}, managed=True)
+    managed = Application.plan({"presets": ["operations"]}, managed=True).config
     assert managed.jobs.keys() == public | operations | {"manage_task", "manage_service"}
-    assert {name for name, job in managed.jobs.items() if job.enable_serve} == public
+    assert {name for name, job in managed.jobs.items() if job.exposure != "internal"} == public
 
 
 def test_framework_presets_can_be_enabled_and_overridden(monkeypatch):
     defaults = resource(DEFAULT)
     defaults["presets"] = ["operations"]
-    monkeypatch.setattr(loader, "resource", lambda ref: defaults if ref == DEFAULT else resource(ref))
+    monkeypatch.setattr(
+        "flowllm.config.plan.resource", lambda ref: defaults if ref == DEFAULT else resource(ref)
+    )
     assert "machine_status" in Application().config.jobs
     assert "machine_status" not in Application(presets=[]).config.jobs
 
@@ -98,7 +100,8 @@ def test_public_routes_and_local_only(monkeypatch):
     monkeypatch.delenv("FLOWLLM_TOKEN", raising=False)
     app = Application(
         presets=["operations"],
-        jobs={"manage_jobs": {"enable_serve": True}, "version": {"requires_auth": True}},
+        jobs={"manage_jobs": {"exposure": "http"}},
+        access={"roles": {"public": {"jobs": {"health_check": {}, "help": {}, "build_skill": {}}}}},
     )
     public = Access(app).authenticate({}, "http")
     assert set(app.job_manager.public(public)) == {"health_check", "help", "build_skill"}

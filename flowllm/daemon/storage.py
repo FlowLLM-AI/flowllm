@@ -19,6 +19,10 @@ def digest(value):
 class Store:
     def __init__(self, path):
         self.db = sqlite3.connect(path)
+        version = self.db.execute("PRAGMA user_version").fetchone()[0]
+        if version != 5 and (version or self.db.execute("SELECT 1 FROM sqlite_master LIMIT 1").fetchone()):
+            self.db.close()
+            raise ValueError("unsupported state schema: select a new workspace.instance")
         self.db.row_factory = sqlite3.Row
         self.db.executescript("""
         PRAGMA auto_vacuum=INCREMENTAL;
@@ -26,9 +30,7 @@ class Store:
             id TEXT PRIMARY KEY, owner TEXT, name TEXT, state TEXT, finished REAL,
             reconcile INTEGER, payload TEXT, params TEXT);
         CREATE TABLE IF NOT EXISTS task_order(seq INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT UNIQUE);
-        INSERT INTO task_order(id)
-            SELECT id FROM tasks WHERE NOT EXISTS (SELECT 1 FROM task_order) ORDER BY rowid;
-        -- Keep the sequence in sync even when an older daemon writes to this workspace.
+        PRAGMA user_version=5;
         CREATE TRIGGER IF NOT EXISTS tasks_order_insert AFTER INSERT ON tasks BEGIN
             INSERT INTO task_order(id) VALUES (NEW.id);
         END;

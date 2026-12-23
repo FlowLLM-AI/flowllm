@@ -1,9 +1,11 @@
 from dataclasses import asdict
 
-from ..core import BaseComponent
+from ..core.access.policy import current_execution
 from ..core.registry import register
-from ..core.scope import current_execution
 from ..schema import FlowError
+from .base import BaseComponent
+
+__all__ = ["DaemonClient"]
 
 
 @register("local")
@@ -33,7 +35,7 @@ class DaemonClient(BaseComponent):
         """Allow retention cleanup after the application commits a terminal task's outcome."""
         return await self.internal("ack", task_id=task_id, caller=asdict(caller))
 
-    async def submit(self, name, args, request_key, *, caller, origin=None):
+    async def submit(self, name, args, request_key, *, caller):
         execution = current_execution.get() or {}
         source = {
             k: execution[k] for k in ("job", "worker_id", "execution_id", "request_id") if k in execution
@@ -44,7 +46,7 @@ class DaemonClient(BaseComponent):
             args=args,
             request_key=request_key,
             caller=asdict(caller),
-            origin=dict(source, **(origin or {})),
+            origin=source,
         )
         if execution:
             execution["task_ids"].append(result["task_id"])

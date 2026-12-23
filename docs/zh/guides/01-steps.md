@@ -12,7 +12,7 @@ components:
     default: {backend: local}
 ```
 
-两个 Job 在 [default.yaml](../../../flowdemo/flowdemo/default.yaml) 中都选择 `greeter: default`。每个应用实例只启动一次该组件。每次调用 Job 都会创建独立的上下文，同一次调用中的所有 Step 共享这个上下文。
+两个 Job 在 [default.yaml](../../../flowdemo/flowdemo/default.yaml) 中都选择 `refs: {greeter: default}`。每个应用实例只启动一次该组件。每次调用 Job 都会创建独立的上下文，同一次调用中的所有 Step 共享这个上下文。
 
 ## 2. 在多个 Step 之间传递数据
 
@@ -25,16 +25,14 @@ components:
 ```python
 @register("normalize")
 class Normalize(BaseStep):
-    async def execute(self):
-        ctx = self.context
+    async def execute(self, ctx):
         ctx.values["person"] = ctx.arguments["name"].strip().title()
 
 @register("welcome")
 class Welcome(BaseStep):
     greeter = Ref(Greeter)
 
-    async def execute(self):
-        ctx = self.context
+    async def execute(self, ctx):
         ctx.response.answer = self.greeter.greet(ctx.values["person"])
 ```
 
@@ -45,17 +43,18 @@ class Welcome(BaseStep):
 ```yaml
 jobs:
   welcome:
-    enable_serve: true
+    exposure: tool
+    effect: read
     parameters:
       properties:
         name: {type: string, minLength: 1}
       required: [name]
     steps:
       - {backend: normalize}
-      - {backend: welcome, greeter: default}
+      - {backend: welcome, refs: {greeter: default}}
 ```
 
-在终端 A 用 `flowdemo start` 启动更新后的应用。在终端 B 运行 `flowdemo welcome name=ada`，应得到 `Hello, Ada!`。要在 MCP 中调用，还要把 `welcome` 加入 FlowDemo 的 `service.mcp.jobs`。每次执行 Step 都会复制列表、字典等普通配置。在 `ctx.values` 中保存中间结果。通过 `Ref` 注入的组件仍然共享。
+在应用默认配置 `access.roles.public.jobs` 下加入 `welcome: {}`，重新启动服务，执行 `flowdemo welcome name=ada`，预期返回 `Hello, Ada!`。
 
 同一次调用的 Step 共用一个 `ctx.request`。用 YAML `parameters` 时它是字典，读取 `ctx.request["name"]`。任一 Step 声明了 `input_model` 时，省略 `parameters`，用 `ctx.request.name` 读取属性。其他 Step 可省略模型或声明同一个类。模型冲突会在装配时报告。
 
@@ -74,18 +73,32 @@ jobs:
 
 ## 3. 组件之间的依赖
 
-在构造函数里用 `bind()` 声明依赖，等依赖组件启动后再使用。
+组件和 Step 都用 `Ref` 声明依赖。启动前检查名称、类型和依赖环，按需加载的组件也会检查。
 
 ```python
+from flowllm import Settings
+
+
+class ReportSettings(Settings):
+    title: str = "Summary"
+
+
 @register("local")
 class Reporter(BaseComponent):
     component_type = "reporter"
-
-    def __init__(self, *, greeter, **settings):
-        super().__init__(**settings)
-        self.greeter = self.bind(greeter, Greeter)
+    settings_model = ReportSettings
+    greeter = Ref(Greeter)
 ```
 
-将 `Reporter` 加入 `__all__` 后，实例配置中的 `greeter: default` 指向前面的问候组件。连接放在 `_start()` 打开，在 `_close()` 释放，后者也要能处理启动中途失败的情况。只有声明为 `optional=True` 的依赖才可以省略实例名。
+```yaml
+components:
+  greeter:
+    default: {backend: local}
+  reporter:
+    default:
+      backend: local
+      refs: {greeter: default}
+      settings: {title: Daily}
+```
 
-[Job 与调度](02-jobs.md) · [组件依赖解析](../../../flowllm/core/graph.py) · [文档首页](../index.md)
+通过 `self.settings.title` 读取标题。应用配置用 `ctx.settings`，本次输入用 `ctx.request`，中间值用 `ctx.values`。JSON 的最后一个 Step 可声明 `output_model`，流式 Job 可由一个 Step 声明 `event_model`。

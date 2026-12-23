@@ -17,14 +17,14 @@ def mock_http(monkeypatch, handler):
     monkeypatch.setattr(httpx, "AsyncClient", client)
 
 
-@pytest.mark.parametrize("job", ["", "null", "false"])
+@pytest.mark.parametrize("job", ["", "job=x", " "])
 async def test_invalid_local_job_never_starts_daemon(job, monkeypatch):
     async def unexpected_start(self):
         pytest.fail("A job argument must never start the daemon")
 
     monkeypatch.setattr(Supervisor, "run", unexpected_start)
     with pytest.raises(FlowError, match="job"):
-        await cli(Application, ["start", "job=" + job])
+        await cli(Application, ["run", job])
 
 
 @pytest.mark.parametrize("body", [{"detail": "not found"}, {"success": False, "metadata": {"error": {}}}])
@@ -42,7 +42,7 @@ def test_remote_http_errors_exit_unsuccessfully(body, monkeypatch, capsys):
 
 
 def test_validation_location_without_input(monkeypatch, capsys):
-    monkeypatch.setattr(sys, "argv", ["flowllm", "start", "job=version", "service.port=sample-value"])
+    monkeypatch.setattr(sys, "argv", ["flowllm", "config", "check", "service.port=sample-value"])
     with pytest.raises(SystemExit):
         run_cli(Application)
     error = capsys.readouterr().err
@@ -61,8 +61,10 @@ def test_duplicate_config_key_includes_filename_and_line(tmp_path):
     assert read_config(path)["example"]["port"] == 8090
 
 
-async def test_management_cursor_round_trip():
-    args = ["start", "job=manage_jobs", 'presets=["operations"]', "action=list", "limit=2"]
+async def test_management_cursor_round_trip(tmp_path):
+    cfg = tmp_path / "app.yaml"
+    cfg.write_text("presets: [operations]")
+    args = ["run", "manage_jobs", "--config", str(cfg), "action=list", "limit=2"]
     first = await cli(Application, args)
     assert isinstance(first, dict)
     cursor = first["answer"]["next_cursor"]
@@ -76,27 +78,27 @@ async def test_management_cursor_round_trip():
 
 async def test_output_is_a_client_option_for_local_and_remote_jobs(tmp_path, monkeypatch):
     out = tmp_path / "results/with spaces.txt"
-    result = await cli(Application, ["start", "--output", str(out), "job=version"])
+    result = await cli(Application, ["run", "version", "--output", str(out)])
     assert isinstance(result, dict)
     assert result["answer"] == str(out)
     assert out.read_text() == Application.spec.version
 
     def echo(request):
-        assert request.url.path == "/lookup"
+        assert request.url.path == "/jobs/lookup"
         assert json.loads(request.content) == {"output": "business", "cursor": 2}
         return httpx.Response(200, json={"success": True, "answer": ["中文", 2]})
 
     mock_http(monkeypatch, echo)
     await cli(Application, ["lookup", "output=business", "cursor=2", f"--output={out}"])
     assert json.loads(out.read_text()) == ["中文", 2]
-    failure = await cli(Application, ["start", "job=unknown", "--output", str(out)])
+    failure = await cli(Application, ["run", "unknown", "--output", str(out)])
     assert isinstance(failure, dict)
     assert failure["success"] is False
     assert json.loads(out.read_text()) == ["中文", 2]
     link = tmp_path / "link"
     link.symlink_to(out.resolve())
     with pytest.raises(FlowError, match="regular output file"):
-        await cli(Application, ["start", "job=version", "--output", str(link)])
+        await cli(Application, ["run", "version", "--output", str(link)])
 
 
 async def test_stream_output_only_publishes_complete_results(tmp_path, monkeypatch, capsys):
@@ -121,3 +123,24 @@ async def test_stream_output_only_publishes_complete_results(tmp_path, monkeypat
     data = f"data: {payload}\n\ndata: [DONE]\n\n"
     await cli(Application, args)
     assert path.read_text().splitlines() == [payload, "[DONE]"]
+
+
+async def test_remote_profile_is_chosen_by_the_service(monkeypatch):
+    from typing import ClassVar
+
+    from flowllm import Profile
+
+    class Cluster(Application):
+        profiles: ClassVar = {"online": Profile(), "offline": Profile()}
+
+    def check(request):
+        assert str(request.url) == "http://localhost:1025/jobs/list_runs"
+        assert json.loads(request.content) == {"profile": "business", "config": "sample", "job": "score"}
+        return httpx.Response(200, json={"success": True, "answer": []})
+
+    monkeypatch.setenv("FLOWLLM_URL", "http://localhost:1025")
+    mock_http(monkeypatch, check)
+    result = await cli(Cluster, ["list_runs", "profile=business", "config=sample", "job=score"])
+    assert result == {"success": True, "answer": []}
+    with pytest.raises(FlowError, match="profile is required"):
+        await cli(Cluster, ["config", "check"])

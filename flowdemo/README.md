@@ -46,7 +46,7 @@ If authentication is enabled, add `-H "Authorization: Bearer $FLOWLLM_TOKEN"` to
 
 ```sh
 curl --json '{"name":"Flow","language":"en"}' \
-  "${FLOWLLM_URL:-http://127.0.0.1:8080}/greet"
+  "${FLOWLLM_URL:-http://127.0.0.1:8080}/jobs/greet"
 ```
 
 ### MCP
@@ -93,3 +93,8 @@ flowdemo build_skill language=en --output skills/flowdemo/SKILL.md
 Copy `skills/flowdemo/` to the agent’s skills directory. Configure CLI or MCP access and ask the agent to list languages and greet Flow in English. When finished, run `flowdemo daemon stop` in the launch directory.
 
 [Startup and authentication](../docs/en/operations/01-deployment.md) · [Build your first app](../docs/en/getting-started/02-first-app.md) · [CLI, MCP, HTTP and Python SDK](../docs/en/reference/01-api.md)
+
+
+## FlowLLM 0.4.6 deployment
+
+Check a deployment with `flowdemo config check --config app.yaml`. Inspect a role with `flowdemo config explain --role viewer`. Try the bundled page locally with `flowdemo start service.web.enabled=true service.web.auth.type=anonymous`. Use a new instance for 0.4.6. See the [configuration reference](https://flowllm-ai.github.io/flowllm/docs/en/reference/02-configuration/).

@@ -1,16 +1,5 @@
-"""Reusable components and outbound clients."""
+"""Shared resource contract. Import concrete clients and probes from their packages."""
 
-from ..core import BaseComponent
-from .client import BaseClient, HttpClient, MCPClient
-from .daemon_client import DaemonClient
-from .machine import LocalMachineComponent, MachineComponent
+from .base import BaseComponent
 
-__all__ = [
-    "BaseClient",
-    "BaseComponent",
-    "DaemonClient",
-    "HttpClient",
-    "LocalMachineComponent",
-    "MCPClient",
-    "MachineComponent",
-]
+__all__ = ["BaseComponent"]

@@ -53,8 +53,7 @@ class GreetStep(BaseStep):
     input_model = GreetRequest
     greeter = Ref(Greeter)
 
-    async def execute(self):
-        ctx = self.context
+    async def execute(self, ctx):
         ctx.response.answer = self.greeter.greet(ctx.request.name, ctx.request.language)
 
 
@@ -62,8 +61,8 @@ class GreetStep(BaseStep):
 class LanguagesStep(BaseStep):
     greeter = Ref(Greeter)
 
-    async def execute(self):
-        self.context.response.answer = list(self.greeter.templates)
+    async def execute(self, ctx):
+        ctx.response.answer = list(self.greeter.templates)
 ```
 
 `GreetRequest` supplies defaults, trims whitespace and rejects empty names or unsupported language codes. FlowLLM uses these fields in `help`, MCP discovery and the generated agent guide.
@@ -109,23 +108,36 @@ components:
     default: {backend: local}
 
 service:
-  mcp:
-    jobs: [greet, languages]
+  web:
+    role: viewer
+
+access:
+  roles:
+    public:
+      jobs: {version: {}, help: {}, health_check: {}, build_skill: {}, greet: {}, languages: {}}
+    viewer:
+      jobs: {greet: {}, languages: {}}
 
 jobs:
+  version: {exposure: http}
+  help: {exposure: http}
+  health_check: {exposure: http}
+  build_skill: {exposure: http}
   greet:
     description: Greet a person by name in English or Chinese.
     description_zh: 按姓名用中文或英文问候用户。
-    enable_serve: true
-    steps: [{backend: greet_step, greeter: default}]
+    exposure: tool
+    effect: read
+    steps: [{backend: greet_step, refs: {greeter: default}}]
   languages:
     description: List the language codes accepted by greet.
     description_zh: 列出 greet 支持的语言代码。
-    enable_serve: true
-    steps: [{backend: languages_step, greeter: default}]
+    exposure: tool
+    effect: read
+    steps: [{backend: languages_step, refs: {greeter: default}}]
 ```
 
-`enable_serve` makes a job available over HTTP and the remote CLI. `service.mcp.jobs` selects which jobs to expose as MCP tools. The `skill.examples` entry supplies sample arguments for locally generated guides.
+`exposure: tool` publishes a JSON job over HTTP and MCP. `access.roles.public.jobs` grants local anonymous access when the server has no tokens. `refs` selects shared components.
 
 ## Run the app
 
@@ -134,7 +146,7 @@ After changing code or settings, stop the service with `flowdemo daemon stop` an
 ```sh
 flowdemo help name=greet
 flowdemo greet name=Flow
-curl --json '{"name":"Flow"}' "${FLOWLLM_URL:-http://127.0.0.1:8080}/greet"
+curl --json '{"name":"Flow"}' "${FLOWLLM_URL:-http://127.0.0.1:8080}/jobs/greet"
 ```
 
 If authentication is enabled, add `-H "Authorization: Bearer $FLOWLLM_TOKEN"` to `curl`. Both greeting calls return `Hello, Flow!`. Try the [MCP and Python SDK examples](../reference/01-api.md), then stop the service with `flowdemo daemon stop`.

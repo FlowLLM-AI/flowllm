@@ -6,11 +6,11 @@ components:
 jobs:
   manage_task:
     description: Inspect and manage independent Python tasks.
-    enable_serve: false
+    effect: manage
     steps:
-      - {backend: manage_task_step, daemon_client: default}
+      - {backend: manage_task_step, refs: {daemon_client: default}}
   manage_service:
     description: Inspect and manage the supervised worker.
-    enable_serve: false
+    effect: manage
     steps:
-      - {backend: manage_service_step, daemon_client: default}
+      - {backend: manage_service_step, refs: {daemon_client: default}}

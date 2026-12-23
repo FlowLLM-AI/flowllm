@@ -5,8 +5,8 @@ import sys
 
 import pytest
 
-from flowllm import Application, AppSpec, BaseComponent, BaseStep, FlowError, Ref, Request, register
-from flowllm.components import DaemonClient
+from flowllm import Application, AppSpec, BaseComponent, BaseStep, FlowError, Ref, Request, Settings, register
+from flowllm.components.daemon_client import DaemonClient
 from flowllm.core import Caller
 from flowllm.services.cli import cli
 
@@ -26,19 +26,22 @@ class Input(Request):
     job_name: str
 
 
+class CollectSettings(Settings):
+    tags: list[str]
+
+
 @register("collect")
 class Collect(BaseStep):
     input_model = Input
     source = Ref(Source)
-    settings: dict[str, list[str]]
+    settings_model = CollectSettings
 
-    async def execute(self):
-        ctx = self.context
+    async def execute(self, ctx):
         assert self.source.is_started
         assert self.source is ctx.app.graph.items["source", "local"]
-        self.settings["tags"].append(ctx.request.job_name)
+        self.settings.tags.append(ctx.request.job_name)
         await asyncio.sleep(0)
-        ctx.response.answer = self.settings["tags"]
+        ctx.response.answer = self.settings.tags
 
 
 @register("submit")
@@ -51,7 +54,7 @@ class Example(Application):
     modules = (sys.modules[__name__],)
 
 
-COLLECT = {"backend": "collect", "source": "local", "settings": {"tags": []}}
+COLLECT = {"backend": "collect", "refs": {"source": "local"}, "settings": {"tags": []}}
 
 
 async def test_multiple_steps_keep_the_request_and_isolate_settings():
@@ -59,32 +62,40 @@ async def test_multiple_steps_keep_the_request_and_isolate_settings():
     async with Example(components={"source": {"local": {"backend": "demo"}}}, jobs={"sample": job}) as app:
         replies = await asyncio.gather(*(app.call("sample", job_name=n) for n in ("a", "b")))
         assert [r.answer for r in replies] == [["a"], ["b"]]
-        assert app.config.jobs["sample"].steps[1]["settings"]["tags"] == []
+        assert app.config.jobs["sample"].steps[1].settings["tags"] == []
         assert app.job_manager.jobs["sample"].schema(app.scope)["required"] == ["job_name"]
     with pytest.raises(FlowError, match="inconsistent step input models"):
-        Example(jobs={"sample": {"steps": [COLLECT, {"backend": "help_step"}]}})
+        Example(
+            components={"source": {"local": {"backend": "demo"}}},
+            jobs={"sample": {"steps": [COLLECT, {"backend": "help_step"}]}},
+        )
 
 
 async def test_local_commands_bind_only_the_required_components(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
-    args = [
-        "components.source.offline.backend=demo",
-        "components.source.local.backend=demo",
-        'jobs.submit.steps=[{"backend":"submit","daemon_client":"default"}]',
-        "jobs.submit.enable_serve=true",
-        'jobs.collect.steps=[{"backend":"collect","source":"local","settings":{"tags":[]}}]',
-    ]
+    import yaml
+
+    path = tmp_path / "app.yaml"
+    path.write_text(
+        yaml.safe_dump(
+            {
+                "presets": ["operations"],
+                "components": {"source": {"local": {"backend": "demo"}, "offline": {"backend": "demo"}}},
+                "jobs": {"collect": {"steps": [COLLECT]}},
+            }
+        )
+    )
+    with pytest.raises(ValueError, match="DaemonClient"):
+        Example(jobs={"submit": {"steps": [{"backend": "submit", "refs": {"daemon_client": "default"}}]}})
 
     async def run(job, *params):
-        reply = await cli(Example, ["start", f"job={job}", *params, *args])
+        reply = await cli(Example, ["run", job, "--config", str(path), *params])
         assert isinstance(reply, dict)
         return reply
 
     assert (await run("version"))["answer"] == "1"
     assert (await run("collect", "job_name=input"))["answer"] == ["input"]
-    reply = await run("submit")
-    assert reply["metadata"]["error"]["code"] == "daemon_unavailable"
-    manage = ["manage_components", 'presets=["operations"]', "kind=source"]
+    manage = ["manage_components", "kind=source"]
     components = await run(*manage, "action=list")
     assert {item["name"] for item in components["answer"]} == {"local", "offline"}
     assert not any(item["started"] for item in components["answer"])
@@ -93,8 +104,7 @@ async def test_local_commands_bind_only_the_required_components(tmp_path, monkey
     result = await run("build_skill")
     assert result["success"]
     text = result["answer"]
-    assert "sample submit" in text
-    assert "Requires a running managed service" in text
+    assert "sample submit" not in text
     assert "manage_service" not in text
 
 
@@ -122,19 +132,21 @@ def test_invalid_machine_section_is_rejected():
 
 async def test_calendar_and_scheduler_scope():
     steps = [{"backend": "version_step"}]
-    cron = {"backend": "cron", "cron_steps": steps}
-    with pytest.raises(ValueError, match="Cron needs cron and cron_steps"):
-        Application(jobs={"bad": {"backend": "cron", "steps": steps}})
-    with pytest.raises(ValueError, match=r"jobs\.bad\.cron"):
-        Application(jobs={"bad": {**cron, "cron": "0 0 31 2 *"}})
-    jobs = {
-        "old": {**cron, "cron": "0 0 1 1 * 0 2020", "init_steps": steps},
-        "blocked": {"backend": "background", "steps": steps},
+    with pytest.raises(ValueError, match="choose cron"):
+        Application(schedules={"bad": {"job": "version"}})
+    with pytest.raises(ValueError, match=r"schedules\.bad"):
+        Application(schedules={"bad": {"job": "version", "cron": "0 0 31 2 *"}})
+    jobs = {n: {"steps": steps} for n in ("old", "blocked")}
+    schedules = {
+        "old": {"job": "old", "cron": "0 0 1 1 * 0 2020"},
+        "blocked": {"job": "blocked", "interval": 1},
     }
     scope = Caller("embedded", {"old": {}, "manage_jobs": {}})
-    async with Application(scope=scope, presets=["operations"], scheduler=True, jobs=jobs) as app:
+    async with Application(
+        scope=scope, presets=["operations"], scheduler=True, jobs=jobs, schedules=schedules
+    ) as app:
         await asyncio.sleep(0)
-        assert app.job_manager.jobs["blocked"].loop is None
+        assert app.schedules.timers["blocked"].loop is None
         assert app.job_manager.history.stats("old")["total"] == 0
         assert (await app.call("manage_jobs", action="get", name="old")).answer["state"] == "completed"
         denied = await app.call(
@@ -148,32 +160,40 @@ async def test_calendar_and_scheduler_scope():
 
 
 async def test_scheduler_failure_is_visible(monkeypatch):
-    from flowllm.jobs import CronJob
+    from flowllm.core.schedules.timer import Timer
 
-    async def fail(self):
+    def fail(self, now):
         raise RuntimeError("private detail")
 
-    monkeypatch.setattr(CronJob, "supervise", fail)
-    jobs = {"timer": {"backend": "cron", "cron": "0 9 * * *", "cron_steps": [{"backend": "version_step"}]}}
-    async with Application(scheduler=True, presets=["operations"], jobs=jobs) as app:
-        await asyncio.gather(app.job_manager.jobs["timer"].loop, return_exceptions=True)
+    monkeypatch.setattr(Timer, "following", fail)
+    jobs = {"timer": {"steps": [{"backend": "version_step"}]}}
+    schedules = {"timer": {"job": "timer", "cron": "0 9 * * *"}}
+    async with Application(scheduler=True, schedules=schedules, presets=["operations"], jobs=jobs) as app:
+        loop = app.schedules.timers["timer"].loop
+        assert loop is not None
+        await loop
         status = (await app.call("manage_jobs", action="get", name="timer")).answer
         assert status["state"] == "failed"
-        assert status["schedule"]["error"] == "RuntimeError"
+        assert status["schedules"][0]["error"] == "RuntimeError"
 
 
 async def test_concurrent_restarts_share_a_request_key():
-    jobs = {name: {"backend": "background", "steps": [{"backend": "version_step"}]} for name in ("a", "b")}
-    async with Application(scheduler=True, presets=["operations"], jobs=jobs) as app:
+    jobs = {name: {"steps": [{"backend": "version_step"}]} for name in ("a", "b")}
+    async with Application(
+        scheduler=True,
+        presets=["operations"],
+        jobs=jobs,
+        schedules={n: {"job": n, "interval": 1} for n in jobs},
+    ) as app:
         await asyncio.sleep(0)
         args = {"action": "restart", "expected_worker_id": app.worker_id, "request_key": "same"}
         results = await asyncio.gather(*(app.call("manage_jobs", name=n, **args) for n in jobs))
         assert sum(r.success for r in results) == 1
         assert next(r for r in results if not r.success).metadata["error"]["code"] == "request_conflict"
         name = next(r for r in results if r.success).answer["name"]
-        loop = app.job_manager.jobs[name].loop
+        loop = app.schedules.timers[name].loop
         assert (await app.call("manage_jobs", name=name, **args)).success
-        assert app.job_manager.jobs[name].loop is loop
+        assert app.schedules.timers[name].loop is loop
 
 
 async def test_failed_lazy_dependency_does_not_affect_other_jobs():
@@ -181,7 +201,7 @@ async def test_failed_lazy_dependency_does_not_affect_other_jobs():
         lazy_components=True,
         components={"source": {"local": {"backend": "demo"}, "offline": {"backend": "demo"}}},
         jobs={
-            "bad": {"steps": [{**COLLECT, "source": "offline"}]},
+            "bad": {"steps": [{**COLLECT, "refs": {"source": "offline"}}]},
             "good": {"steps": [COLLECT]},
         },
     ) as app:

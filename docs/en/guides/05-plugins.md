@@ -40,8 +40,8 @@ Implement the step in `ping_plugin/__init__.py`.
 from flowllm import BaseStep
 
 class PingStep(BaseStep):
-    async def execute(self):
-        self.context.response.answer = "pong"
+    async def execute(self, ctx):
+        ctx.response.answer = "pong"
 ```
 
 Declare the backend and defaults in `ping_plugin/plugin.yaml`. The plugin manager loads the class from this manifest, so it needs no `@register` decorator.
@@ -56,7 +56,7 @@ application_defaults:
   jobs:
     ping:
       description: Return pong.
-      enable_serve: true
+      exposure: tool
       steps: [{backend: ping_step}]
 ```
 
@@ -76,7 +76,7 @@ flowllm plugins inspect ping
 Start the service with the plugin enabled in terminal A.
 
 ```sh
-flowllm start 'plugins=["ping"]'
+flowllm start 'plugins=["ping"]' 'access.roles.public.jobs={"ping":{},"health_check":{}}'
 ```
 
 In terminal B, enter the same `ping-plugin/` directory and check the default service at `http://127.0.0.1:8080`. Set `FLOWLLM_TOKEN` if the service requires it. Stop the service when finished.

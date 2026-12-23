@@ -43,7 +43,7 @@ flowllm version
 
 ```sh
 curl --json '{}' \
-  "${FLOWLLM_URL:-http://127.0.0.1:8080}/version"
+  "${FLOWLLM_URL:-http://127.0.0.1:8080}/jobs/version"
 ```
 
 ### MCP
@@ -85,7 +85,7 @@ asyncio.run(main())
 
 ## 内置 Job 一览
 
-10 个内置 Job 都使用 `base` 后端，由[预设](02-configuration.md)决定加载范围。用 `flowllm help` 查看当前身份可用的 HTTP 工具，用 `flowllm help name=manage_jobs` 查看已开放工具的参数。
+10 个内置 Job 都使用 `json` 后端，由[预设](02-configuration.md)决定加载范围。用 `flowllm help` 查看当前身份可用的 HTTP 工具，用 `flowllm help name=manage_jobs` 查看已开放工具的参数。
 
 | Job | Step | 来源 | 默认远程可用 | 用途 |
 | --- | --- | --- | --- | --- |
@@ -133,7 +133,7 @@ flowllm manage_jobs action=list limit=2 cursor=2
 
 | `action` | 其他必填参数 | 可选参数及默认值 | 返回内容或行为 |
 | --- | --- | --- | --- |
-| `list` | — | `cursor`、`limit=50`、`backend`、`state` | 按后端或状态筛选 Job |
+| `list` | — | `cursor`、`limit=50`、`mode`、`state` | 按返回模式或状态筛选 Job |
 | `get` | `name` | — | 步骤、调度和最后一次执行 |
 | `running` | — | `name`、`cursor`、`limit=50` | 正在执行的记录 |
 | `history` | `name` | `cursor`、`limit=50`、`state`、`execution_id` | 指定 Job 的近期执行 |
@@ -141,11 +141,11 @@ flowllm manage_jobs action=list limit=2 cursor=2
 | `pause` | `name`、`expected_worker_id` | — | 暂停 Cron 后续调度 |
 | `resume` | `name`、`expected_worker_id` | — | 恢复 Cron |
 | `cancel` | `name`、`expected_worker_id`、`execution_id` | — | 请求取消一次执行，返回 `cancelling` |
-| `restart` | `name`、`expected_worker_id`、`request_key` | — | 重启后台循环 |
+| `restart` | `name`、`expected_worker_id`、`request_key` | — | 重启该 Job 的定时器 |
 
 ## manage_components
 
-目标由组件类型 `kind` 和实例名 `name` 唯一标识。选择运维预设，设置 `jobs.manage_components.enable_serve=true` 并配置管理员令牌后，可运行 `flowllm manage_components action=health kind=machine name=default`。
+目标由组件类型 `kind` 和实例名 `name` 唯一标识。选择运维预设，设置 `jobs.manage_components.exposure=http` 并配置管理员令牌后，可运行 `flowllm manage_components action=health kind=machine name=default`。
 
 | `action` | 其他必填参数 | 可选参数及默认值 | 返回内容或行为 |
 | --- | --- | --- | --- |
@@ -156,7 +156,7 @@ flowllm manage_jobs action=list limit=2 cursor=2
 
 ## manage_plugins
 
-选择运维预设，设置 `jobs.manage_plugins.enable_serve=true` 并配置管理员令牌后，用 `flowllm manage_plugins action=list` 查看服务已加载的插件。`flowllm plugins list` 查看本地环境中可发现的插件。
+选择运维预设，设置 `jobs.manage_plugins.exposure=http` 并配置管理员令牌后，用 `flowllm manage_plugins action=list` 查看服务已加载的插件。`flowllm plugins list` 查看本地环境中可发现的插件。
 
 | `action` | 其他必填参数 | 可选参数及默认值 | 返回内容或行为 |
 | --- | --- | --- | --- |

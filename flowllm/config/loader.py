@@ -4,15 +4,19 @@ from pathlib import Path
 
 import yaml
 
-from ..builtin.config import DEFAULT, MANAGED, OPERATIONS
-from ..schema import ApplicationConfig, FlowError
+from ..schema import FlowError
 
 
-def merge(base, override):
+def merge(base, override, path=()):
     result = deepcopy(base)
     for k, v in override.items():
         result[k] = (
-            merge(result[k], v) if isinstance(v, dict) and isinstance(result.get(k), dict) else deepcopy(v)
+            merge(result[k], v, (*path, k))
+            if path != ("access", "roles")
+            and (*path, k) != ("access", "tokens")
+            and isinstance(v, dict)
+            and isinstance(result.get(k), dict)
+            else deepcopy(v)
         )
     return result
 
@@ -52,43 +56,33 @@ def resource(ref):
     return read_config(files(module).joinpath(name))
 
 
-def base_config(spec, overrides, managed):
-    defaults = resource(spec.defaults) if spec.defaults else {}
-    config = resource(DEFAULT)
-    for preset in (config | defaults | overrides).get("presets", []):
+def layers(cls, overrides, *, require_profile=True):
+    """Resolve only resources declared by application code. No plugin imports."""
+    defaults = resource(cls.spec.defaults) if cls.spec.defaults else {}
+    name = overrides.get("profile", defaults.get("profile"))
+    if name is None and cls.profiles and require_profile:
+        raise ValueError("profile is required")
+    if name is not None and name not in cls.profiles:
+        raise ValueError(f"unknown profile {name}")
+    profile = cls.profiles.get(name)
+    selected = resource(profile.defaults) if profile and profile.defaults else {}
+    if "profile" in selected:
+        raise ValueError("profile defaults cannot select a profile")
+    parts = []
+    for preset in (defaults | selected | overrides).get("presets", []):
         if preset == "operations":
-            config = merge(config, resource(OPERATIONS))
-        elif preset in spec.presets:
-            config = merge(config, resource(spec.presets[preset]))
-        else:
+            continue
+        if preset not in cls.spec.presets:
             raise ValueError(f"unknown preset: {preset}")
-    if managed:
-        config = merge(config, resource(MANAGED))
-    return merge(config, defaults)
+        data = resource(cls.spec.presets[preset])
+        if data.keys() & {"profile", "presets", "plugins"}:
+            raise ValueError(f"recursive selection in preset {preset}")
+        parts.append((f"preset:{preset}", data))
+    return profile, [*parts, ("application", defaults), ("profile", selected)]
 
 
-def assemble(spec, overrides, managed, plugins):
-    config = base_config(spec, overrides, managed)
-    for name in overrides.get("plugins", config.get("plugins", [])):
-        extra = plugins.activate(name)
-        if config.get("jobs", {}).keys() & extra.get("jobs", {}).keys():
-            raise ValueError(f"duplicate job from plugin {name}")
-        for kind, entries in extra.get("components", {}).items():
-            if config.get("components", {}).get(kind, {}).keys() & entries.keys():
-                raise ValueError(f"duplicate component from plugin {name}")
-        config = merge(config, extra)
-    result = merge(config, overrides)
-    if not managed:
-        # Deployment files may also configure visibility for the two daemon jobs.
-        managed_names = {"manage_task", "manage_service"}
-        for name in managed_names:
-            job = result["jobs"].get(name)
-            if isinstance(job, dict) and job.keys() <= {"enable_serve", "requires_auth", "enabled"}:
-                del result["jobs"][name]
-        service = result.get("service", {})
-        for transport in (service, service.get("mcp") if isinstance(service, dict) else None):
-            if isinstance(transport, dict) and isinstance(transport.get("jobs"), list):
-                transport["jobs"] = [
-                    n for n in transport["jobs"] if n not in managed_names or n in result["jobs"]
-                ]
-    return ApplicationConfig.model_validate(result)
+def locate(cls, config):
+    result = {}
+    for _, part in layers(cls, config, require_profile=False)[1]:
+        result = merge(result, part)
+    return merge(result, config)

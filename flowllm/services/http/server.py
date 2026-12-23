@@ -1,15 +1,17 @@
-import asyncio
-from contextlib import AsyncExitStack, aclosing, asynccontextmanager
+import json
+from contextlib import AsyncExitStack, asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 from starlette.background import BackgroundTask
 from starlette.routing import Route
 
-from ..jobs import StreamJob
-from ..schema import FlowError, Response
-from .access import Access
-from .mcp import MCPMount
+from ...jobs import StreamJob
+from ...schema import FlowError, Response
+from ..auth import Access
+from ..mcp import MCPMount
+from .sse import events
+from .web import CHALLENGE, mount_web
 
 STATUS = {
     "invalid_request": 422,
@@ -21,33 +23,14 @@ STATUS = {
     "request_conflict": 409,
     "stale_worker": 409,
     "queue_full": 429,
+    "capacity_exceeded": 422,
+    "unavailable": 503,
+    "not_ready": 503,
     "daemon_unavailable": 503,
     "draining": 503,
     "outcome_unknown": 504,
     "internal_error": 500,
 }
-
-
-async def events(iterator):
-    async with aclosing(iterator):
-        pending = None
-        try:
-            while True:
-                if not pending:
-                    pending = asyncio.create_task(anext(iterator))
-                if not (await asyncio.wait([pending], timeout=15))[0]:
-                    yield ": ping\n\n"
-                    continue
-                item = pending.result()
-                pending = None
-                if item.event == "done":
-                    yield "data: [DONE]\n\n"
-                    return
-                yield "data: " + item.model_dump_json() + "\n\n"
-        finally:
-            if pending:
-                pending.cancel()
-                await asyncio.gather(pending, return_exceptions=True)
 
 
 class HttpService:
@@ -59,7 +42,10 @@ class HttpService:
         self.api = FastAPI(lifespan=self.lifespan, docs_url=None, redoc_url=None, openapi_url=None)
         if self.mcp:
             self.api.router.routes.append(Route(cfg.mcp.path, endpoint=self.mcp, include_in_schema=False))
-        self.api.add_api_route("/{job_name}", self.dispatch, methods=["POST"])
+        self.api.add_api_route("/jobs/{job_name}", self.dispatch, methods=["POST"])
+        if cfg.web.enabled:
+            self.api.add_api_route("/api/{job_name}", self.dispatch, methods=["POST"])
+            mount_web(self.api, app, self.access)
 
     @asynccontextmanager
     async def lifespan(self, api):
@@ -72,13 +58,22 @@ class HttpService:
     async def dispatch(self, job_name: str, request: Request):
         background = None
         status = 200
+        web = request.scope["route"].path == "/api/{job_name}"
         try:
-            caller = self.access.authenticate(request.headers, "http")
+            caller = self.access.authenticate(request.headers, "web" if web else "http")
             job = self.app.job_manager.get_visible(job_name, caller)
             if not job:
                 raise FlowError("not_found")
             try:
-                params = await request.json() if await request.body() else {}
+                if web:
+                    body = bytearray()
+                    async for chunk in request.stream():
+                        if len(body) + len(chunk) > self.app.config.service.web.max_body_bytes:
+                            raise FlowError("too_large")
+                        body.extend(chunk)
+                    params = json.loads(body) if body else {}
+                else:
+                    params = await request.json() if await request.body() else {}
             except ValueError:
                 raise FlowError("invalid_request") from None
             if not isinstance(params, dict):
@@ -108,4 +103,13 @@ class HttpService:
             result = Response().fail(exc)
         if not result.success:
             status = STATUS.get(result.metadata["error"]["code"], 400)
-        return JSONResponse(result.model_dump(mode="json"), status_code=status, background=background)
+        if web:
+            result.metadata = {
+                k: v for k, v in result.metadata.items() if k in {"request_id", "error", "duration_ms"}
+            }
+        return JSONResponse(
+            result.model_dump(mode="json"),
+            status_code=status,
+            background=background,
+            headers=({"Cache-Control": "no-store", **(CHALLENGE if status == 401 else {})} if web else None),
+        )

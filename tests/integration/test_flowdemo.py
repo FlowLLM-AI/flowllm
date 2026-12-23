@@ -37,16 +37,23 @@ async def check_mcp(url):
 
 
 def test_demo_across_interfaces(serve, tmp_path):
-    with serve(DEMO, "from flowdemo import main; main()") as (http, cli, _):
-        check_greeting(cli("start", "job=greet", "name=Flow"))
+    with serve(
+        DEMO,
+        "from flowdemo import main; main()",
+        service={"web": {"enabled": True, "auth": {"type": "anonymous"}}},
+    ) as (http, cli, _):
+        check_greeting(cli("run", "greet", "name=Flow"))
+        assert http.get("/").status_code == 200
+        assert http.get("/assets/demo.js").status_code == 200
+        assert http.post("/api/greet", json=ARGS).json()["answer"] == "Hello, Flow!"
         check_greeting(cli("greet", "name=Flow"))
-        check_greeting(http.post("/greet", json=ARGS).json())
-        invalid = http.post("/greet", json={"typo": "Flow"})
+        check_greeting(http.post("/jobs/greet", json=ARGS).json())
+        invalid = http.post("/jobs/greet", json={"typo": "Flow"})
         assert invalid.status_code == 422
         assert invalid.json()["metadata"]["error"]["code"] == "invalid_request"
         asyncio.run(check_mcp(str(http.base_url.join("/mcp"))))
 
-        local = cli("start", "job=build_skill", "language=zh", "--output", "local/SKILL.md")
+        local = cli("run", "build_skill", "language=zh", "--output", "local/SKILL.md")
         guide = (tmp_path / local["answer"]).read_text()
         assert "按姓名用中文或英文问候用户" in guide
         assert "flowdemo greet name=Flow" in guide
@@ -55,6 +62,6 @@ def test_demo_across_interfaces(serve, tmp_path):
 
         remote = cli("build_skill", "language=zh", "--output", "remote/SKILL.md")
         published = (tmp_path / remote["answer"]).read_text()
-        assert published == http.post("/build_skill", json={"language": "zh"}).json()["answer"]
+        assert published == http.post("/jobs/build_skill", json={"language": "zh"}).json()["answer"]
         assert "flowdemo greet" in published
         assert "name=Flow" not in published

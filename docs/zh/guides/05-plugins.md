@@ -40,8 +40,8 @@ ping_plugin = ["plugin.yaml"]
 from flowllm import BaseStep
 
 class PingStep(BaseStep):
-    async def execute(self):
-        self.context.response.answer = "pong"
+    async def execute(self, ctx):
+        ctx.response.answer = "pong"
 ```
 
 插件在 `ping_plugin/plugin.yaml` 中声明后端和默认配置。插件管理器按清单读取类，因此这里无需再写 `@register`。
@@ -56,7 +56,7 @@ application_defaults:
   jobs:
     ping:
       description: Return pong.
-      enable_serve: true
+      exposure: tool
       steps: [{backend: ping_step}]
 ```
 
@@ -76,7 +76,7 @@ flowllm plugins inspect ping
 终端 A 启动服务并启用插件。
 
 ```sh
-flowllm start 'plugins=["ping"]'
+flowllm start 'plugins=["ping"]' 'access.roles.public.jobs={"ping":{},"health_check":{}}'
 ```
 
 终端 B 进入同一 `ping-plugin/` 目录，连接默认的 `http://127.0.0.1:8080`。若服务开启了鉴权，先设置 `FLOWLLM_TOKEN`。验证后停服。

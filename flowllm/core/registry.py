@@ -31,10 +31,10 @@ def register(name: str, *aliases: str) -> Callable[[T], T]:
 
 def _kind(cls: type) -> str:
     # These base classes can themselves import the decorator.
+    from ..components.base import BaseComponent
     from ..jobs import BaseJob
     from ..steps import BaseStep
     from ..task import BaseTask
-    from .component import BaseComponent
 
     if isinstance(cls, type):
         for base, kind in ((BaseStep, "step"), (BaseJob, "job"), (BaseTask, "task")):

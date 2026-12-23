@@ -22,9 +22,8 @@ flowdemo start service.host=127.0.0.1 service.port=8080
 
 | 调用类型 | 远程 CLI | HTTP | MCP | 进程内 SDK |
 | --- | --- | --- | --- | --- |
-| `base` | 命令 | JSON | 工具调用 | `app.call()` |
+| `json` | 命令 | JSON | 工具调用 | `app.call()` |
 | `stream` | 逐行输出 | SSE | 不发布 | `app.stream()` |
-| `background`、`cron` | 不接受直接调用 | 不接受直接调用 | 不发布 | 开启调度器后自动触发 |
 | `manage_service` | 管理员 | 管理员 | 不发布 | 常规嵌入不提供 |
 
 远程调用受[发布配置与身份权限](02-configuration.md)限制。
@@ -47,17 +46,19 @@ flowdemo greet name=Flow
 | 命令 | 在哪里执行 |
 | --- | --- |
 | `flowdemo start` | 本地创建受管服务 |
-| `flowdemo start job=greet name=Flow` | 本地执行一次普通 Job，不连接已有服务 |
+| `flowdemo run greet name=Flow` | 本地执行一次普通 Job，不连接已有服务 |
 | `flowdemo build_skill --output SKILL.md` | 服务返回 Markdown，客户端保存到指定文件 |
 | `flowdemo plugins list`、`flowdemo plugins inspect NAME` | 读取当前 Python 环境里的插件 |
 | `flowdemo daemon status`、`restart`、`stop` | 通过本地工作区联系 Daemon，重启需提供 `request_key` |
 | `flowdemo greet name=Flow` | 将 Job 名和参数发给 HTTP 服务 |
 
-`config` 指定 YAML 文件。远程调用时，CLI 从文件读取连接配置。使用 `start job=...` 时，`service`、`jobs` 等应用配置项用于初始化本地应用，其余参数交给 Job。业务参数与命令行选项重名时可改用 HTTP 或 SDK。
+`--config FILE` 选择部署文件。远程客户端只读取服务地址和令牌变量名。`run JOB` 创建嵌入式应用。命令中 Job 名后所有 `key=value` 参数都是业务输入。
 
 普通调用返回 JSON，遇到 `success=false` 或 HTTP 错误时，CLI 退出码为 1。流式调用直接输出每条 `data: ` 后面的内容。
 
-本地和远程 Job 共用 `--output 文件路径`。例如 `flowdemo greet name=Flow --output greeting.txt` 保存问候语，`flowdemo start job=languages --output languages.json` 保存 JSON 数组。字符串按原文写入，其他结果按 JSON 写入，流式调用按终端输出逐行写入。普通调用成功后，终端 JSON 的 `answer` 为文件路径。写入成功才替换目标文件。业务参数 `output=值` 仍原样传给 Job。
+本地和远程 Job 共用 `--output 文件路径`。例如 `flowdemo greet name=Flow --output greeting.txt` 保存问候语，`flowdemo run languages --output languages.json` 保存 JSON 数组。字符串按原文写入，其他结果按 JSON 写入，流式调用按终端输出逐行写入。普通调用成功后，终端 JSON 的 `answer` 为文件路径。写入成功才替换目标文件。业务参数 `output=值` 仍原样传给 Job。
+
+用 `FLOWLLM_URL` 指定机器后，远程 CLI 可以直接调用该服务。多套部署的应用在启动时选择 profile。本机 daemon 命令通过 `workspace.root`、`workspace.instance` 和可选的 `workspace.state_root` 定位服务。
 
 ## HTTP
 
@@ -65,13 +66,13 @@ flowdemo greet name=Flow
 
 ```sh
 # 本机默认免鉴权
-curl --json '{"name":"Flow"}' "${FLOWLLM_URL:-http://127.0.0.1:8080}/greet"
+curl --json '{"name":"Flow"}' "${FLOWLLM_URL:-http://127.0.0.1:8080}/jobs/greet"
 
 # 可选：开启鉴权时，改用下面这条命令
-# curl -H "Authorization: Bearer $FLOWLLM_TOKEN" --json '{"name":"Flow"}' "${FLOWLLM_URL:-http://127.0.0.1:8080}/greet"
+# curl -H "Authorization: Bearer $FLOWLLM_TOKEN" --json '{"name":"Flow"}' "${FLOWLLM_URL:-http://127.0.0.1:8080}/jobs/greet"
 ```
 
-请求格式为 `POST /<job_name>`，请求体为 JSON 对象，空请求体等价于 `{}`。启用认证后附带 `Authorization: Bearer <token>`。Python 的 `Request` 模型默认去除字符串首尾空白并拒绝未知字段。`greet` 使用 [GreetRequest](../../../flowdemo/flowdemo/greetings.py)。在 YAML 中声明 `parameters` 的 Job 使用 JSON Schema 校验，会保留空白，默认拒绝额外字段。
+请求格式为 `POST /jobs/<job_name>`，请求体为 JSON 对象，空请求体等价于 `{}`。启用认证后附带 `Authorization: Bearer <token>`。Python 的 `Request` 模型默认去除字符串首尾空白并拒绝未知字段。`greet` 使用 [GreetRequest](../../../flowdemo/flowdemo/greetings.py)。在 YAML 中声明 `parameters` 的 Job 使用 JSON Schema 校验，会保留空白，默认拒绝额外字段。
 
 ### 响应字段
 
@@ -181,4 +182,8 @@ asyncio.run(main())
 | 503 | `not_started`、`daemon_unavailable`、`draining` | 检查守护进程和就绪状态 |
 | 504 | `outcome_unknown` | 先查操作结果，避免重复提交 |
 
-[HTTP 实现](../../../flowllm/services/http.py) · [内置 Job](03-builtin-jobs.md) · [文档首页](../index.md)
+[HTTP 实现](../../../flowllm/services/http/server.py) · [内置 Job](03-builtin-jobs.md) · [文档首页](../index.md)
+
+## 同端口提供页面
+
+在 Python 的 `AppSpec` 中声明 `web_assets="flowdemo:static"`，安装包需包含 `index.html` 和静态资源。执行 `flowdemo start service.web.enabled=true service.web.auth.type=anonymous`，在本机打开 `http://127.0.0.1:8080/`。页面以查看者身份请求 `/api/greet`，`/jobs/greet` 使用服务身份。两者返回格式相同，页面只返回必要的元数据。详见[配置](02-configuration.md)。

@@ -4,9 +4,9 @@ from .. import BaseStep
 
 @register("health_check_step")
 class HealthCheckStep(BaseStep):
-    async def execute(self):
-        app = self.context.app
-        self.context.response.answer = {
+    async def execute(self, ctx):
+        app = ctx.app
+        ctx.response.answer = {
             "alive": True,
             "ready": app.started and not app.schedules.drained,
             "worker_id": app.worker_id,

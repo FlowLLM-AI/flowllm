@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="466" viewBox="0 0 1000 466"
      role="img" aria-labelledby="title desc" text-anchor="middle">
   <title id="title">How FlowDemo generates SKILL.md</title>
-  <desc id="desc">The local command flowdemo start job=build_skill reads the public jobs, arguments and examples from the app and uses the built-in template. Use --output skills/flowdemo/SKILL.md to save it locally. The agent still needs access to a tool interface.</desc>
+  <desc id="desc">The local command flowdemo run build_skill reads the public jobs, arguments and examples from the app and uses the built-in template. Use --output skills/flowdemo/SKILL.md to save it locally. The agent still needs access to a tool interface.</desc>
   <defs>
     <style>
       :root {
@@ -63,7 +63,7 @@
 
   <g class="detail">
     <path class="icon" transform="translate(35 28) scale(1.25)" d="M4 5l7 7-7 7M13 19h8"/>
-    <text x="84" y="50" class="mono" text-anchor="start">flowdemo start job=build_skill --output skills/flowdemo/SKILL.md</text>
+    <text x="84" y="50" class="mono" text-anchor="start">flowdemo run build_skill --output skills/flowdemo/SKILL.md</text>
     <path class="rule" d="M30 77H970"/>
 
     <!-- Local generation includes configured examples. -->
@@ -111,7 +111,7 @@
   </g>
 
   <g class="compact" display="none">
-    <text x="500" y="80" class="big">flowdemo start job=build_skill</text>
+    <text x="500" y="80" class="big">flowdemo run build_skill</text>
     <rect x="30" y="149" width="290" height="80" rx="17" class="paper"/>
     <text x="175" y="200" class="big">Public jobs</text>
     <rect x="355" y="149" width="290" height="80" rx="17" class="paper"/>

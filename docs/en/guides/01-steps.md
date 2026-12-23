@@ -12,7 +12,7 @@ components:
     default: {backend: local}
 ```
 
-Both jobs select `greeter: default` in [default.yaml](../../../flowdemo/flowdemo/default.yaml). FlowLLM starts the component once per app instance. Each job call gets a fresh context shared by all its steps.
+Both jobs select `refs: {greeter: default}` in [default.yaml](../../../flowdemo/flowdemo/default.yaml). FlowLLM starts the component once per app instance. Each job call gets a fresh context shared by all its steps.
 
 ## 2. Pass data between steps
 
@@ -25,16 +25,14 @@ Add these steps to [greetings.py](../../../flowdemo/flowdemo/greetings.py) and i
 ```python
 @register("normalize")
 class Normalize(BaseStep):
-    async def execute(self):
-        ctx = self.context
+    async def execute(self, ctx):
         ctx.values["person"] = ctx.arguments["name"].strip().title()
 
 @register("welcome")
 class Welcome(BaseStep):
     greeter = Ref(Greeter)
 
-    async def execute(self):
-        ctx = self.context
+    async def execute(self, ctx):
         ctx.response.answer = self.greeter.greet(ctx.values["person"])
 ```
 
@@ -45,17 +43,18 @@ A multi-step job declares its inputs once in the configuration. Merge `welcome` 
 ```yaml
 jobs:
   welcome:
-    enable_serve: true
+    exposure: tool
+    effect: read
     parameters:
       properties:
         name: {type: string, minLength: 1}
       required: [name]
     steps:
       - {backend: normalize}
-      - {backend: welcome, greeter: default}
+      - {backend: welcome, refs: {greeter: default}}
 ```
 
-Run `flowdemo start` in terminal A with the updated application. Run `flowdemo welcome name=ada` in terminal B and expect `Hello, Ada!`. For MCP, also add `welcome` to FlowDemo’s `service.mcp.jobs`. Each step gets its own copy of ordinary settings such as lists and dictionaries. Use `ctx.values` for intermediate results. Components injected through `Ref` stay shared.
+Add `welcome: {}` to `access.roles.public.jobs` in the application defaults. Restart the service and run `flowdemo welcome name=ada`. Expect `Hello, Ada!`.
 
 All steps in a call share one `ctx.request`. With YAML `parameters` it is a dictionary, so use `ctx.request["name"]`. If any step declares `input_model`, omit `parameters` and use attributes such as `ctx.request.name`. Other steps may omit the model or declare the same class. Conflicting declarations fail during setup.
 
@@ -74,18 +73,32 @@ When the instance name depends on the request, `ctx.app.graph.names("greeter")` 
 
 ## 3. Declare dependencies between components
 
-Declare component dependencies with `bind()` in the constructor. Access them after dependency startup.
+Both components and steps declare dependencies with `Ref`. The plan checks names, types and cycles before startup, even for lazy components.
 
 ```python
+from flowllm import Settings
+
+
+class ReportSettings(Settings):
+    title: str = "Summary"
+
+
 @register("local")
 class Reporter(BaseComponent):
     component_type = "reporter"
-
-    def __init__(self, *, greeter, **settings):
-        super().__init__(**settings)
-        self.greeter = self.bind(greeter, Greeter)
+    settings_model = ReportSettings
+    greeter = Ref(Greeter)
 ```
 
-After adding `Reporter` to `__all__`, set `greeter: default` in its instance configuration to refer to the greeting component. Open connections in `_start()` and release them in `_close()`. Cleanup must also handle a partial startup. You can omit the instance name only for dependencies marked `optional=True`.
+```yaml
+components:
+  greeter:
+    default: {backend: local}
+  reporter:
+    default:
+      backend: local
+      refs: {greeter: default}
+      settings: {title: Daily}
+```
 
-[Jobs and scheduling](02-jobs.md) · [Dependency resolution](../../../flowllm/core/graph.py) · [Documentation](../index.md)
+Read the title from `self.settings.title`. Use `ctx.settings` for application options, `ctx.request` for input and `ctx.values` for temporary values. The final JSON step may declare `output_model`. One step in a stream may declare `event_model`.

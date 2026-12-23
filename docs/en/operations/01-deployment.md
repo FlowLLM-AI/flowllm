@@ -21,8 +21,8 @@ Choose one row for the default port. Start in terminal A and call from terminal 
 | --- | --- | --- |
 | `service.host` | `127.0.0.1` | Listener address. Access from another machine requires authentication |
 | `service.port` | `8080` | Port shared by CLI, HTTP and MCP, from 1 to 65535 |
-| `workspace_dir` | `.flowdemo/` | Service state, relative to the launch directory |
-| `config` | Optional | Load YAML with `config=app.yaml`. Command-line overrides take precedence |
+| `workspace.root` | `.flowdemo/` | Service state, relative to the launch directory |
+| `--config` | Optional | Load YAML with `--config app.yaml`. Command-line overrides take precedence |
 | `service.mcp.enabled` | `true` | Set to `false` to disable MCP while retaining CLI and HTTP |
 | `service.mcp.path` | `/mcp` | Path for MCP clients |
 | `service.mcp.prefix` | Empty | Prefix MCP tools only. CLI and HTTP keep the original name |
@@ -32,7 +32,7 @@ For example, stop the previous service and use port 8090 in terminal A.
 
 ```sh
 # Optional overrides. This example changes only the port.
-flowdemo start service.host=127.0.0.1 service.port=8090 workspace_dir=.flowdemo
+flowdemo start service.host=127.0.0.1 service.port=8090 workspace.root=.flowdemo
 ```
 
 In terminal B, set `FLOWLLM_URL` to the service root without `/mcp` or a job name. This changes the client destination only.
@@ -43,7 +43,7 @@ flowdemo health_check
 flowdemo greet name=Flow
 ```
 
-MCP now connects to `http://127.0.0.1:8090/mcp`. Send HTTP requests to `http://127.0.0.1:8090/greet`. Before returning to the defaults, run `flowdemo daemon stop` from the launch directory and `unset FLOWLLM_URL` on the client.
+MCP now connects to `http://127.0.0.1:8090/mcp`. Send HTTP requests to `http://127.0.0.1:8090/jobs/greet`. Before returning to the defaults, run `flowdemo daemon stop` from the launch directory and `unset FLOWLLM_URL` on the client.
 
 ## When a token is required
 
@@ -64,7 +64,7 @@ flowdemo start service.host=127.0.0.1 service.port=8080
 ```sh
 export FLOWLLM_TOKEN="<same-private-token>"
 flowdemo greet name=Flow
-curl -H "Authorization: Bearer $FLOWLLM_TOKEN" --json '{"name":"Flow"}' http://127.0.0.1:8080/greet
+curl -H "Authorization: Bearer $FLOWLLM_TOKEN" --json '{"name":"Flow"}' http://127.0.0.1:8080/jobs/greet
 ```
 
 In your MCP client, select Streamable HTTP, connect to `http://127.0.0.1:8080/mcp` and supply the same Bearer token. A missing or invalid token returns HTTP 401. Restricted users see only authorized tools. The embedded SDK runs outside service authentication.
@@ -78,19 +78,19 @@ For other machines, configure credentials before running `flowdemo start service
 If you followed the previous example, run `flowdemo daemon stop` in the launch directory to free the port. The curl example below assumes anonymous local access. If you keep authentication enabled, add `-H "Authorization: Bearer $FLOWLLM_TOKEN"` to curl.
 
 ```sh
-flowllm start workspace_dir=.flowllm service.host=127.0.0.1 service.port=8080
+flowllm start workspace.root=.flowllm service.host=127.0.0.1 service.port=8080
 ```
 
-Run `flowllm health_check` and `flowllm version` in terminal B, or use `curl --json '{}' http://127.0.0.1:8080/version`. HTTP, SSE and MCP share a port.
+Run `flowllm health_check` and `flowllm version` in terminal B, or use `curl --json '{}' http://127.0.0.1:8080/jobs/version`. HTTP, SSE and MCP share a port.
 
 | Location | Contents |
 | --- | --- |
-| `<workspace>/daemon/state.db` | Tasks, deduplication records, schedule pauses, and maintenance state |
-| `<workspace>/daemon/endpoint.json` | Local management connection details. Restrict access and keep this file private. |
-| `<launch-dir>/logs/<app>-<workspace-hash>/app.log` | Daemon and worker logs |
+| `<workspace>/daemon/<instance>/state.db` | Tasks, deduplication records, schedule pauses, and maintenance state |
+| `<workspace>/daemon/<instance>/endpoint.json` | Local management connection details. Restrict access and keep this file private. |
+| `<workspace>/logs/<instance>/app.log` | Daemon and worker logs |
 | `tasks/<task_id>.log` in the same log directory | Output from one task |
 
-Give each instance its own private workspace and port. Relative paths resolve from the launch directory. From the same directory in another terminal, run `flowllm daemon status`. Run `flowllm daemon stop` before continuing to the operations example.
+Use a unique `workspace.instance` for each daemon sharing a workspace. On one host allocate a different port to each service. Relative paths resolve from the launch directory. From the same directory in another terminal, run `flowllm daemon status`. Run `flowllm daemon stop` before continuing to the operations example.
 
 ### 2. Enable the management tools you need
 
@@ -98,9 +98,9 @@ Management jobs are private by default. Set the same `FLOWLLM_TOKEN` in the serv
 
 ```sh
 flowllm start 'presets=["operations"]' \
-  jobs.manage_service.enable_serve=true \
-  jobs.machine_status.enable_serve=true \
-  jobs.manage_jobs.enable_serve=true
+  jobs.manage_service.exposure=http \
+  jobs.machine_status.exposure=http \
+  jobs.manage_jobs.exposure=http
 ```
 
 **Administrator terminal**
@@ -116,15 +116,15 @@ Configure authentication and protected transport for access from other hosts. Wi
 
 ### 3. Grant read-only access
 
-Save the read-only role in `reader.yaml`. Set `READER_TOKEN` for the service process. If you keep an administrator token, use distinct values. Stop the previous example and run `flowllm start config=reader.yaml`.
+Save the read-only role in `reader.yaml`. Set `READER_TOKEN` for the service process. If you keep an administrator token, use distinct values. Stop the previous example and run `flowllm start --config reader.yaml`.
 
 ```yaml
 presets: [operations]
 jobs:
   machine_status:
-    enable_serve: true
+    exposure: tool
   manage_jobs:
-    enable_serve: true
+    exposure: tool
 access:
   tokens:
     READER_TOKEN: reader
@@ -170,6 +170,6 @@ Run from the service’s launch directory.
 | Replace the worker | `flowllm daemon restart request_key="recover-$(python -c 'import uuid; print(uuid.uuid4().hex)')"` |
 | Stop the whole service | `flowllm daemon stop` |
 
-For a custom workspace, supply the same `workspace_dir=...` or `config=...`. Plan for long tasks before stopping. A graceful shutdown waits for active tasks to finish.
+For a custom workspace, supply the same `workspace.root=...` or `--config ...`. Plan for long tasks before stopping. A graceful shutdown waits for active tasks to finish.
 
 [Troubleshooting](02-observability.md) · [Management parameters](../reference/03-builtin-jobs.md) · [Documentation](../index.md)

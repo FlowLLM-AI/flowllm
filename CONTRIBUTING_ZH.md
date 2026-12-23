@@ -19,7 +19,8 @@ pip check
 
 | 目录 | 主要职责 |
 | --- | --- |
-| [core](flowllm/core/) | 应用装配、组件依赖、执行上下文、调度、事件与权限范围 |
+| [core](flowllm/core/) | 应用装配、依赖、上下文与事件 |
+| [access](flowllm/core/access/) / [schedules](flowllm/core/schedules/) | 身份与授权、定时触发 |
 | [jobs](flowllm/jobs/) / [steps](flowllm/steps/) | 执行方式、基础查询和管理操作 |
 | [components](flowllm/components/) | 远程客户端、Daemon 客户端与机器信息 |
 | [services](flowllm/services/) | CLI、HTTP、MCP 和服务鉴权 |
@@ -32,7 +33,7 @@ pip check
 
 1. 先考虑在自己的应用里[注册 Step](docs/zh/getting-started/02-first-app.md)。框架通用能力才放入内置目录。
 2. 在 `steps/system/` 或 `steps/management/` 定义 Step。用输入模型描述参数，相关管理操作共用一个带 `action` 的 Job。
-3. 需要共享资源时实现 [BaseComponent](flowllm/core/component.py)，组件间用 `bind()`，Step 用 `Ref`。
+3. 共用资源继承 [BaseComponent](flowllm/components/base.py)。组件和 Step 都用 `Ref` 声明依赖，用 `refs` 指定实例。
 4. 用 `@register("名称")` 标记实现类，通过[内置模块](flowllm/builtin/__init__.py)的 `__all__` 导出。在[预设](flowllm/builtin/config/)中配置 Job，检查默认可见性、角色限制和输出。
 5. 补上成功、无权限、错误参数等测试，核对[内置工具表](docs/zh/reference/03-builtin-jobs.md)与实际调用结果。
 
@@ -92,7 +93,7 @@ python -m twine check --strict dist/*
 python .github/scripts/check_distributions.py
 ```
 
-框架版本采用 `主版本.次版本.修订号` 三段式，只改 [flowllm/_version.py](flowllm/_version.py)。打包和运行时都从这里读取。文档中需要展示当前版本时，请引用 `flowllm.__version__` 或运行 `flowllm start job=version`。
+框架版本采用 `主版本.次版本.修订号` 三段式，只改 [flowllm/_version.py](flowllm/_version.py)。打包和运行时都从这里读取。文档中需要展示当前版本时，请引用 `flowllm.__version__` 或运行 `flowllm run version`。
 
 用 `--cov` 跑完整测试，检查 [pyproject.toml](pyproject.toml) 中设置的 70% 覆盖率门槛。发布前在干净环境安装构建出的 wheel，在仓库外验证 CLI、预设、Skill 资源和四种调用入口。
 

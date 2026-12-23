@@ -1,4 +1,4 @@
-from ...core import BaseComponent
+from ..base import BaseComponent
 
 
 class MachineComponent(BaseComponent):

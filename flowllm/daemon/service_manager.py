@@ -4,7 +4,7 @@ import signal
 import sys
 import time
 
-from ..core.job_manager import page
+from ..jobs.executor import page
 from ..schema.job import FlowError, uid
 from .channel import encode
 from .pages import log_page
@@ -42,6 +42,8 @@ class ServiceManager:
         server = self.server
         data = {
             "app_name": server.spec.app_name,
+            "profile": server.config.profile,
+            "instance": server.paths.instance,
             "version": server.spec.version,
             "state": self.state,
             "ready": not stale and not self.blocked,

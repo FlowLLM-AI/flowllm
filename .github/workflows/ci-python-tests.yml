@@ -92,16 +92,16 @@ jobs:
         working-directory: ${{ runner.temp }}
         run: |
           python -m pip check
-          flowllm start job=version
-          flowllm start job=build_skill --output skills/flowllm/SKILL.md
-          flowllm start job=build_skill language=zh --output skills-zh/flowllm/SKILL.md
+          flowllm run version
+          flowllm run build_skill --output skills/flowllm/SKILL.md
+          flowllm run build_skill language=zh --output skills-zh/flowllm/SKILL.md
           test -s skills/flowllm/SKILL.md
           test -s skills-zh/flowllm/SKILL.md
           python -I - <<'PY'
           from importlib.resources import files
           from flowllm import Application
           assert files("flowllm").joinpath("py.typed").is_file()
-          _, config, _ = Application.plan({"presets": ["operations"]}, managed=True)
+          config = Application.plan({"presets": ["operations"]}, managed=True).config
           assert {"version", "machine_status", "manage_service"} <= config.jobs.keys()
           PY
       - name: Install test tools

@@ -8,17 +8,30 @@ components:
     default: {backend: local}
 
 service:
-  mcp:
-    jobs: [greet, languages]
+  web:
+    role: viewer
+
+access:
+  roles:
+    public:
+      jobs: {version: {}, help: {}, health_check: {}, build_skill: {}, greet: {}, languages: {}}
+    viewer:
+      jobs: {greet: {}, languages: {}}
 
 jobs:
+  version: {exposure: http}
+  help: {exposure: http}
+  health_check: {exposure: http}
+  build_skill: {exposure: http}
   greet:
     description: Greet a person by name in English or Chinese.
     description_zh: 按姓名用中文或英文问候用户。
-    enable_serve: true
-    steps: [{backend: greet_step, greeter: default}]
+    exposure: tool
+    effect: read
+    steps: [{backend: greet_step, refs: {greeter: default}}]
   languages:
     description: List the language codes accepted by greet.
     description_zh: 列出 greet 支持的语言代码。
-    enable_serve: true
-    steps: [{backend: languages_step, greeter: default}]
+    exposure: tool
+    effect: read
+    steps: [{backend: languages_step, refs: {greeter: default}}]

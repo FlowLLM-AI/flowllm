@@ -5,17 +5,17 @@ components:
 jobs:
   manage_jobs:
     description: Inspect jobs and control their execution.
-    enable_serve: false
+    effect: manage
     steps: [{backend: manage_jobs_step}]
   machine_status:
     description: Read host resource metrics.
-    enable_serve: false
-    steps: [{backend: machine_status_step, machine: default}]
+    effect: manage
+    steps: [{backend: machine_status_step, refs: {machine: default}}]
   manage_components:
     description: Inspect component dependencies, health and statistics.
-    enable_serve: false
+    effect: manage
     steps: [{backend: manage_components_step}]
   manage_plugins:
     description: Inspect activated plugins.
-    enable_serve: false
+    effect: manage
     steps: [{backend: manage_plugins_step}]

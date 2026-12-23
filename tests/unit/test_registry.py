@@ -155,9 +155,27 @@ def test_plugin_cannot_replace_or_mislabel_backends(plugin):
     with pytest.raises(ValueError, match="duplicate step:version_step"):
         load(backends={"step": {"version_step": "flowllm.steps.system:VersionStep"}})
     with pytest.raises(TypeError, match="step:invalid"):
-        load(backends={"step": {"invalid": "flowllm.components:DaemonClient"}})
+        load(backends={"step": {"invalid": "flowllm.components.daemon_client:DaemonClient"}})
     with pytest.raises(ValueError, match="foreign plugin module"):
         load(backends={"step": {"external": "other.module:Step"}})
     for kind in (None, "task"):
         with pytest.raises(ValueError, match="plugin demo"):
             load(backends={kind: {}})
+
+
+async def test_plugin_rebind_uses_compiled_declarations(plugin, monkeypatch):
+    from flowllm import RuntimePlan
+
+    load, _ = plugin
+    app = load(
+        backends={"step": {"custom": "flowllm.steps.system:VersionStep"}},
+        application_defaults={"jobs": {"sample": {"steps": [{"backend": "custom"}]}}},
+    )
+
+    def denied(entry):
+        pytest.fail("worker reopened the manifest")
+
+    monkeypatch.setattr(manager, "manifest", denied)
+    restored = RuntimePlan.restore(Application, app.runtime_plan.payload)
+    async with Application(runtime_plan=restored) as worker:
+        assert (await worker.call("sample")).answer == worker.spec.version

@@ -43,7 +43,7 @@ If authentication is enabled, add `-H "Authorization: Bearer $FLOWLLM_TOKEN"` to
 
 ```sh
 curl --json '{}' \
-  "${FLOWLLM_URL:-http://127.0.0.1:8080}/version"
+  "${FLOWLLM_URL:-http://127.0.0.1:8080}/jobs/version"
 ```
 
 ### MCP
@@ -85,7 +85,7 @@ Before switching apps, run `flowllm daemon stop` from the launch directory. Use 
 
 ## Built-in jobs at a glance
 
-The 10 built-in jobs use the `base` backend. [Presets](02-configuration.md) determine which jobs load. `flowllm help` lists the HTTP tools visible to the caller. `flowllm help name=manage_jobs` shows the parameters of a published tool.
+The 10 built-in jobs use the `json` backend. [Presets](02-configuration.md) determine which jobs load. `flowllm help` lists the HTTP tools visible to the caller. `flowllm help name=manage_jobs` shows the parameters of a published tool.
 
 | Job | Step | Source | Remote by default | Purpose |
 | --- | --- | --- | --- | --- |
@@ -118,7 +118,7 @@ The 10 built-in jobs use the `base` backend. [Presets](02-configuration.md) dete
 
 - For actions that accept `cursor`, page through results with `limit` (1–1000) and a string `cursor`. Read `answer.items` and pass `next_cursor` to the next request until it becomes `null`.
 - Get `expected_worker_id` from a fresh `health_check` call. If the worker changed, check the state before retrying.
-- The caller supplies `request_key`. Reuse it for retries of the same operation and create a fresh key for a new operation. Service, task, and background job operations maintain separate deduplication records.
+- The caller supplies `request_key`. Reuse it for retries of the same operation and create a fresh key for a new operation. Service, task, and schedule operations maintain separate deduplication records.
 
 If the first page returns `next_cursor="2"`, pass `cursor=2` directly. For `manage_task action=list`, pass the `task-` cursor unchanged with the same filters. Refresh the first page to see new submissions.
 
@@ -133,19 +133,19 @@ flowllm manage_jobs action=list limit=2 cursor=2
 
 | `action` | Other required fields | Optional fields and defaults | Result or behavior |
 | --- | --- | --- | --- |
-| `list` | — | `cursor`, `limit=50`, `backend`, `state` | Filter jobs by backend or state |
+| `list` | — | `cursor`, `limit=50`, `mode`, `state` | Filter jobs by mode or state |
 | `get` | `name` | — | Steps, schedule, and last execution |
 | `running` | — | `name`, `cursor`, `limit=50` | In-progress executions |
 | `history` | `name` | `cursor`, `limit=50`, `state`, `execution_id` | Recent executions of the specified job |
 | `stats` | — | `name` | Run count, failure count, and mean duration |
-| `pause` | `name`, `expected_worker_id` | — | Pause future cron runs |
-| `resume` | `name`, `expected_worker_id` | — | Resume cron scheduling |
+| `pause` | `name`, `expected_worker_id` | — | Pause future scheduled runs |
+| `resume` | `name`, `expected_worker_id` | — | Resume schedules |
 | `cancel` | `name`, `expected_worker_id`, `execution_id` | — | Request cancellation and return `cancelling` |
-| `restart` | `name`, `expected_worker_id`, `request_key` | — | Restart the background loop |
+| `restart` | `name`, `expected_worker_id`, `request_key` | — | Restart the job’s timers |
 
 ## manage_components
 
-The component type `kind` and instance name `name` identify a target. Select the operations preset, set `jobs.manage_components.enable_serve=true`, and configure an administrator token. Then try `flowllm manage_components action=health kind=machine name=default`.
+The component type `kind` and instance name `name` identify a target. Select the operations preset, set `jobs.manage_components.exposure=http`, and configure an administrator token. Then try `flowllm manage_components action=health kind=machine name=default`.
 
 | `action` | Other required fields | Optional fields and defaults | Result or behavior |
 | --- | --- | --- | --- |
@@ -156,7 +156,7 @@ The component type `kind` and instance name `name` identify a target. Select the
 
 ## manage_plugins
 
-With the operations preset, `jobs.manage_plugins.enable_serve=true`, and an administrator token, `flowllm manage_plugins action=list` lists plugins loaded by the service. `flowllm plugins list` lists plugins discoverable in the local environment.
+With the operations preset, `jobs.manage_plugins.exposure=http`, and an administrator token, `flowllm manage_plugins action=list` lists plugins loaded by the service. `flowllm plugins list` lists plugins discoverable in the local environment.
 
 | `action` | Other required fields | Optional fields and defaults | Result or behavior |
 | --- | --- | --- | --- |

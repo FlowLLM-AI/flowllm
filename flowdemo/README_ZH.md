@@ -46,7 +46,7 @@ flowdemo greet name=Flow language=zh
 
 ```sh
 curl --json '{"name":"Flow","language":"zh"}' \
-  "${FLOWLLM_URL:-http://127.0.0.1:8080}/greet"
+  "${FLOWLLM_URL:-http://127.0.0.1:8080}/jobs/greet"
 ```
 
 ### MCP
@@ -93,3 +93,8 @@ flowdemo build_skill language=zh --output skills/flowdemo/SKILL.md
 把 `skills/flowdemo/` 复制到 Agent 的技能目录，配置 CLI 或 MCP 后，让它查询支持的语言并用中文问候 Flow。完成后在启动目录执行 `flowdemo daemon stop`。
 
 [启动参数与鉴权](../docs/zh/operations/01-deployment.md) · [开发第一个应用](../docs/zh/getting-started/02-first-app.md) · [CLI、MCP、HTTP 和 Python SDK](../docs/zh/reference/01-api.md)
+
+
+## FlowLLM 0.4.6 部署
+
+用 `flowdemo config check --config app.yaml` 检查配置，用 `flowdemo config explain --role viewer` 查看权限。执行 `flowdemo start service.web.enabled=true service.web.auth.type=anonymous` 可在本机试用内置页面。升级到 0.4.6 时使用新实例，详见[配置参考](https://flowllm-ai.github.io/flowllm/docs/zh/reference/02-configuration/)。

@@ -9,7 +9,7 @@ __all__ = ["FlowDemo", "__version__", "main"]
 
 
 class FlowDemo(Application):
-    spec = AppSpec("flowdemo", __version__, "flowdemo:default.yaml")
+    spec = AppSpec("flowdemo", __version__, "flowdemo:default.yaml", web_assets="flowdemo:static")
     modules = (greetings,)
 
 

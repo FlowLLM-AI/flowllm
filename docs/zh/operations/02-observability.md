@@ -14,7 +14,7 @@ flowllm help
 flowllm daemon status
 ```
 
-`health_check` 和 `help` 通过 HTTP 调用。`daemon status` 读取本地工作区，需在服务所在主机的启动目录执行。使用自定义工作区时，附上启动时的 `workspace_dir=...` 或 `config=...`。
+`health_check` 和 `help` 通过 HTTP 调用。`daemon status` 读取本地工作区，需在服务所在主机的启动目录执行。使用自定义工作区时，附上启动时的 `workspace.root=...` 或 `--config ...`。
 
 | 症状 | 先看什么 | 下一步 |
 | --- | --- | --- |

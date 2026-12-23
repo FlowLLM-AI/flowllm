@@ -26,16 +26,17 @@ class GreetRequest(Request):
 @register("greet_step")
 class GreetStep(BaseStep):
     input_model = GreetRequest
+    output_model = str
     greeter = Ref(Greeter)
 
-    async def execute(self):
-        ctx = self.context
+    async def execute(self, ctx):
         ctx.response.answer = self.greeter.greet(ctx.request.name, ctx.request.language)
 
 
 @register("languages_step")
 class LanguagesStep(BaseStep):
+    output_model = list[str]
     greeter = Ref(Greeter)
 
-    async def execute(self):
-        self.context.response.answer = list(self.greeter.templates)
+    async def execute(self, ctx):
+        ctx.response.answer = list(self.greeter.templates)

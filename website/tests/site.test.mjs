@@ -193,7 +193,7 @@ test('quickstarts install FlowDemo, start it with defaults and call greet', () =
 test('each quickstart step has matching examples in the English and Chinese tables', () => {
   function examples(lang) {
     const tables = pages.get(`docs/${lang}/getting-started/01-quickstart/`).sections.map(s => [...s.examples])
-    const command = `flowdemo start job=greet name=Flow language=${lang}`
+    const command = `flowdemo run greet name=Flow language=${lang}`
     const index = tables[2].indexOf(command)
     assert.ok(index >= 0, command)
     assert.equal(tables[2][index + 1], lang === 'en' ? 'Hello, Flow!' : '你好，Flow！')
@@ -234,7 +234,7 @@ test('all four greeting examples use the page language', () => {
     assert.ok(examples[2].includes('FLOWLLM_URL') && examples[2].includes('FLOWLLM_TOKEN'))
     for (const code of examples.slice(1, 3)) assert.equal(code.match(/"language":\s*"(\w+)"/)?.[1], lang)
     assert.ok(examples[3].includes(`language="${lang}"`))
-    assert.ok(examples[1].startsWith('curl --json') && examples[1].includes('/greet'))
+    assert.ok(examples[1].startsWith('curl --json') && examples[1].includes('/jobs/greet'))
     assert.ok(examples[2].includes('client.call_tool("greet"'))
     assert.ok(examples[3].includes('async with FlowDemo()') && examples[3].includes('app.call("greet"'))
     for (const path of [home + 'flowdemo/', 'docs/' + lang + '/getting-started/01-quickstart/']) {

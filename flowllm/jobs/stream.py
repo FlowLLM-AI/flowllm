@@ -1,7 +1,7 @@
 import asyncio
 
 from ..core.registry import register
-from ..schema import StreamChunk
+from ..schema import FlowError, Response, StreamChunk
 from .base import BaseJob
 
 
@@ -26,9 +26,9 @@ class StreamJob(BaseJob):
                     break
                 yield chunk
             if task.cancelled():
-                yield StreamChunk(event="done", data={"cancelled": True})
-                return
-            response = task.result()
+                response = Response(metadata={"cancelled": True}).fail(FlowError("cancelled"))
+            else:
+                response = task.result()
             if not response.success:
                 yield StreamChunk(event="error", data=response.metadata["error"])
             yield StreamChunk(event="done", data=response.metadata)

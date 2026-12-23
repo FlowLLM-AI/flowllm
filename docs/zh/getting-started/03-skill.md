@@ -55,7 +55,7 @@ flowdemo build_skill language=zh --output skills/flowdemo/SKILL.md
 | --- | --- | --- |
 | 读取运行中服务的指南 | `flowdemo build_skill` | 终端 JSON 的 `answer` |
 | 在客户端保存远程指南 | `flowdemo build_skill language=zh --output SKILL.md` | 当前目录的 `SKILL.md` |
-| 从本地部署配置生成 | `flowdemo start job=build_skill config=app.yaml --output SKILL.md` | 当前目录的 `SKILL.md` |
+| 从本地部署配置生成 | `flowdemo run build_skill --config app.yaml --output SKILL.md` | 当前目录的 `SKILL.md` |
 
 `--output` 指定完整文件路径，适用于所有 Job。要保留两种语言，可分别指定 `skills/flowdemo/SKILL.md` 和 `skills-zh/flowdemo/SKILL.md`。
 
@@ -68,7 +68,7 @@ flowdemo build_skill language=zh --output skills/flowdemo/SKILL.md
 | Job 说明 | 每个 Job 的 `description` 和可选的 `description_zh` |
 | 排版与通用文案 | FlowLLM 内置的[模板](../../../flowllm/builtin/skill/SKILL.md.tmpl)、[英文](../../../flowllm/builtin/skill/en.yaml)和[中文](../../../flowllm/builtin/skill/zh.yaml)文案 |
 
-在本地执行 `flowdemo start job=build_skill language=zh --output .flowdemo/skills-local/flowdemo/SKILL.md`，生成的命令会使用以下示例参数。
+在本地执行 `flowdemo run build_skill language=zh --output .flowdemo/skills-local/flowdemo/SKILL.md`，生成的命令会使用以下示例参数。
 
 ![FlowDemo 根据已发布的 Job 和示例参数，生成一份供 Agent 使用的指南。](../../figure/skill.svg)
 
@@ -80,7 +80,7 @@ skill:
 
 FlowLLM 只校验示例参数，不执行对应 Job。生成器选取第一个已开放 MCP 的示例，给出等价的 JSON 参数。省略示例参数时，指南仍会列出命令和参数表。
 
-本地 `start job=build_skill` 从 Job 定义生成说明，无需启动业务组件。已发布的业务 Step 依赖 `daemon_client` 时，指南会标明需要受管服务。参见[从运行中的服务生成任务指南](../guides/03-tasks.md)。
+配置中含受管任务时，请运行 `flowdemo build_skill` 从服务获取指南。` 时，指南会标明需要受管服务。参见[从运行中的服务生成任务指南](../guides/03-tasks.md)。
 
 要补充业务说明，可在[应用配置](../reference/02-configuration.md)中设置 `skill.description` 或 `skill.templates`。引言中的 `$cli_greet` 会展开为 `flowdemo greet name=Flow`。引言引用了不可用的命令时，生成器会跳过整段引言。应用还可以通过 `AppSpec.skill_locales` 按需加载翻译文件。
 
@@ -104,8 +104,8 @@ CLI 会创建缺少的父目录。成功后会替换指定的普通文件，拒�
 
 ## 本地文件和远程权限
 
-本地生成时按服务发布规则（`enabled`、`enable_serve`、`service.jobs`）筛选命令。私有任务、定时任务和后台任务不收录。`manage_service` 和 `manage_task` 依赖守护进程托管的 Worker，在本地嵌入式生成时不会出现。指南会标记需要授权的工具，实际权限取决于客户端凭证。
+指南列出已开放的 HTTP 命令，其中 `exposure: tool` 的命令还可供 MCP 调用。远程调用者只能看到自身获准的命令和动作。
 
-SDK 调用 `result = await app.call("build_skill", language="zh")` 后，从 `result.answer` 读取 Markdown。`build_skill` 默认开放 HTTP，可用 `jobs.build_skill.enable_serve=false` 关闭。`--output` 由 CLI 处理，路径不会发送给服务端。
+Python SDK 可调用 `result = await app.call("build_skill", language="zh")`，然后读取 `result.answer`。HTTP 使用 `POST /jobs/build_skill`。
 
 下一步 → [接入 Agent](04-agent.md) · [生成器源码](../../../flowllm/steps/system/build_skill.py) · [文档首页](../index.md)
