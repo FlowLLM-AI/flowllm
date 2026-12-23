@@ -1,136 +1,169 @@
-import { icon, codeBlock, repo, escape } from './ui.mjs'
+import { icon, codeBlock, escape } from './ui.mjs'
 
-const routes = { cli: 'CLI', mcp: 'MCP', http: 'HTTP', sdk: 'Python SDK' }
+const clients = { cli: 'CLI', http: 'HTTP', mcp: 'MCP', sdk: 'Python SDK' }
 
-export function landing(page, peers, link) {
-  const { t, root, version } = page
-  const readme = peers.find(p => p.key === 'readme')
-  const tagline = escape(readme.tagline)
-  const demo = page.demo
-  const { cli, guide, setup, start, run, build, preview } = demo
-  const quick = link('getting-started/01-quickstart.md')
-  const more = (key, label) => `<a class="more" href="${link(key)}">${label} ${icon('arrow')}</a>`
-  const cta = `<a class="btn primary" href="${quick}">${t('Get started', '快速开始')}${icon('arrow')}</a>`
-  const controls = Object.entries(routes).map(([id, name]) =>
-    `<a class="port ${id}" href="#examples" data-demo="${id}">${icon(id)}${name}</a>`).join('')
-
-  return `<main id="main">
-    <section class="hero">
-      <div class="hero-inner wrap">
-        <div class="headline">
-          <a class="version" href="${quick}"><i></i>v${version}<span></span>Python ${escape(page.python)} ${icon('next')}</a>
-          <h1>Flow<span>LLM</span></h1>
-          <p class="tagline">${tagline.replace('级 Python', '级<br>Python')}</p>
-          <div class="actions">${cta}<a class="btn secondary" href="${repo}">${icon('github')}${t('View on GitHub', '查看 GitHub')}</a></div>
-        </div>
-        <div class="visual">
-          ${page.illustration}
-          ${controls}
-        </div>
-      </div>
-      <a href="#examples" class="scroll" aria-label="${t('Scroll to examples', '下滑查看示例')}"><span></span></a>
-    </section>
-    <section id="examples" class="examples block wrap">
-      <div class="reveal">
-        <div class="eyebrow">${t('Interfaces', '调用方式')}</div>
-        <h2>${t('One app.', '一个应用，')} <em>${t('Four interfaces.', '四种调用方式。')}</em></h2>
-        <p>${t('Start FlowDemo in terminal A. Call greet in terminal B using CLI, MCP or HTTP. The Python SDK runs in process.', '在终端 A 启动 FlowDemo，用终端 B 通过 CLI、MCP 或 HTTP 调用 greet。Python SDK 可直接在进程内运行。')}</p>
-      </div>
-      ${examples(t, demo)}
-      <div class="example-links">
-        ${more('operations/01-deployment.md', t('Startup and authentication', '启动参数和鉴权'))}
-        ${more(guide.key, escape(guide.title))}
-        ${more('reference/01-api.md', t('Explore the API', '查看接口文档'))}
-      </div>
-    </section>
-    <section class="skill band"><div class="split wrap block">
-      <div class="reveal">
-        <div class="eyebrow">Agent Skills</div>
-        <h2>${t('Generate', '一条命令生成')}<br><em>${t('SKILL.md', 'SKILL.md')}</em></h2>
-        <p>${t('With FlowDemo running, save a guide to the CLI commands and MCP tools available to your agent.', '保持 FlowDemo 运行，在客户端生成一份指南，列出当前身份可用的 CLI 命令、参数和 MCP 工具。')}</p>
-        ${codeBlock(build, 'sh', t, '')}
-        ${more('getting-started/03-skill.md', t('Generate an agent skill', '查看 Skill 生成指南'))}
-      </div>
-      <div class="sheets reveal">
-        <div class="paper">
-          <div class="paper-title">${icon('file')} skills/${cli}/SKILL.md</div>
-          ${preview}
-        </div>
-      </div>
-    </div></section>
-    ${trace(t, more, demo)}
-    <section class="runtime band"><div class="wrap block">
-      <div class="reveal"><div class="eyebrow">${t('Execution', '执行方式')}</div>
-      <h2>${t('From a single reply', '从即时响应')}<br><em>${t('to a daily routine.', '到每天定时执行。')}</em></h2></div>
-      <div class="modes">
-        ${[
-          ['stream', t('Stream results', '流式返回'), t('Send each chunk as it arrives. Clients can display the first words while the next ones are still being generated.', '每生成一段就发给调用方，客户端可以边接收边展示。'), '02-jobs'],
-          ['cron', t('Schedule jobs', '定时运行'), t('Poll for changes at regular intervals, or use cron to run a report every morning.', '按固定间隔轮询变化，或用 cron 每天早上生成一份报告。'), '02-jobs'],
-          ['task', t('Keep tasks running', '独立任务'), t('Run long computations in separate processes. Track progress by task ID across worker restarts.', '在独立进程中执行耗时计算。即使 Worker 重启，仍可用任务 ID 跟踪进度。'), '03-tasks'],
-        ].map(([mode, name, text, guide]) => `<a class="mode reveal" href="${link('guides/' + guide + '.md')}">
-          <div class="signal ${mode}" aria-hidden="true">${signal(mode)}</div>
-          <h3>${name}${icon('arrow')}</h3><p>${text}</p></a>`).join('')}
-      </div>
-    </div></section>
-    <section class="finale block">
-      <div class="reveal wrap">
-        <img src="${root}assets/mark.svg" width="86" height="82" alt="">
-        <h2>${t('Build your first app.', '开始开发第一个应用。')}</h2>
-        <p>${t('Run FlowDemo on Linux or macOS with', '在 Linux 或 macOS 上运行 FlowDemo，使用')} Python ${escape(page.python)}${t('.', '。')}</p>
-        ${codeBlock(setup, 'sh', t, t('Install', '安装'))}
-        ${codeBlock(start, 'sh', t, t('Terminal A · Start the service', '终端 A · 启动服务'))}
-        ${codeBlock(run, 'sh', t, t('Terminal B · Call greet', '终端 B · 调用 greet'))}
-        <div class="answer">${icon('check')}${escape(demo.answer)}</div>
-        <div class="actions">${cta}${more('readme', t('Read the README', '阅读 README'))}</div>
-      </div>
-    </section></main>`
+function choices(name, title, items) {
+  return `<div class="choices" role="group" aria-label="${title}">${items.map(([id, label], i) =>
+    `<button type="button" data-set="${name}" value="${id}" aria-pressed="${i === 0}">${label}</button>`).join('')}</div>`
 }
 
-function examples(t, { start, run, http, mcp, sdk, answer }) {
-  const samples = {
-    cli: ['sh', run, t('The CLI reads FLOWLLM_URL and FLOWLLM_TOKEN.', 'CLI 从环境读取 FLOWLLM_URL 和 FLOWLLM_TOKEN。')],
-    mcp: ['python', mcp, 'Streamable HTTP · http://127.0.0.1:8080/mcp'],
-    http: ['sh', http, t('For an authenticated service, add a Bearer token.', '启用鉴权时，添加 Bearer 令牌。')],
-    sdk: ['python', sdk, t('No server or token required.', '无需启动服务或提供令牌。')],
-  }
-
-  return `<div class="demo reveal">
-    <div class="switcher" role="group" aria-label="${t('Interface', '调用方式')}">
-      ${Object.entries(routes).map(([id, name]) => `<button type="button" data-demo="${id}" aria-pressed="${id === 'cli'}">${icon(id)}${name}</button>`).join('')}
-    </div>
-    <div class="editor"><div>
-      ${codeBlock(start, 'sh', t, t('Terminal A · CLI, MCP and HTTP', '终端 A · CLI、MCP 和 HTTP'))}
-      <small>${t('Local access needs no token by default. Once credentials are configured, all remote calls need a token.', '本机默认无需令牌。启用鉴权后，所有远程调用都要提供令牌。')}</small>
-    </div>
-      <div aria-live="polite">${Object.entries(samples).map(([id, [lang, code, hint]]) => `
-        <div data-panel="${id}" ${id === 'cli' ? '' : 'hidden'}>
-        ${codeBlock(code, lang, t, id === 'sdk' ? routes[id] : t('Terminal B · ', '终端 B · ') + routes[id])}<small>${hint}</small>
-        <div class="answer">${icon('check')} ${escape(answer)}</div></div>`).join('')}</div>
-    </div>
-  </div>`
+function panels(name, items) {
+  return `<div class="panels" aria-live="polite">${items.map(([id, , body], i) =>
+    `<div data-show="${name}" data-value="${id}"${i ? ' hidden' : ''}>${body}</div>`).join('')}</div>`
 }
 
-function trace(t, more, { job, step, answer }) {
-  const steps = [
-    ['Service', 'POST /' + job, t('The HTTP service checks who can call this tool. CLI and MCP use the same service. The embedded SDK starts at the application.', 'HTTP 服务检查调用者身份和权限。CLI 和 MCP 共用这层服务，内嵌 SDK 直接调用应用。')],
-    ['Job', job, t('The application finds the job, validates the name and language and runs the configured steps in order.', '应用找到任务，校验 name 和 language，再按配置依次执行各个步骤。')],
-    ['Step', step + '.execute()', t('Each call gets its own context. The step asks the shared Greeter component for a greeting.', '每次调用都有独立的上下文。Step 调用共享的 Greeter 组件生成问候语。')],
-    ['Response', escape(answer), t('The caller receives the greeting in answer, along with the execution ID and duration in metadata.', '调用方收到 answer 中的问候语，还能在 metadata 中查看执行 ID 和耗时。')],
+function more(url, text) {
+  return `<a class="more" href="${url}">${text}${icon('next')}</a>`
+}
+
+function hero(page, t, link) {
+  const ports = [
+    ...Object.entries(clients).map(([id, name]) => [id, name, '#examples']),
+    ['file', 'Agent Skill', '#skill'],
+    ['steps', t('Jobs & steps', 'Job 与 Step'), '#request'],
   ]
-  return `<section class="trace wrap split block">
-    <div class="sticky"><div class="eyebrow">${t('Architecture', '框架架构')}</div>
-      <h2>${t('Inside', '一次请求')}<br><em>${t('a request.', '如何执行？')}</em></h2>
-      <p>${t('Follow a greeting from an HTTP request to the answer.', '跟随一次 HTTP 调用，看看问候语是怎样生成的。')}</p>
-      ${more('architecture.md', t('Explore the architecture', '了解架构'))}
+  return `<section class="hero"><div class="wrap">
+    <div class="headline">
+      <p class="product">FlowLLM <span>v${page.version}</span></p>
+      <h1>${t('One Python app.', '一套 Python 代码')} <span>${t('Four ways to call it.', '四种调用方式')}</span></h1>
+      <p class="lead">${t('Use the same Python code from the CLI, HTTP, MCP or Python SDK. Generate a guide to the commands your AI agent can use.', 'CLI、HTTP、MCP 和 Python SDK 共用一套实现。自动生成 Skill，让 AI Agent 知道怎么调用。')}</p>
+      <div class="actions"><a class="primary" href="#examples">${t('See example', '查看示例')}${icon('arrow')}</a>
+        ${more(link('quickstart'), t('Get started', '快速开始'))}</div>
+      <p class="platform">${icon('sdk')} Python ${escape(page.python)} <span>·</span> Linux / macOS</p>
     </div>
-    <ol>${steps.map(([title, line, text], i) => `<li class="reveal"><span>0${i + 1}</span>
-      <h3>${title}</h3><code>${line}</code><p>${text}</p></li>`).join('')}</ol>
+    <figure class="visual" aria-label="${t('Explore FlowLLM', '探索 FlowLLM')}">
+      ${page.illustration}
+      ${ports.map(([id, name, href]) => `<a href="${href}" class="port ${id}"${id in clients ? ` data-client="${id}"` : ''}>${icon(id)}${name}</a>`).join('')}
+      <button type="button" class="motion" aria-label="${t('Pause animation', '暂停动画')}">${icon('pause')}${icon('play')}</button>
+    </figure>
+  </div></section>`
+}
+
+function examples(t, link, demo) {
+  const { setup, start, run, http, mcp, sdk, answer } = demo
+  const snippets = {
+    cli: ['sh', run, t('The CLI sends a request to the service in terminal A.', 'CLI 会把请求发给终端 A 中的服务。')],
+    http: ['sh', http, 'POST /jobs/greet'],
+    mcp: ['python', mcp, 'Streamable HTTP · /mcp'],
+    sdk: ['python', sdk, t('The SDK runs FlowDemo in the current Python process.', 'SDK 在当前 Python 进程内运行 FlowDemo。')],
+  }
+  const items = Object.entries(clients).map(([id, name]) => {
+    const [lang, source, hint] = snippets[id]
+    const label = id === 'sdk' ? name : t('Terminal B · ', '终端 B · ') + name
+    return [id, icon(id) + name, `${codeBlock(source, lang, t, label)}<small>${hint}</small>`]
+  })
+  return `<section id="examples" class="band"><div class="wrap block">
+    <p class="kicker">FlowDemo</p>
+    <h2>${t('Say hello with FlowDemo', '让 FlowDemo 说声你好')}</h2>
+    <p class="lead">${t('Each operation in an app is a job. Switch clients to see how they call the same greet job.', 'FlowDemo 用一个名为 greet 的 Job 返回问候语。选一种方式试试。')}</p>
+    ${choices('client', t('Interface', '调用方式'), items)}
+    <div class="workbench">
+      <div class="setup">
+        ${codeBlock(setup, 'sh', t, t('Terminal A · Install', '终端 A · 安装'))}
+        <div class="server">${codeBlock(start, 'sh', t, t('Terminal A · Start the service', '终端 A · 启动服务'))}
+          <small>${t('Keep this running. Use the same Python environment in terminal B.', '保持服务运行。终端 B 使用同一个 Python 环境。')}</small></div>
+        <div class="embedded" hidden>${t('After installation, run the script in your Python environment. The SDK needs no server, port or token.', '安装后，在当前 Python 环境运行脚本即可。无需启动服务、配置端口或令牌。')}</div>
+      </div>
+      <div class="console">
+        ${panels('client', items)}
+        <div class="result"><small>${t('Example result', '示例结果')} · answer</small><code>${escape(answer)}</code></div>
+      </div>
+    </div>
+    <div class="links">${more(link('quickstart'), t('Installation guide', '安装与启动'))}
+      ${more(link('interfaces'), t('API reference', '接口参数'))}
+      ${more(link('web'), t('Try the web page', '体验 Web 页面'))}</div>
+    <details class="stop"><summary>${t('Stop the service', '如何停止示例服务？')}</summary>
+      ${codeBlock(demo.cli + ' daemon stop', 'sh', t, t('Run in the launch directory', '在启动目录执行'))}</details>
+  </div></section>`
+}
+
+function skill(t, link, demo) {
+  const [languages, greet] = demo.agent.split('\n')
+  const items = [
+    ['preview', t('Preview', '预览'), `<div class="excerpt">${demo.preview}</div>`],
+    ['source', 'Markdown', codeBlock(demo.excerpt, 'markdown', t, t('Excerpt', '指南节选'))],
+    ['calls', t('Tool calls', '调用示例'), `<div class="calls">
+      ${codeBlock(languages, 'sh', t, 'MCP · languages {}')}
+      <code>["en", "zh"]</code>
+      ${codeBlock(greet, 'sh', t, `MCP · greet {"name":"Flow","language":"${t('en', 'zh')}"}`)}
+      <code>${t('Hello, Flow!', '你好，Flow！')}</code>
+    </div>`],
+  ]
+  return `<section id="skill" class="wrap block split">
+    <div>
+      <p class="kicker">Agent Skill</p>
+      <h2>${t('Give your agent a guide', '教 Agent 调用应用')}</h2>
+      <p class="lead">${t('While FlowDemo is running, export the commands and parameters available to the current caller. Load the folder in your agent, then ask it to try them.', '保持 FlowDemo 运行，按当前权限生成命令和参数说明。让 Agent 加载这个技能目录，再试着问它。')}</p>
+      ${codeBlock(demo.build, 'sh', t, t('Terminal B · Export the guide', '终端 B · 导出指南'))}
+      <blockquote>${t('Use FlowDemo to list the supported languages, then greet Flow in English.', '用 FlowDemo 查一下支持哪些语言，然后用中文问候 Flow。')}</blockquote>
+      <div class="links">${more(link('skill'), t('Generate a skill', '自动生成 Skill'))}
+        ${more(link('agents'), t('Connect an agent', '接入 Agent'))}</div>
+    </div>
+    <div class="paper">
+      <div class="filename">${icon('file')}skills/${demo.cli}/SKILL.md</div>
+      ${choices('skill', t('Guide view', '查看指南'), items)}
+      ${panels('skill', items)}
+    </div>
   </section>`
 }
 
-function signal(mode) {
-  if (mode === 'cron') return '<div class="dial"><span>09:00</span></div>'
-  if (mode === 'task') return '<div class="rings"><span>PID</span></div>'
-  return Array.from({ length: 39 }, (_, i) =>
-    `<i style="height:${8 + 85 * Math.sin(i * .37) ** 2 * Math.sin(i / 12) ** 2}px;animation-delay:-${i / 11}s"></i>`).join('')
+function request(t, link, demo) {
+  const endpoint = 'POST /jobs/' + demo.job
+  const paths = [
+    ['cli', endpoint, t('The CLI sends an HTTP request. The service checks whether the caller can run greet.', 'CLI 把命令转成 HTTP 请求。服务检查当前用户是否有权调用 greet。'), 'interfaces'],
+    ['http', endpoint, t('The service checks access, then passes the JSON body to the job.', '服务检查调用权限，再把 JSON 请求体交给对应的 Job。'), 'interfaces'],
+    ['mcp', '/mcp → greet', t('The agent selects the greet tool. The MCP endpoint forwards its arguments to the same job.', 'Agent 选择 greet 工具。MCP 接口将工具参数传给同一个 Job。'), 'agents'],
+    ['sdk', 'app.call("greet", …)', t('The Python SDK calls the application directly in this process. No HTTP request is sent.', 'Python SDK 在当前进程里直接调用应用，无需经过 HTTP 服务。'), 'embedding'],
+  ]
+  const stages = [
+    ['job', 'Job', demo.job, t('The application finds greet in its job configuration, validates name and language, then runs its steps in order.', '应用根据配置找到 greet，校验 name 和 language，然后按顺序执行配置中的 Step。'), 'jobs'],
+    ['step', 'Step', demo.step + '.execute()', t('Each request gets a new step. It reads the name and language, then calls the shared greeting component.', '每次调用都会创建一个新 Step，读取本次请求的名字和语言，再调用共享的问候组件。'), 'steps'],
+    ['component', 'Component', 'Greeter', t('Greeter holds the greeting templates. The languages job reads the available languages from this same instance.', 'Greeter 保存不同语言的问候模板。另一个 Job 叫作 languages，它从同一个组件读取语言列表。'), 'first-app'],
+  ]
+  const detail = (line, description, key) =>
+    `<h3><code>${escape(line)}</code></h3><p>${description}</p>${more(link(key), t('Read the guide', '查看对应文档'))}`
+  const entry = paths.map(([id, ...info]) => [id, clients[id], detail(...info)])
+  const items = [
+    ['entry', 'CLI', panels('client', entry)],
+    ...stages.map(([id, label, ...info]) => [id, label, detail(...info)]),
+  ]
+  return `<section id="request" class="band"><div class="wrap block">
+    <p class="kicker">${t('How it works', '工作原理')}</p>
+    <h2>${t('How does a greeting work?', '这句问候是怎么生成的？')}</h2>
+    <div class="trace">
+      ${choices('stage', t('Request path', '请求路径'), items)}
+      ${panels('stage', items)}
+    </div>
+    <div class="links">
+      ${more(link('architecture'), t('Architecture', '核心架构'))}
+      ${more(link('first-app'), t('Build your first app', '开发第一个应用'))}
+      ${more(link('jobs') + t('#requests-and-streaming', '#请求与流式输出'), t('Stream results', '流式返回'))}
+      ${more(link('jobs') + t('#schedule-an-existing-job', '#为已有-job-配置调度'), t('Schedule jobs', '定时运行'))}
+      ${more(link('tasks'), t('Independent tasks', '独立任务'))}
+    </div>
+  </div></section>`
+}
+
+function directory({ t, tabs, pages }, link) {
+  return `<section class="wrap block" id="docs">
+    <p class="kicker">${t('Documentation', '文档目录')}</p>
+    <h2>${t('What would you like to do next?', '接下来想做什么？')}</h2>
+    <div class="directory">${tabs.map(tab => `<details open>
+      <summary>${tab.title}${icon('next')}</summary>
+      ${tab.groups.map(group => `<h3>${group.title}</h3>
+        ${group.keys.map(key => `<a href="${link(key)}">${escape(pages.get(key).label)}</a>`).join('')}`).join('')}
+    </details>`).join('')}</div>
+    ${more('#examples', t('Back to the example', '再看示例'))}
+  </section>`
+}
+
+export function landing(page, site, link) {
+  const { t } = site
+  return `<main id="main">
+    ${hero(page, t, link)}
+    ${examples(t, link, page.demo)}
+    ${skill(t, link, page.demo)}
+    ${request(t, link, page.demo)}
+    ${directory(site, link)}
+  </main>`
 }

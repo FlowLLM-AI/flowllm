@@ -31,11 +31,11 @@ pip check
 
 ## 增加一个内置 Job
 
-1. 先考虑在自己的应用里[注册 Step](docs/zh/getting-started/02-first-app.md)。框架通用能力才放入内置目录。
+1. 先考虑在自己的应用里[注册 Step](docs/zh/developers/first-app.md)。框架通用能力才放入内置目录。
 2. 在 `steps/system/` 或 `steps/management/` 定义 Step。用输入模型描述参数，相关管理操作共用一个带 `action` 的 Job。
 3. 共用资源继承 [BaseComponent](flowllm/components/base.py)。组件和 Step 都用 `Ref` 声明依赖，用 `refs` 指定实例。
 4. 用 `@register("名称")` 标记实现类，通过[内置模块](flowllm/builtin/__init__.py)的 `__all__` 导出。在[预设](flowllm/builtin/config/)中配置 Job，检查默认可见性、角色限制和输出。
-5. 补上成功、无权限、错误参数等测试，核对[内置工具表](docs/zh/reference/03-builtin-jobs.md)与实际调用结果。
+5. 补上成功、无权限、错误参数等测试，核对[内置工具表](docs/zh/reference/builtin-jobs.md)与实际调用结果。
 
 ## 检查与测试
 
@@ -62,13 +62,15 @@ python -m pytest tests/integration/test_flowdemo.py -q
 
 ## 文档与示例
 
-示例应能直接运行，参数定义放在[参考文档](docs/zh/reference/01-api.md)。移动页面时同步更新中英文 README 和[文档首页](docs/zh/index.md)。
+示例应能直接运行，参数定义放在[参考文档](docs/zh/reference/interfaces.md)。移动页面时同步更新中英文 README 和[文档首页](docs/zh/index.md)。
 
-在终端 A 启动 `flowdemo start`，终端 B 用 `flowdemo health_check` 验证，再执行 `flowdemo build_skill language=zh --output skills/flowdemo/SKILL.md`。将 `zh` 改为 `en` 验证英文。对照[本地生成结果](docs/zh/getting-started/03-skill.md)时检查示例和默认值。调整格式时修改[共用模板](flowllm/builtin/skill/SKILL.md.tmpl)，修改业务提示时编辑[应用配置](flowdemo/flowdemo/default.yaml)。完成后在启动目录执行 `flowdemo daemon stop`。框架仓库不提交生成的 Skill。
+在终端 A 启动 `flowdemo start`，终端 B 用 `flowdemo health_check` 验证，再执行 `flowdemo build_skill language=zh --output skills/flowdemo/SKILL.md`。将 `zh` 改为 `en` 验证英文。对照[本地生成结果](docs/zh/guide/skill.md)时检查示例和默认值。调整格式时修改[共用模板](flowllm/builtin/skill/SKILL.md.tmpl)，修改业务提示时编辑[应用配置](flowdemo/flowdemo/default.yaml)。完成后在启动目录执行 `flowdemo daemon stop`。框架仓库不提交生成的 Skill。
 
 ### 预览 GitHub Pages
 
-[网站](website/)从仓库根目录的 `README.md` 和 `CONTRIBUTING.md` 生成英文 README 和贡献指南，中文版对应 `README_ZH.md` 和 `CONTRIBUTING_ZH.md`。首页简介来自两份 README，FlowDemo 页面来自 `flowdemo/`，其他指南来自 `docs/en/` 和 `docs/zh/`。
+[网站](website/)从仓库根目录的 `README.md` 和 `CONTRIBUTING.md` 生成英文 README 和贡献指南，中文版对应 `README_ZH.md` 和 `CONTRIBUTING_ZH.md`。FlowDemo 页面来自 `flowdemo/`。首页从双语文档中提取带 `<!-- example … -->` 标记的代码块。
+
+新增文章时，在 `docs/en/<栏目>/<文章>.md` 和 `docs/zh/<栏目>/<文章>.md` 下创建互链的译文。在[导航表](website/navigation.mjs)里选择一个分组，加入文章名，再更新两份文档总览和[站点测试](website/tests/site.test.mjs)。
 
 根目录 README 中的文档链接指向 GitHub Pages。构建时会转成相对路径，方便本地预览。准备好 Node.js 22 和 Python，在仓库根目录运行以下命令。
 

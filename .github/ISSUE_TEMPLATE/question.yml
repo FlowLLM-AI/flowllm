@@ -7,7 +7,7 @@ body:
     attributes:
       value: |
         English or Chinese is welcome. 可以用中文填写。
-        [Docs](https://flowllm-ai.github.io/flowllm/docs/en/) · [中文文档](https://flowllm-ai.github.io/flowllm/docs/zh/) · [Existing issues](https://github.com/FlowLLM-AI/flowllm/issues)
+        [Docs](https://flowllm-ai.github.io/flowllm/start/overview/) · [中文文档](https://flowllm-ai.github.io/flowllm/zh/start/overview/) · [Existing issues](https://github.com/FlowLLM-AI/flowllm/issues)
   - type: textarea
     id: goal
     attributes:

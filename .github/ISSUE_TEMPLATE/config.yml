@@ -4,8 +4,8 @@ contact_links:
     url: https://github.com/FlowLLM-AI/flowllm/security/advisories/new
     about: Share security issues privately with the maintainers.
   - name: FlowLLM documentation
-    url: https://flowllm-ai.github.io/flowllm/docs/en/
+    url: https://flowllm-ai.github.io/flowllm/start/overview/
     about: Find examples, configuration options and API references.
   - name: FlowLLM 中文文档
-    url: https://flowllm-ai.github.io/flowllm/docs/zh/
+    url: https://flowllm-ai.github.io/flowllm/zh/start/overview/
     about: 查看快速入门、应用示例、配置和接口说明。

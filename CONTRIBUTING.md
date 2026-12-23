@@ -31,11 +31,11 @@ pip check
 
 ## Add a built-in job
 
-1. Consider [registering a step](docs/en/getting-started/02-first-app.md) in your application first. Reserve built-ins for functionality shared across applications.
+1. Consider [registering a step](docs/en/developers/first-app.md) in your application first. Reserve built-ins for functionality shared across applications.
 2. Define a step in `steps/system/` or `steps/management/`. Describe parameters with an input model. Group related management operations in one job with an `action` field.
 3. Implement [BaseComponent](flowllm/components/base.py) for shared resources. Use `Ref` in components and steps. Select instances with `refs`.
 4. Decorate the class with `@register("name")` and export it through `__all__` in a [built-in module](flowllm/builtin/__init__.py). Configure the job in a [preset](flowllm/builtin/config/). Check default visibility, role restrictions and output.
-5. Test success, denied access, and invalid inputs. Compare actual results with the [built-in jobs reference](docs/en/reference/03-builtin-jobs.md).
+5. Test success, denied access, and invalid inputs. Compare actual results with the [built-in jobs reference](docs/en/reference/builtin-jobs.md).
 
 ## Checks and tests
 
@@ -62,13 +62,15 @@ Use isolated workspaces and test credentials. When changing service or task life
 
 ## Documentation and examples
 
-Keep examples runnable and parameter definitions in the [reference](docs/en/reference/01-api.md). Update both READMEs and [guide indexes](docs/en/index.md) when moving pages.
+Keep examples runnable and parameter definitions in the [reference](docs/en/reference/interfaces.md). Update both READMEs and [guide indexes](docs/en/index.md) when moving pages.
 
-Run `flowdemo start` in terminal A. In terminal B, run `flowdemo health_check` and `flowdemo build_skill language=en --output skills/flowdemo/SKILL.md`. Switch `en` to `zh` for Chinese. Check examples and defaults in a [local build](docs/en/getting-started/03-skill.md). Edit the [shared layout](flowllm/builtin/skill/SKILL.md.tmpl) or [application instructions](flowdemo/flowdemo/default.yaml) at the source. Run `flowdemo daemon stop` from the launch directory when finished. Keep generated skills out of the framework repository.
+Run `flowdemo start` in terminal A. In terminal B, run `flowdemo health_check` and `flowdemo build_skill language=en --output skills/flowdemo/SKILL.md`. Switch `en` to `zh` for Chinese. Check examples and defaults in a [local build](docs/en/guide/skill.md). Edit the [shared layout](flowllm/builtin/skill/SKILL.md.tmpl) or [application instructions](flowdemo/flowdemo/default.yaml) at the source. Run `flowdemo daemon stop` from the launch directory when finished. Keep generated skills out of the framework repository.
 
 ### Preview GitHub Pages
 
-The [website](website/) builds the README and contribution pages from `README.md` and `CONTRIBUTING.md` in the repository root. The Chinese pages use `README_ZH.md` and `CONTRIBUTING_ZH.md`. Homepage introductions come from the READMEs, FlowDemo pages from `flowdemo/`, and other guides from `docs/en/` and `docs/zh/`.
+The [website](website/) builds the README and contribution pages from `README.md` and `CONTRIBUTING.md` in the repository root. The Chinese pages use `README_ZH.md` and `CONTRIBUTING_ZH.md`. FlowDemo pages come from `flowdemo/`. The homepage uses code blocks marked with `<!-- example … -->` in the bilingual guides.
+
+Add new guides as matching files under `docs/en/<tab>/<page>.md` and `docs/zh/<tab>/<page>.md` with reciprocal language links. Register the page in one group in the [navigation tree](website/navigation.mjs), then update both indexes and the [site tests](website/tests/site.test.mjs).
 
 Link to GitHub Pages for documentation in the root READMEs. The build converts those links to relative paths for local previews. From the repository root, use Node.js 22 and Python to preview the site.
 

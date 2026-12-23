@@ -1,40 +1,44 @@
-# FlowLLM 中文文档
+# 认识 FlowLLM
 
 [English](../en/index.md)
 
-用 Python 开发一次应用，通过 CLI、MCP、HTTP 或 Python SDK 调用。根据应用配置一键生成 `SKILL.md`，让 Agent 了解命令、参数和示例。
+FlowLLM 能把 Python 代码变成命令行工具、HTTP 接口和 MCP 工具。其他 Python 程序也能直接调用同一份代码。我们用一句问候来看看它是怎么工作的。
 
-## 从 FlowDemo 开始
+[FlowDemo](../../flowdemo/README_ZH.md) 是用 FlowLLM 写的示例应用。应用提供的每个操作叫作一个 **Job**。这里有两个业务 Job，`languages` 列出可用语言，`greet` 按姓名和语言生成问候。它们共用一个 [Python 组件](../../flowdemo/flowdemo/greetings.py)。
 
-| 指南 | 你将学会 |
-| --- | --- |
-| [快速开始](getting-started/01-quickstart.md) | 用三步跑通 `greet`，按需查看每一步的参数和示例 |
-| [启动参数与鉴权](operations/01-deployment.md) | 修改端口和工作区，选择本机免鉴权或令牌访问 |
-| [四种接入方式](reference/01-api.md) | 用 CLI、MCP、HTTP 或进程内 SDK 调用同一个 `greet` |
-| [开发第一个应用](getting-started/02-first-app.md) | 让两个 Job 共用一个组件，并对外提供服务 |
-| [生成 Skill](getting-started/03-skill.md) | 为应用生成中文或英文使用指南 |
-| [接入 Agent](getting-started/04-agent.md) | 让 Agent 查询可用语言，再选择语言问候用户 |
+![通过 CLI、MCP、HTTP 和 Python SDK 调用同一个 greet，还能为 Agent 生成使用指南。](../figure/flowllm-design-animated.svg)
 
-## 开发应用
+## 快速开始
 
-[核心概念与架构](architecture.md) · 从客户端追踪一次请求到 Python 代码。
+[安装与启动](start/quickstart.md) · 在终端 A 执行 `flowdemo start`，终端 B 执行 `flowdemo greet name=Flow`，就能看到 `Hello, Flow!`。另一个命令 `flowllm start` 启动的是框架内置应用。
 
-| 指南 | 适用场景 |
-| --- | --- |
-| [Step 与组件](guides/01-steps.md) | 校验输入、传递中间结果、复用客户端 |
-| [Job 与调度](guides/02-jobs.md) | 普通请求、流式响应、后台循环和定时执行 |
-| [独立任务](guides/03-tasks.md) | 提交长任务，跟踪进度，在 Worker 重启后继续查询 |
-| [嵌入已有应用](guides/04-embedding.md) | 在宿主进程中调用 Job，共用日志与资源 |
-| [插件开发](guides/05-plugins.md) | 把一组能力打包，让多个应用按需启用 |
+- [FlowDemo 示例](../../flowdemo/README_ZH.md) · 换一种语言，比较四种调用方式。
+- [体验 Web 页面](start/web.md) · 在浏览器提交表单，再从终端核对结果。
 
-## 查参数与管理服务
+## 工作原理
 
-| 参考 | 内容 |
-| --- | --- |
-| [调用接口](reference/01-api.md) | 四种入口、返回值、SSE、错误码 |
-| [配置参考](reference/02-configuration.md) | 预设、覆盖顺序、环境变量、角色和权限 |
-| [内置 Job 与参数](reference/03-builtin-jobs.md) | 10 个内置 Job、对应 Step、32 个管理动作 |
-| [部署与服务管理](operations/01-deployment.md) | 工作区、鉴权、排空、重启、停止 |
-| [监控与问题排查](operations/02-observability.md) | 就绪检查、资源、日志、事件与故障定位 |
+- [核心概念与架构](concepts/architecture.md) · 追踪请求怎样从客户端到达 Python 代码。
+- [Step 与组件](concepts/steps.md) · 让多个请求共享资源，各自保存中间结果。
+- [Job 与调度](concepts/jobs.md) · 选择一次返回、流式输出或定时执行。
+- [独立任务](concepts/tasks.md) · 在 Worker 重启后继续追踪耗时计算。
 
-[项目首页](../../README_ZH.md) · [开发与贡献](../../CONTRIBUTING_ZH.md) · [FlowDemo 示例源码](../../flowdemo/)
+## 使用手册
+
+- [自动生成 Skill](guide/skill.md) · 按当前权限导出 `SKILL.md`。
+- [接入 Agent](guide/agents.md) · 配置 CLI 或 MCP，核对实际调用记录。
+- [部署与服务管理](guide/deployment.md) · 设置工作区、端口和鉴权，维护或重启服务。
+- [监控与问题排查](guide/troubleshooting.md) · 检查就绪状态，追踪一次失败的请求。
+
+## 开发者
+
+- [开发第一个应用](developers/first-app.md) · 从问候示例出发，发布自己的 Job。
+- [嵌入已有应用](developers/embedding.md) · 在宿主进程复用资源和日志。
+- [插件开发](developers/plugins.md) · 将功能打包，供多个应用按需启用。
+- [项目 README](../../README_ZH.md) · 了解项目定位与相关应用。
+- [开发与贡献](../../CONTRIBUTING_ZH.md) · 准备开发环境并运行检查。
+
+## API 参考
+
+- [调用接口](reference/interfaces.md) · 查阅 CLI、HTTP、MCP、Python SDK、响应字段、SSE 和错误码。
+- [配置参考](reference/configuration.md) · 查询预设、覆盖顺序、环境变量和角色权限。
+- [内置 Job 与参数](reference/builtin-jobs.md) · 查找系统查询、管理动作及其参数。

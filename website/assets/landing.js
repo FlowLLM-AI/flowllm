@@ -1,30 +1,28 @@
-const buttons = all('[data-demo]')
-for (const control of buttons) {
-  control.onclick = () => {
-    const target = control.dataset.demo
-    for (const button of all('.switcher button')) button.setAttribute('aria-pressed', String(button.dataset.demo === target))
-    for (const panel of all('[data-panel]')) panel.hidden = panel.dataset.panel !== target
+function choose(group, value) {
+  for (const button of all(`[data-set="${group}"]`)) {
+    button.setAttribute('aria-pressed', String(button.value === value))
+  }
+  for (const panel of all(`[data-show="${group}"]`)) panel.hidden = panel.dataset.value !== value
+  if (group === 'client') {
+    for (const port of all('[data-client]')) port.classList.toggle('active', port.dataset.client === value)
+    select('.server').hidden = value === 'sdk'
+    select('.embedded').hidden = value !== 'sdk'
+    select('[data-set="stage"][value="entry"]').textContent = value.toUpperCase()
+    choose('stage', 'entry')
   }
 }
+for (const button of all('[data-set]')) button.onclick = () => choose(button.dataset.set, button.value)
+for (const port of all('[data-client]')) port.onclick = () => choose('client', port.dataset.client)
 
-const visual = select('.visual')
-const steps = all('.trace li')
-const reduce = matchMedia('(prefers-reduced-motion: reduce)')
-const wide = matchMedia('(min-width:861px)')
-let scheduled = false
-function updateScene() {
-  scheduled = false
-  const distance = reduce.matches ? 0 : Math.min(1, Math.max(0, scrollY / innerHeight * 1.8))
-  visual.style.setProperty('--spread', distance * (wide.matches ? 48 : 25) + 'px')
-  visual.style.transform = `scale(${1 + distance * (wide.matches ? .09 : .025)})`
-  const active = steps.findLast(step => step.getBoundingClientRect().top < innerHeight * .46) ?? steps[0]
-  for (const step of steps) step.classList.toggle('current', step === active)
+const motion = select('.motion')
+motion.onclick = () => {
+  const paused = select('.visual').classList.toggle('paused')
+  motion.setAttribute('aria-label', paused ? translate('Play animation', '播放动画') : translate('Pause animation', '暂停动画'))
 }
-function scheduleScene() {
-  if (!scheduled) requestAnimationFrame(updateScene)
-  scheduled = true
+
+const compact = matchMedia('(max-width:720px)')
+function arrangeDirectory() {
+  all('.directory details').forEach((section, i) => { section.open = !compact.matches || i === 0 })
 }
-window.addEventListener('scroll', scheduleScene, { passive:true })
-window.addEventListener('resize', scheduleScene)
-reduce.onchange = scheduleScene
-updateScene()
+compact.onchange = arrangeDirectory
+arrangeDirectory()

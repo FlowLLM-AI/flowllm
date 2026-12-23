@@ -14,7 +14,10 @@ theme.onclick = () => {
 const drawer = select('#drawer')
 const toggle = select('.menu-button')
 function setMenu(open) {
+  if (!open && !drawer.hidden) toggle.focus()
   drawer.hidden = !open
+  select('main').inert = open
+  select('footer').inert = open
   toggle.setAttribute('aria-expanded', String(open))
 }
 toggle.onclick = () => setMenu(drawer.hidden)
@@ -42,6 +45,7 @@ for (const button of all('.copy-code')) {
 const dialog = select('dialog')
 const input = dialog.querySelector('input')
 const results = select('.results')
+const scope = select('.scope input')
 let index
 let current = 0
 function message(text) {
@@ -54,12 +58,13 @@ function search() {
   const words = input.value.trim().toLowerCase().split(/\s+/).filter(Boolean)
   const matches = []
   for (const entry of index) {
+    if (scope?.checked && entry.tab !== root.dataset.tab) continue
     if (!words.length && entry.section) continue
     const title = (entry.title + ' ' + entry.section).toLowerCase()
     const body = entry.text.toLowerCase()
     if (!words.every(word => title.includes(word) || body.includes(word))) continue
     const score = words.reduce((n, word) => n + (title.includes(word) ? 10 : 0) + (entry.section.toLowerCase() === word ? 15 : 0), 0)
-    matches.push({ ...entry, score })
+    matches.push({ ...entry, score: score + (entry.tab === root.dataset.tab ? 1 : 0) })
   }
   if (!matches.length) return message(translate('No results. Try another keyword.', '没有匹配结果，换个关键词试试。'))
   current = 0
@@ -67,12 +72,15 @@ function search() {
   for (const match of matches.sort((a, b) => b.score - a.score).slice(0, 24)) {
     const a = document.createElement('a')
     a.href = root.dataset.root + match.url
-    a.textContent = [match.title, match.section].filter(Boolean).join(' › ')
+    a.textContent = [match.category, match.title, match.section].filter(Boolean).join(' › ')
     const excerpt = document.createElement('small')
     const start = Math.max(0, match.text.toLowerCase().indexOf(words[0]) - 30)
     excerpt.textContent = (start ? '…' : '') + match.text.slice(start, start + 115) + (match.text.length > start + 115 ? '…' : '')
     a.append(excerpt)
-    a.onclick = () => dialog.close()
+    a.onclick = () => {
+      dialog.close()
+      if (a.href === location.href) syncSection()
+    }
     results.append(a)
   }
   results.scrollTop = 0
@@ -86,7 +94,7 @@ async function openSearch() {
   if (!index) {
     message(translate('Loading…', '加载中…'))
     try {
-      const response = await fetch(`${root.dataset.root}search/${translate('en', 'zh')}/${root.dataset.tab}.json`)
+      const response = await fetch(`${root.dataset.root}search/${translate('en', 'zh')}.json`)
       if (!response.ok) throw Error(response.status)
       index = await response.json()
     } catch {
@@ -98,6 +106,7 @@ async function openSearch() {
 }
 select('.search-btn').onclick = openSearch
 input.oninput = search
+if (scope) scope.onchange = search
 dialog.onclick = event => { if (event.target === dialog) dialog.close() }
 input.onkeydown = event => {
   if (event.isComposing || !['ArrowUp', 'ArrowDown', 'Enter'].includes(event.key)) return
@@ -140,5 +149,24 @@ if (toc.length) {
   window.addEventListener('scroll', highlight, { passive:true })
   highlight()
 }
-const side = select('main .sidebar a[aria-current]')
-if (side) side.parentElement.scrollTop = side.offsetTop - side.parentElement.clientHeight / 2
+const outline = select('.outline')
+if (outline) {
+  outline.addEventListener('click', event => {
+    if (event.target.closest('a')) outline.open = false
+  })
+}
+const locale = select('.locale')
+function syncSection() {
+  const id = location.hash
+  const target = document.getElementById(id.slice(1))
+  const isExample = target?.matches('article details')
+  if (isExample) {
+    // A search hit can be inside more than one collapsed example.
+    for (let box = target; box; box = box.parentElement.closest('details')) box.open = true
+    target.scrollIntoView({ block: 'start' })
+  }
+  locale.hash = root.dataset.tab === 'home' || isExample
+    ? id : toc.find(a => a.hash === id)?.dataset.other ?? ''
+}
+window.addEventListener('hashchange', syncSection)
+syncSection()

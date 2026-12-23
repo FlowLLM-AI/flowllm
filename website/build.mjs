@@ -1,12 +1,13 @@
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
-import { dirname, join, normalize, relative } from 'node:path/posix'
+import { dirname, join, normalize } from 'node:path/posix'
 import { fileURLToPath } from 'node:url'
 import MarkdownIt from 'markdown-it'
 import Slugger from 'github-slugger'
 import { parse as parseToml } from 'smol-toml'
 import { codeBlock, repo } from './ui.mjs'
 import { renderPage } from './pages.mjs'
-import { chip, waves } from './art.mjs'
+import { navigation } from './navigation.mjs'
+import { chip } from './art.mjs'
 
 process.chdir(fileURLToPath(new URL('../', import.meta.url)))
 const out = 'website/dist'
@@ -29,7 +30,6 @@ rmSync(out, { recursive: true, force: true })
 cpSync('website/assets', out + '/assets', { recursive: true })
 cpSync('docs/figure', out + '/figure', { recursive: true, filter: file => !file.includes('.') || file.endsWith('.svg') })
 write('assets/mark.svg', mark)
-write('assets/waves.svg', waves())
 for (const font of ['geist', 'space-grotesk', 'jetbrains-mono']) {
   const variable = font !== 'jetbrains-mono'
   const dir = `website/node_modules/@fontsource${variable ? '-variable' : ''}/${font}`
@@ -38,91 +38,59 @@ for (const font of ['geist', 'space-grotesk', 'jetbrains-mono']) {
 }
 
 const sources = new Map()
-const pages = []
+const sites = new Map()
 
-// The website supplies its own pager. Preserve source links in the Markdown footer.
-function articleBody(markdown) {
-  const parts = markdown.trimEnd().split('\n\n')
-  const links = parts.at(-1).split(' · ')
-  if (links.length > 1 && links.every(link => /^(?:[^\n]*→ )?\[[^\]]+\]\([^)]+\)$/.test(link))) {
-    parts.pop()
-    parts.push(links.filter(link => !link.endsWith('.md)')).join(' · '))
+function article(file, key) {
+  const content = read(file)
+  if (key === 'readme') {
+    // Repository badges are replaced by the site navigation.
+    const tagline = content.match(/<strong>([^<]+)<\/strong>/)?.[1].trim()
+    if (!tagline) throw Error('Missing tagline in ' + file)
+    const body = content.slice(content.indexOf('## ')).replace(/<img src="([^"]+)"[^>]+alt="([^"]+)">/g, '![$2]($1)')
+    return { title: 'README', tagline, body: tagline + '\n\n' + body }
   }
-  return parts.join('\n\n')
+  const match = content.match(/^# (.+)\n\s*\[(?:中文|简体中文|English)\]\(([^)]+)\)\s*\n/)
+  if (!match) throw Error('Check title and language link in ' + file)
+  return { title: match[1], translation: join(dirname(file), match[2]), body: content.slice(match[0].length) }
 }
 
 for (const lang of ['en', 'zh']) {
   const t = (en, zh) => lang === 'en' ? en : zh
-  const home = t('', 'zh/')
-  const folder = 'docs/' + lang + '/'
-  const files = readdirSync(folder, { recursive: true }).filter(file => file.endsWith('.md')).sort()
-  const section = name => files.filter(file => file.startsWith(name + '/'))
+  const prefix = t('', 'zh/')
+  const folder = `docs/${lang}/`
   const suffix = t('.md', '_ZH.md')
-  const projectFiles = {
+  const mirrors = {
+    overview: folder + 'index.md',
     readme: 'README' + suffix,
     flowdemo: 'flowdemo/README' + suffix,
     contributing: 'CONTRIBUTING' + suffix,
   }
-  // Each file has exactly one owner. Navigation, search and pagination use this same grouping.
-  const tabs = [
-    ['start', t('Get started', '快速入门'), section('getting-started')],
-    ['guides', t('Guides', '开发指南'), ['architecture.md', 'guides/01-steps.md', 'guides/02-jobs.md', 'guides/03-tasks.md']],
-    ['integrations', t('Integrations', '集成'), ['guides/04-embedding.md', 'guides/05-plugins.md']],
-    ['reference', t('Reference', '参考手册'), section('reference')],
-    ['operations', t('Operations', '部署运维'), section('operations')],
-    ['project', t('Project', '项目'), ['readme', 'flowdemo', 'index.md', 'contributing']],
-  ]
-
-  function add(key, url, file, tab, group) {
-    const page = { lang, t, key, url, file, tab, group, version, author, keywords, python, root: '../'.repeat(url.split('/').length - 1) }
-    if (file) {
-      if (sources.has(file)) throw Error('Duplicate tab entry for ' + file)
-      const content = read(file)
-      if (key === 'readme') {
-        page.title = 'README'
-        // Replace the repository badges with the site navigation. Keep the original introduction.
-        page.tagline = content.match(/<strong>([^<]+)<\/strong>/)?.[1].trim()
-        if (!page.tagline) throw Error('Missing tagline in ' + file)
-        page.body = page.tagline + '\n\n' +
-          content.slice(content.indexOf('## ')).replace(/<img src="([^"]+)"[^>]+alt="([^"]+)">/g, '![$2]($1)')
-      } else {
-        const [header, body] = content.split(/\n\s*\[(?:中文|简体中文|English)\]\([^)]+\)\s*\n/)
-        if (!body || !/^# .+$/.test(header)) throw Error('Check title and language link in ' + file)
-        page.title = header.slice(2)
-        page.body = key === 'flowdemo' ? body : articleBody(body)
+  const home = { key: 'home', tab: 'home', url: prefix, illustration: chip(mark), version, python }
+  const pages = new Map([['home', home]])
+  const { tabs, labels } = navigation(t)
+  for (const tab of tabs) {
+    for (const group of tab.groups) {
+      for (const key of group.keys) {
+        const path = tab.id + '/' + key
+        const file = mirrors[key] ?? folder + path + '.md'
+        if (sources.has(file) || pages.has(key)) throw Error('Duplicate navigation entry for ' + file)
+        const doc = article(file, key)
+        const page = { ...doc, key, file, lang, t, url: prefix + path + '/', label: labels[key] ?? doc.title,
+          tab: tab.id, section: tab.title, group: group.title }
+        pages.set(key, page)
+        sources.set(file, page)
       }
-      sources.set(file, page)
-    } else {
-      page.title = t('Home', '首页')
-      page.illustration = chip(mark)
-    }
-    pages.push(page)
-  }
-  add('home', home, null, 'home', t('Home', '首页'))
-  for (const [tab, group, entries] of tabs) {
-    for (const key of entries) {
-      if (projectFiles[key]) {
-        add(key, home + key + '/', projectFiles[key], tab, group)
-        continue
-      }
-      const url = key === 'index.md' ? folder : folder + key.slice(0, -3) + '/'
-      add(key, url, folder + key, tab, group)
     }
   }
-  for (const key of files) if (!sources.has(folder + key)) throw Error('Missing navigation for ' + key)
-
-  // Preserve old links to the contributing guide.
-  const previous = folder + 'contributing/'
-  const target = relative(previous, sources.get(projectFiles.contributing).url) + '/'
-  write(previous + 'index.html', `<!doctype html>
-<html lang="${lang}"><head>
-  <meta charset="utf-8">
-  <title>${t('Contributing', '开发与贡献')} · FlowLLM</title>
-  <link rel="canonical" href="${target}">
-  <script>location.replace("${target}" + location.search + location.hash)</script>
-  <noscript><meta http-equiv="refresh" content="0; url=${target}"></noscript>
-</head><body><a href="${target}">${t('Contributing', '开发与贡献')}</a></body></html>\n`)
+  for (const entry of readdirSync(folder, { recursive: true })) {
+    const file = entry.replaceAll('\\', '/')
+    if (file.endsWith('.md') && !sources.has(folder + file)) throw Error('Missing navigation for ' + file)
+  }
+  sites.set(lang, { lang, t, tabs, pages, home, author, keywords })
 }
+
+const pages = [...sites.values()].flatMap(site => [...site.pages.values()])
+for (const page of pages) page.root = '../'.repeat(page.url.split('/').length - 1)
 
 // Keep public README links inside the current build, including in local previews.
 const published = new Map(pages.map(page => [project.urls.Homepage + page.url, page]))
@@ -153,11 +121,12 @@ function destination(page, url) {
 const samples = { en: {}, zh: {} }
 const example = /^<!-- example (\w+) -->\s*$/
 const md = new MarkdownIt({ html: true }).disable('html_inline')
-// Keep the collapsible API examples without accepting arbitrary HTML in guides.
+// Add search anchors only after validating the original markup.
 md.renderer.rules.html_block = (tokens, i) => {
   const html = tokens[i].content
   if (example.test(html)) return ''
   if (/<(?!\/?(?:details|summary|code)>)/.test(html)) throw Error('Unexpected HTML in documentation')
+  if (tokens[i].meta?.detailId) return html.replace('<details>', `<details id="${tokens[i].meta.detailId}">`)
   return html
 }
 md.renderer.rules.fence = (tokens, i, options, env) => codeBlock(tokens[i].content, tokens[i].info, env.t)
@@ -168,20 +137,40 @@ function parse(page) {
   const tokens = md.parse(page.body, page)
   page.toc = []
   page.anchors = []
-  page.search = [{ title: page.title, section: '', url: page.url, text: '' }]
+  page.search = []
+  function section(title, id) {
+    const entry = { title: page.title, section: title, url: id ? page.url + '#' + id : page.url, text: '' }
+    page.search.push(entry)
+    return entry
+  }
+  let current = section('', '')
+  let detailCount = 0
+  const parents = []
   for (const [i, token] of tokens.entries()) {
     if (token.type === 'html_block' && example.test(token.content)) {
       const [, name] = token.content.match(example)
       const block = tokens[i + 1]
       if (block?.type !== 'fence' || name in samples[page.lang]) throw Error('Invalid example ' + name + ' in ' + page.file)
       samples[page.lang][name] = block.content.trimEnd()
+    } else if (token.type === 'html_block') {
+      const summary = token.content.match(/^<details>\s*<summary>(.+)<\/summary>\s*$/)
+      if (summary) {
+        parents.push(current)
+        const detailId = 'example-' + ++detailCount
+        token.meta = { detailId }
+        current = section(summary[1].replace(/<\/?code>/g, ''), detailId)
+      } else if (token.content.trim() === '</details>' && parents.length) {
+        current = parents.pop()
+      } else {
+        throw Error('Check details and summary in ' + page.file)
+      }
     }
     if (token.type === 'heading_open') {
       const title = tokens[i + 1].children.map(item => item.content).join('')
       const id = slugger.slug(title)
       token.attrSet('id', id)
       page.toc.push({ title, id, tag: token.tag })
-      page.search.push({ title: page.title, section: title, url: page.url + '#' + id, text: '' })
+      current = section(title, id)
     }
     for (const child of token.children ?? []) {
       const attr = child.type === 'image' ? 'src' : 'href'
@@ -189,40 +178,39 @@ function parse(page) {
       if (url) child.attrSet(attr, destination(page, url))
     }
     if (token.type === 'inline' && tokens[i - 1]?.type !== 'heading_open') {
-      page.search.at(-1).text += token.children.map(child => child.content).join('') + ' '
+      current.text += token.children.map(child => child.content).join('') + ' '
     }
-    if (token.type === 'fence') page.search.at(-1).text += token.content + ' '
+    if (token.type === 'fence') current.text += token.content + ' '
   }
+  if (parents.length) throw Error('Unclosed details in ' + page.file)
   page.article = md.renderer.render(tokens, md.options, page)
 }
 for (const page of sources.values()) parse(page)
-for (const page of pages) {
-  const peers = pages.filter(p => p.lang === page.lang)
-  if (!page.file) {
-    const demo = samples[page.lang]
-    for (const name of ['setup', 'start', 'run', 'tool', 'http', 'mcp', 'sdk', 'response', 'build', 'excerpt']) {
-      if (!demo[name]) throw Error('Missing ' + page.lang + ' example ' + name)
+for (const site of sites.values()) {
+  const { lang, pages, home } = site
+  const demo = samples[lang]
+  for (const name of ['setup', 'start', 'run', 'tool', 'http', 'mcp', 'sdk', 'response', 'build', 'excerpt', 'agent']) {
+    if (!demo[name]) throw Error('Missing ' + lang + ' example ' + name)
+  }
+  const { answer, metadata } = JSON.parse(demo.response)
+  const step = demo.tool.match(/class (\w+)\(BaseStep\)/)?.[1]
+  const cli = demo.start.match(/^([\w-]+) start(?: |$)/m)?.[1]
+  if (!step || !cli || !demo.run.includes(cli + ' ' + metadata.job + ' ')) throw Error('Inconsistent greeting examples')
+  home.demo = { ...demo, step, answer, job: metadata.job, cli, preview: new MarkdownIt().render(demo.excerpt) }
+
+  const other = sites.get(lang === 'en' ? 'zh' : 'en')
+  const index = []
+  for (const page of pages.values()) {
+    const translated = other.pages.get(page.key)
+    if (!translated || (page.translation && page.translation !== translated.file)) {
+      throw Error('Check translation for ' + page.file)
     }
-    const { answer, metadata } = JSON.parse(demo.response)
-    const step = demo.tool.match(/class (\w+)\(BaseStep\)/)?.[1]
-    const cli = demo.start.match(/^([\w-]+) start(?: |$)/m)?.[1]
-    if (!step || !cli || !demo.run.includes(cli + ' ' + metadata.job + ' ')) {
-      throw Error('Inconsistent greeting examples')
+    for (const { target, anchor } of page.anchors ?? []) {
+      if (!target.toc.some(h => h.id === decodeURIComponent(anchor))) throw Error(`Missing ${target.file}#${anchor}`)
     }
-    page.demo = { ...demo, step, answer, job: metadata.job, cli,
-      guide: peers.find(p => p.key === 'getting-started/02-first-app.md'),
-      preview: new MarkdownIt().render(demo.excerpt) }
+    for (const entry of page.search ?? []) index.push({ ...entry, tab: page.tab, category: page.section })
+    write(page.url + 'index.html', renderPage(page, site, translated))
   }
-  const other = pages.find(p => p.lang !== page.lang && p.key === page.key)
-  if (!other || other.tab !== page.tab) throw Error('Missing translation for ' + page.file)
-  for (const { target, anchor } of page.anchors ?? []) {
-    if (!target.toc.some(h => h.id === decodeURIComponent(anchor))) throw Error(`Missing ${target.file}#${anchor}`)
-  }
-  const section = peers.filter(p => p.tab === page.tab)
-  if (page === section[0]) {
-    const scope = page.file ? section : peers
-    write(`search/${page.lang}/${page.tab}.json`, JSON.stringify(scope.flatMap(p => p.search ?? [])))
-  }
-  write(page.url + 'index.html', renderPage(page, peers, other))
+  write(`search/${lang}.json`, JSON.stringify(index))
 }
 console.log(`Built ${pages.length} pages in ${out}`)

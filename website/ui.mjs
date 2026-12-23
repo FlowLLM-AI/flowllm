@@ -3,6 +3,9 @@ import hljs from 'highlight.js/lib/common'
 export const repo = 'https://github.com/FlowLLM-AI/flowllm'
 
 const icons = {
+  pause: '<path d="M8 5v14m8-14v14" stroke-width="3"/>',
+  play: '<path d="m7 5 12 7-12 7Z" fill="currentColor"/>',
+  steps: '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/><path d="M6 10v5q0 3 3 3h5m-3-3 3 3-3 3"/>',
   arrow: '<path d="M4 12h16m-7-7 7 7-7 7"/>',
   external: '<path d="M5 19 19 5M5 5h14v14"/>',
   next: '<path d="m9 6 6 6-6 6"/>',

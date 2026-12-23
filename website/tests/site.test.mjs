@@ -9,10 +9,6 @@ const dist = new URL('../dist/', import.meta.url)
 const read = path => readFileSync(new URL(path, dist), 'utf8')
 const files = new Set(readdirSync(dist, { recursive: true }).map(file => file.replaceAll('\\', '/')))
 const pages = new Map()
-const redirects = new Map([
-  ['docs/en/contributing/', 'contributing/'],
-  ['docs/zh/contributing/', 'zh/contributing/'],
-])
 
 function textContent(node) {
   return node.value ?? node.childNodes.map(textContent).join('')
@@ -20,7 +16,7 @@ function textContent(node) {
 
 // Track links as the browser resolves them, including the project path on GitHub Pages.
 function inspect(path) {
-  const page = { path, refs: [], blocks: [], inline: new Set(), sections: [], ids: new Set(), sidebar: new Set(), pager: new Set(), tabs: new Set() }
+  const page = { path, drawer: [], groups: [], current: [], directory: [], article: new Set(), refs: [], blocks: [], inline: new Set(), sections: [], ids: new Set(), sidebar: new Set(), pager: new Set(), tabs: new Set() }
   const base = new URL(path, site)
   function visit(node, nav) {
     const attrs = Object.fromEntries((node.attrs ?? []).map(({ name, value }) => [name, value]))
@@ -29,7 +25,14 @@ function inspect(path) {
       page.tab = attrs['data-tab']
       assert.equal(attrs['data-theme'], 'light', path)
     }
-    if (node.tagName === 'nav') nav = attrs.class
+    if (attrs.id === 'drawer') nav = 'drawer'
+    if (node.tagName === 'nav' && nav !== 'drawer') nav = attrs.class
+    if (node.tagName === 'article') nav = 'article'
+    if (attrs.class === 'directory') nav = 'directory'
+    if (nav === 'sidebar' && node.tagName === 'details') {
+      assert.ok('open' in attrs)
+      page.groups.push([])
+    }
     if (node.tagName === 'meta' && attrs.name === 'description') page.description = attrs.content
     if (node.tagName === 'meta' && attrs.name === 'author') page.author = attrs.content
     if (node.tagName === 'meta' && attrs.name === 'keywords') page.keywords = attrs.content
@@ -62,7 +65,14 @@ function inspect(path) {
           assert.ok(attrs['aria-label'], path)
           page.switchTo = [to, attrs.hreflang]
         }
-        if (node.tagName === 'a' && nav) page[nav].add(to)
+        if (node.tagName === 'a' && nav) {
+          if (nav === 'directory' || nav === 'drawer') page[nav].push(to)
+          else page[nav].add(to)
+          if (nav === 'sidebar') {
+            page.groups.at(-1).push(to)
+            if (attrs['aria-current']) page.current.push(to)
+          }
+        }
       }
     }
     for (const child of node.childNodes ?? []) visit(child, nav)
@@ -74,7 +84,6 @@ function inspect(path) {
 for (const file of files) {
   if (file.endsWith('index.html')) {
     const path = file.slice(0, -'index.html'.length)
-    if (redirects.has(path)) continue
     pages.set(path, inspect(path))
   }
 }
@@ -86,7 +95,7 @@ function checkTarget(path, hash, source) {
 }
 
 test('both homepages, READMEs and documentation indexes ship with working links and assets', () => {
-  for (const path of ['', 'zh/', 'readme/', 'zh/readme/', 'docs/en/', 'docs/zh/']) assert.ok(pages.has(path), path)
+  for (const path of ['', 'zh/', 'developers/readme/', 'zh/developers/readme/', 'start/overview/', 'zh/start/overview/']) assert.ok(pages.has(path), path)
   for (const page of pages.values()) {
     for (const [path, hash] of page.refs) checkTarget(path, hash, page.path)
   }
@@ -110,12 +119,12 @@ test('site keywords and the English tagline match the Python package', () => {
   }
   assert.equal(pages.get('').description, project.description)
   for (const home of ['', 'zh/']) {
-    assert.equal(pages.get(home).description, pages.get(home + 'readme/').description)
+    assert.equal(pages.get(home).description, pages.get(home + 'developers/readme/').description)
   }
 })
 
 test('repository READMEs link to published pages, including badges hidden by the site navigation', () => {
-  for (const [file, lang, home] of [['README.md', 'en', ''], ['README_ZH.md', 'zh', 'zh/']]) {
+  for (const [file, home] of [['README.md', ''], ['README_ZH.md', 'zh/']]) {
     const markdown = readFileSync(new URL('../../' + file, import.meta.url), 'utf8')
     const targets = new Set()
     for (const [, href] of markdown.matchAll(/(?:href="|\]\()([^")\s]+)/g)) {
@@ -125,9 +134,9 @@ test('repository READMEs link to published pages, including badges hidden by the
       checkTarget(path, decodeURIComponent(url.hash.slice(1)), file)
       targets.add(path)
     }
-    const readme = pages.get(home + 'readme/')
+    const readme = pages.get(home + 'developers/readme/')
     assert.ok(readme.refs.some(([path, id]) => path === home && id === 'examples'), file)
-    for (const path of [home, 'readme/', 'zh/readme/', home + 'flowdemo/', home + 'contributing/', `docs/${lang}/`, `docs/${lang}/getting-started/03-skill/`]) {
+    for (const path of [home, 'developers/readme/', 'zh/developers/readme/', ...pages.get(home).directory]) {
       assert.ok(targets.has(path), `${file} is missing a link to ${site.href}${path}`)
     }
   }
@@ -135,8 +144,8 @@ test('repository READMEs link to published pages, including badges hidden by the
 
 test('contribution links use the root guide in the current language', () => {
   for (const [lang, path, file, other] of [
-    ['en', 'contributing/', 'CONTRIBUTING.md', 'CONTRIBUTING_ZH.md'],
-    ['zh', 'zh/contributing/', 'CONTRIBUTING_ZH.md', 'CONTRIBUTING.md'],
+    ['en', 'developers/contributing/', 'CONTRIBUTING.md', 'CONTRIBUTING_ZH.md'],
+    ['zh', 'zh/developers/contributing/', 'CONTRIBUTING_ZH.md', 'CONTRIBUTING.md'],
   ]) {
     const guide = pages.get(path)
     assert.equal(guide.source, 'https://github.com/FlowLLM-AI/flowllm/blob/main/' + file)
@@ -149,29 +158,19 @@ test('contribution links use the root guide in the current language', () => {
   }
 })
 
-test('old contribution URLs preserve the language, query and fragment', () => {
-  for (const [from, to] of redirects) {
-    const html = read(from + 'index.html')
-    const target = html.match(/<link rel="canonical" href="([^"]+)">/)[1]
-    assert.equal(new URL(target, new URL(from, site)).href, new URL(to, site).href)
-    assert.ok(html.includes(`location.replace("${target}" + location.search + location.hash)`))
-    assert.ok(html.includes(`http-equiv="refresh" content="0; url=${target}"`))
-  }
-})
-
 test('quickstarts install FlowDemo, start it with defaults and call greet', () => {
   const install = 'pip install -e . -e ./flowdemo'
   const setup = 'git clone https://github.com/FlowLLM-AI/flowllm.git\ncd flowllm\n' + install
   const calls = ['flowdemo start', 'flowdemo greet name=Flow']
   for (const [lang, prefix] of [['en', ''], ['zh', 'zh/']]) {
-    const guide = `docs/${lang}/getting-started/01-quickstart/`
-    for (const path of [prefix, prefix + 'readme/', prefix + 'flowdemo/', guide]) {
+    const guide = prefix + 'start/quickstart/'
+    for (const path of [prefix, prefix + 'developers/readme/', prefix + 'start/flowdemo/', guide]) {
       const { blocks, refs, sections } = pages.get(path)
       if (path === guide) {
         assert.deepEqual(sections.map(s => blocks[s.firstBlock]), [setup, ...calls], path)
-        assert.ok(refs.some(([to, id]) => to === `docs/${lang}/reference/01-api/` && id), path)
+        assert.ok(refs.some(([to, id]) => to === prefix + 'reference/interfaces/' && id), path)
       } else {
-        const first = path === prefix + 'flowdemo/' ? install : setup
+        const first = path === prefix + 'start/flowdemo/' ? install : setup
         const start = blocks.indexOf(first)
         assert.deepEqual(blocks.slice(start, start + 3), [first, ...calls], path)
         assert.ok(refs.some(([to]) => to === guide), path)
@@ -180,19 +179,19 @@ test('quickstarts install FlowDemo, start it with defaults and call greet', () =
       assert.ok(blocks.includes(`flowdemo build_skill language=${lang} --output skills/flowdemo/SKILL.md`), path)
     }
     const landing = pages.get(prefix).blocks
-    const examples = pages.get(`docs/${lang}/reference/01-api/`).blocks
+    const examples = pages.get(prefix + 'reference/interfaces/').blocks
     for (const probe of ['curl --json', 'from fastmcp import Client', 'from flowdemo import FlowDemo']) {
       const code = examples.find(block => block.includes(probe))
       assert.ok(code && landing.includes(code), probe)
     }
-    const api = read('docs/' + lang + '/reference/01-api/index.html')
-    assert.match(api, /<details>\s*<summary>.*<\/summary>\s*<div class="code-block">/)
+    const api = read(prefix + 'reference/interfaces/index.html')
+    assert.match(api, /<details id="example-\d+">\s*<summary>.*<\/summary>\s*<div class="code-block">/)
   }
 })
 
 test('each quickstart step has matching examples in the English and Chinese tables', () => {
   function examples(lang) {
-    const tables = pages.get(`docs/${lang}/getting-started/01-quickstart/`).sections.map(s => [...s.examples])
+    const tables = pages.get((lang === 'zh' ? 'zh/' : '') + 'start/quickstart/').sections.map(s => [...s.examples])
     const command = `flowdemo run greet name=Flow language=${lang}`
     const index = tables[2].indexOf(command)
     assert.ok(index >= 0, command)
@@ -210,9 +209,13 @@ test('each quickstart step has matching examples in the English and Chinese tabl
 
 test('skill examples generate a guide in the page language', () => {
   for (const lang of ['en', 'zh']) {
-    const guide = pages.get(`docs/${lang}/getting-started/03-skill/`)
-    const config = pages.get(`docs/${lang}/reference/02-configuration/`)
-    const jobs = pages.get(`docs/${lang}/reference/03-builtin-jobs/`)
+    const prefix = lang === 'zh' ? 'zh/' : ''
+    const commands = ['flowdemo languages', 'flowdemo greet name=Flow language=' + lang]
+    assert.ok(pages.get(prefix + 'guide/agents/').blocks.includes(commands.join('\n')))
+    for (const command of commands) assert.ok(pages.get(prefix).blocks.includes(command))
+    const guide = pages.get(prefix + 'guide/skill/')
+    const config = pages.get(prefix + 'reference/configuration/')
+    const jobs = pages.get(prefix + 'reference/builtin-jobs/')
     assert.ok(guide.inline.has(`flowdemo build_skill language=${lang} --output SKILL.md`), guide.path)
     assert.ok(guide.inline.has(`result = await app.call("build_skill", language="${lang}")`), guide.path)
     assert.ok(config.blocks.some(block => block.includes(`skill:\n  language: ${lang}`)), config.path)
@@ -222,8 +225,8 @@ test('skill examples generate a guide in the page language', () => {
 
 test('all four greeting examples use the page language', () => {
   for (const [lang, home] of [['en', ''], ['zh', 'zh/']]) {
-    const readme = pages.get(home + 'readme/').blocks
-    const html = read(home + 'readme/index.html')
+    const readme = pages.get(home + 'developers/readme/').blocks
+    const html = read(home + 'developers/readme/index.html')
     const greeting = lang === 'en' ? 'Hello, Flow!' : '你好，Flow！'
     assert.ok(html.includes(greeting))
     if (lang === 'en') assert.doesNotMatch(html, /你好|greet Flow in Chinese/)
@@ -237,10 +240,9 @@ test('all four greeting examples use the page language', () => {
     assert.ok(examples[1].startsWith('curl --json') && examples[1].includes('/jobs/greet'))
     assert.ok(examples[2].includes('client.call_tool("greet"'))
     assert.ok(examples[3].includes('async with FlowDemo()') && examples[3].includes('app.call("greet"'))
-    for (const path of [home + 'flowdemo/', 'docs/' + lang + '/getting-started/01-quickstart/']) {
-      const { blocks } = pages.get(path)
-      for (const code of examples) assert.ok(blocks.includes(code), path)
-    }
+    const { blocks } = pages.get(home + 'start/flowdemo/')
+    for (const code of examples) assert.ok(blocks.includes(code), home)
+    assert.ok(pages.get(home + 'start/quickstart/').article.has(home + 'start/flowdemo/'))
   }
 })
 
@@ -255,23 +257,97 @@ test('language switches are reciprocal and stay in the same tab', () => {
   }
 })
 
-test('each tab has its own sidebar, pagination and search index', () => {
-  const all = [...pages.values()]
-  for (const page of all) {
-    const peers = all.filter(p => p.lang === page.lang)
-    const home = page.tab === 'home'
-    const targets = peers.filter(p => home ? p.tab !== 'home' : p.tab === page.tab)
-    const paths = new Set(targets.map(p => p.path))
-    const tabs = new Set(peers.map(p => p.tab))
-    assert.equal(page.tabs.size, tabs.size, page.path)
-    assert.deepEqual(new Set([...page.tabs].map(to => pages.get(to).tab)), tabs, page.path)
-    if (!home) {
-      assert.deepEqual(page.sidebar, paths, page.path)
-      for (const path of page.pager) assert.ok(paths.has(path), `${page.path} links to another tab via pager`)
+test('five tabs own every page, sidebar group, directory link and adjacent pair', () => {
+  const groups = {
+    start: [['overview','quickstart'], ['flowdemo','web']],
+    concepts: [['architecture','steps'], ['jobs','tasks']],
+    guide: [['skill','agents'], ['deployment','troubleshooting']],
+    developers: [['first-app','embedding','plugins'], ['readme','contributing']],
+    reference: [['interfaces'], ['configuration','builtin-jobs']],
+  }
+  const expected = new Set()
+  for (const prefix of ['', 'zh/']) {
+    const urls = Object.entries(groups).map(([tab, lists]) =>
+      lists.map(list => list.map(key => prefix + tab + '/' + key + '/')))
+    const home = pages.get(prefix)
+    const tabs = urls.map(tab => tab[0][0])
+    expected.add(prefix)
+    assert.deepEqual([...home.tabs], tabs)
+    assert.deepEqual(home.drawer, tabs)
+    assert.deepEqual(home.directory, urls.flat(2))
+    const overview = pages.get(tabs[0])
+    for (const lists of urls) {
+      const paths = lists.flat()
+      for (const [i, path] of paths.entries()) {
+        const page = pages.get(path)
+        expected.add(path)
+        assert.ok(overview.article.has(path) || path === overview.path, path)
+        assert.deepEqual([...page.tabs], tabs, path)
+        assert.deepEqual(page.drawer, [...tabs, ...paths], path)
+        assert.deepEqual(page.groups, lists, path)
+        assert.deepEqual([...page.sidebar], paths, path)
+        assert.deepEqual([...page.pager], [paths[i-1], paths[i+1]].filter(Boolean), path)
+        assert.deepEqual(page.current, [path], path)
+      }
     }
-    const file = `search/${page.lang}/${page.tab}.json`
-    const results = JSON.parse(read(file)).map(entry => entry.url.split('#'))
-    for (const [path, hash] of results) checkTarget(path, hash, file)
-    assert.deepEqual(new Set(results.map(([path]) => path)), paths, file)
+  }
+  assert.deepEqual(new Set(pages.keys()), expected)
+  const { project } = parseToml(readFileSync(new URL('../../pyproject.toml', import.meta.url), 'utf8'))
+  assert.equal(project.urls.Documentation, site + 'start/overview/')
+})
+
+test('each language has one complete search index with valid tab filters and anchors', () => {
+  for (const lang of ['en', 'zh']) {
+    const file = `search/${lang}.json`
+    const results = JSON.parse(read(file))
+    const paths = new Set()
+    for (const entry of results) {
+      const [path, hash] = entry.url.split('#')
+      checkTarget(path, hash, file)
+      assert.equal(entry.tab, pages.get(path).tab)
+      assert.ok(entry.category)
+      paths.add(path)
+    }
+    const expected = [...pages.values()].filter(p => p.lang === lang && p.tab !== 'home')
+    assert.deepEqual(paths, new Set(expected.map(p => p.path)))
+  }
+})
+
+test('search targets individual examples and returns to the parent after nested examples', () => {
+  for (const lang of ['en', 'zh']) {
+    const index = JSON.parse(read(`search/${lang}.json`))
+    const prefix = lang === 'zh' ? 'zh/' : ''
+    for (const page of [...pages.values()].filter(p => p.lang === lang)) {
+      const ids = [...read(page.path + 'index.html').matchAll(/<details id="([^"]+)">/g)].map(m => m[1])
+      const other = read(page.translation + 'index.html')
+      for (const id of ids) {
+        assert.ok(other.includes(`<details id="${id}">`), page.path)
+        assert.equal(index.filter(e => e.url === page.path + '#' + id && e.section).length, 1)
+      }
+    }
+    const quickstart = prefix + 'start/quickstart/'
+    const find = text => index.filter(e => e.url.startsWith(quickstart) && e.text.includes(text)).map(e => e.url)
+    assert.deepEqual(find('DEMO_TOKEN'), [quickstart + '#example-2'])
+    assert.deepEqual(find('service.mcp.path=/tools'), [quickstart + '#example-2'])
+    assert.deepEqual(find('flowdemo start --config app.yaml'), [quickstart + '#example-4'])
+  }
+})
+
+test('web walkthrough uses its own workspace and the homepage traces the actual service route', () => {
+  for (const prefix of ['', 'zh/']) {
+    const page = pages.get(prefix + 'start/web/')
+    assert.deepEqual(page.blocks, [
+      'flowdemo start workspace.root=.flowdemo-web service.port=8091 service.web.enabled=true service.web.auth.type=anonymous',
+      'FLOWLLM_URL=http://127.0.0.1:8091 flowdemo greet name=Lin language=zh',
+      'flowdemo daemon stop workspace.root=.flowdemo-web',
+    ])
+    assert.ok(page.inline.has('/api/greet') || page.inline.has('POST /api/greet'))
+    const home = pages.get(prefix)
+    assert.ok(home.inline.has('POST /jobs/greet'))
+    for (const id of ['examples','skill','request','docs']) assert.ok(home.ids.has(id))
+    for (const name of ['cli','http','mcp','sdk']) {
+      assert.ok(read(prefix + 'index.html').includes(`data-client="${name}"`))
+      assert.ok(read(prefix + 'index.html').includes(`data-show="client" data-value="${name}"`))
+    }
   }
 })

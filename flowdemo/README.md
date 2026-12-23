@@ -26,9 +26,11 @@ flowdemo start
 flowdemo greet name=Flow
 ```
 
-The `answer` field contains `Hello, Flow!`. [More ways to install, start and call FlowDemo](../docs/en/getting-started/01-quickstart.md)
+The `answer` field contains `Hello, Flow!`. [More ways to install, start and call FlowDemo](../docs/en/start/quickstart.md)
 
 ## Four ways to call the app
+
+In terminal B, run `flowdemo languages` to see `["en", "zh"]`. Try a different language below or [open the greeting form](../docs/en/start/web.md).
 
 With `language` set to `en`, the CLI and HTTP examples return `Hello, Flow!` in the JSON `answer` field. The MCP and Python SDK examples print the greeting directly.
 
@@ -92,9 +94,4 @@ flowdemo build_skill language=en --output skills/flowdemo/SKILL.md
 
 Copy `skills/flowdemo/` to the agent’s skills directory. Configure CLI or MCP access and ask the agent to list languages and greet Flow in English. When finished, run `flowdemo daemon stop` in the launch directory.
 
-[Startup and authentication](../docs/en/operations/01-deployment.md) · [Build your first app](../docs/en/getting-started/02-first-app.md) · [CLI, MCP, HTTP and Python SDK](../docs/en/reference/01-api.md)
-
-
-## FlowLLM 0.4.6 deployment
-
-Check a deployment with `flowdemo config check --config app.yaml`. Inspect a role with `flowdemo config explain --role viewer`. Try the bundled page locally with `flowdemo start service.web.enabled=true service.web.auth.type=anonymous`. Use a new instance for 0.4.6. See the [configuration reference](https://flowllm-ai.github.io/flowllm/docs/en/reference/02-configuration/).
+[Startup and authentication](../docs/en/guide/deployment.md) · [Build your first app](../docs/en/developers/first-app.md) · [CLI, MCP, HTTP and Python SDK](../docs/en/reference/interfaces.md)

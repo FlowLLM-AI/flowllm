@@ -1,5 +1,5 @@
 <!-- English or Chinese is welcome. 可以用中文填写。 -->
-<!-- [Contributing](https://flowllm-ai.github.io/flowllm/contributing/) · [贡献指南](https://flowllm-ai.github.io/flowllm/zh/contributing/) -->
+<!-- [Contributing](https://flowllm-ai.github.io/flowllm/developers/contributing/) · [贡献指南](https://flowllm-ai.github.io/flowllm/zh/developers/contributing/) -->
 
 ## What changed and why?
 

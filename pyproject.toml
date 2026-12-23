@@ -74,7 +74,7 @@ flowllm = "flowllm.__main__:main"
 
 [project.urls]
 Homepage = "https://flowllm-ai.github.io/flowllm/"
-Documentation = "https://flowllm-ai.github.io/flowllm/docs/en/"
+Documentation = "https://flowllm-ai.github.io/flowllm/start/overview/"
 Repository = "https://github.com/flowllm-ai/flowllm"
 Issues = "https://github.com/flowllm-ai/flowllm/issues"
 Releases = "https://github.com/flowllm-ai/flowllm/releases"
