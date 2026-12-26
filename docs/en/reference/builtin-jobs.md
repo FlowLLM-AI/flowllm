@@ -97,7 +97,7 @@ The 10 built-in jobs use the `json` backend. [Presets](configuration.md) determi
 | `manage_jobs` | [ManageJobsStep](../../../flowllm/steps/management/manage_jobs.py) | operations | No | Manage executions and schedules |
 | `manage_components` | [ManageComponentsStep](../../../flowllm/steps/management/manage_components.py) | operations | No | Inspect components and dependencies |
 | `manage_plugins` | [ManagePluginsStep](../../../flowllm/steps/management/manage_plugins.py) | operations | No | Inspect enabled plugins |
-| `manage_service` | [ManageServiceStep](../../../flowllm/steps/management/manage_service.py) | Managed | No | Manage the worker over HTTP as an administrator |
+| `manage_service` | [ManageServiceStep](../../../flowllm/steps/management/manage_service.py) | Managed | No | Manage the worker as an administrator |
 | `manage_task` | [ManageTaskStep](../../../flowllm/steps/management/manage_task.py) | Managed | No | Manage independent tasks |
 
 ## Basic queries, skills, and machine status
@@ -145,7 +145,7 @@ flowllm manage_jobs action=list limit=2 cursor=2
 
 ## manage_components
 
-The component type `kind` and instance name `name` identify a target. Select the operations preset, set `jobs.manage_components.exposure=http`, and configure an administrator token. Then try `flowllm manage_components action=health kind=machine name=default`.
+The component type `kind` and instance name `name` identify a target. Select the operations preset, set `jobs.manage_components.expose=true`, and configure an administrator token. Then try `flowllm manage_components action=health kind=machine name=default`.
 
 | `action` | Other required fields | Optional fields and defaults | Result or behavior |
 | --- | --- | --- | --- |
@@ -156,7 +156,7 @@ The component type `kind` and instance name `name` identify a target. Select the
 
 ## manage_plugins
 
-With the operations preset, `jobs.manage_plugins.exposure=http`, and an administrator token, `flowllm manage_plugins action=list` lists plugins loaded by the service. `flowllm plugins list` lists plugins discoverable in the local environment.
+With the operations preset, `jobs.manage_plugins.expose=true`, and an administrator token, `flowllm manage_plugins action=list` lists plugins loaded by the service. `flowllm plugins list` lists plugins discoverable in the local environment.
 
 | `action` | Other required fields | Optional fields and defaults | Result or behavior |
 | --- | --- | --- | --- |
@@ -165,7 +165,9 @@ With the operations preset, `jobs.manage_plugins.exposure=http`, and an administ
 
 ## manage_service
 
-`flowllm manage_service action=status` returns service state, worker identity, a task summary, and resource statistics. MCP excludes this job. The local recovery command `flowllm daemon status` uses the workspace channel.
+`flowllm manage_service action=status` returns service state, worker identity, a task summary, and resource statistics. With `jobs.manage_service.expose=true`, an agent with the administrator token can also call `manage_service` over MCP with `{"action":"status"}`. The local recovery command `flowllm daemon status` uses the workspace channel.
+
+HTTP and MCP send the restart receipt before the daemon replaces the worker. The receipt identifies the target `worker_id`. Wait for that worker to become ready to confirm success.
 
 | `action` | Other required fields | Optional fields and defaults | Result or behavior |
 | --- | --- | --- | --- |

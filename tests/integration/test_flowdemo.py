@@ -28,7 +28,14 @@ async def test_embedded_demo(tmp_path, monkeypatch):
 
 async def check_mcp(url):
     async with Client(url) as client:
-        assert {tool.name for tool in await client.list_tools()} == {"greet", "languages"}
+        assert {tool.name for tool in await client.list_tools()} == {
+            "version",
+            "help",
+            "health_check",
+            "build_skill",
+            "greet",
+            "languages",
+        }
         result = await client.call_tool("greet", ARGS)
         check_greeting(result.structured_content)
         languages = await client.call_tool("languages", {})

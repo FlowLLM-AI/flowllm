@@ -104,7 +104,7 @@ The CLI creates missing parent directories and replaces the requested regular fi
 
 ## Local files and remote permissions
 
-The guide lists enabled HTTP jobs and the subset marked `exposure: tool` for MCP. A remote caller only sees jobs and actions permitted for their identity.
+The guide lists exposed jobs and their MCP tools. Streaming jobs appear only in the HTTP and CLI sections. A remote caller only sees jobs and actions permitted for their identity.
 
 In the SDK use `result = await app.call("build_skill", language="en")` and read `result.answer`. HTTP clients use `POST /jobs/build_skill`.
 

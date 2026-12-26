@@ -56,7 +56,6 @@ application_defaults:
   jobs:
     ping:
       description: Return pong.
-      exposure: tool
       steps: [{backend: ping_step}]
 ```
 

@@ -22,11 +22,11 @@ async def test_local_guide_uses_listener_and_published_jobs(monkeypatch):
     steps = [{"backend": "version_step"}]
     jobs = {
         "version": {"enabled": False},
-        "private_data": {"steps": steps},
-        "manage_jobs": {"exposure": "http"},
-        "ticks": {"steps": steps},
-        "watch": {"steps": steps},
-        "feed": {"mode": "stream", "steps": steps, "exposure": "http"},
+        "private_data": {"expose": False, "steps": steps},
+        "manage_jobs": {"expose": True},
+        "ticks": {"expose": False, "steps": steps},
+        "watch": {"expose": False, "steps": steps},
+        "feed": {"mode": "stream", "steps": steps},
     }
     mcp = {"path": "/tools", "prefix": "demo_"}
     service = {"host": "::1", "port": 9001, "mcp": mcp}
@@ -45,7 +45,7 @@ async def test_local_guide_uses_listener_and_published_jobs(monkeypatch):
 
 
 async def test_empty_publication_omits_connection_instructions():
-    async with Example(jobs={name: {"exposure": "internal"} for name in Application().config.jobs}) as app:
+    async with Example(jobs={name: {"expose": False} for name in Application().config.jobs}) as app:
         doc = (await app.call("build_skill")).answer
         assert "My_App JOB" not in doc
         assert "My_App start" not in doc
@@ -71,7 +71,7 @@ async def test_language_and_version_specific_templates():
 async def test_build_skill_uses_caller_scope_and_action_schemas():
     scope = Caller("reader", {"build_skill": {}, "manage_jobs": {"actions": ["get"]}})
     async with Application(
-        scope=scope, presets=["operations"], jobs={"manage_jobs": {"exposure": "http"}}
+        scope=scope, presets=["operations"], jobs={"manage_jobs": {"expose": True}}
     ) as app:
         doc = (await app.call("build_skill")).answer
         assert "action=get" in doc
@@ -125,12 +125,11 @@ async def test_example_round_trip_and_hidden_fields():
     }
     jobs = {
         "lookup": {
-            "exposure": "tool",
             "steps": [{"backend": "version_step"}],
             "parameters": {"properties": fields, "required": ["name"]},
         }
     }
-    jobs.update({n: {"exposure": "internal"} for n in Application().config.jobs})
+    jobs.update({n: {"expose": False} for n in Application().config.jobs})
     service = {"mcp": {"prefix": "test_"}}
     async with Example(jobs=jobs, skill=skill, service=service) as app:
         result = await app.call("build_skill")
@@ -170,7 +169,7 @@ async def test_skill_checks_nested_examples(example, allowed):
         },
         "properties": {"accounts": {"type": "array", "items": {"$ref": "#/$defs/account"}}},
     }
-    lookup = {"exposure": "tool", "steps": [{"backend": "version_step"}], "parameters": schema}
+    lookup = {"steps": [{"backend": "version_step"}], "parameters": schema}
     async with Example(jobs={"lookup": lookup}, skill={"examples": {"lookup": example}}) as app:
         result = await app.call("build_skill")
         assert result.success is allowed
@@ -189,7 +188,7 @@ async def test_mcp_caller_only_sees_authorized_tools(monkeypatch, language):
     async with Example(
         scope=scope,
         service={"mcp": {"prefix": "x_"}},
-        jobs={"help": {"exposure": "http"}},
+        jobs={"help": {"expose": False}},
         skill={"description": "local-only", "templates": {"$version": {"en": "local-only"}}},
     ) as app:
         result = await app.call("build_skill", language=language)

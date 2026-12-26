@@ -24,7 +24,7 @@ flowdemo start service.host=127.0.0.1 service.port=8080
 | --- | --- | --- | --- | --- |
 | `json` | 命令 | JSON | 工具调用 | `app.call()` |
 | `stream` | 逐行输出 | SSE | 不发布 | `app.stream()` |
-| `manage_service` | 管理员 | 管理员 | 不发布 | 常规嵌入不提供 |
+| `manage_service` | 管理员 | 管理员 | 管理员 | 常规嵌入不提供 |
 
 远程调用受[发布配置与身份权限](configuration.md)限制。
 
@@ -52,7 +52,7 @@ flowdemo greet name=Flow
 | `flowdemo daemon status`、`restart`、`stop` | 通过本地工作区联系 Daemon，重启需提供 `request_key` |
 | `flowdemo greet name=Flow` | 将 Job 名和参数发给 HTTP 服务 |
 
-`--config FILE` 选择部署文件。远程客户端只读取服务地址和令牌变量名。`run JOB` 创建嵌入式应用。命令中 Job 名后所有 `key=value` 参数都是业务输入。
+`--config FILE` 选择部署文件。远程客户端只读取服务地址和令牌变量名。`run JOB` 创建嵌入式应用，只能调用已启用且对外开放的 Job。命令中 Job 名后所有 `key=value` 参数都是业务输入。
 
 普通调用返回 JSON，遇到 `success=false` 或 HTTP 错误时，CLI 退出码为 1。流式调用直接输出每条 `data: ` 后面的内容。
 

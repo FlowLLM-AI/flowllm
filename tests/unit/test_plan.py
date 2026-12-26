@@ -134,7 +134,7 @@ async def test_config_commands_do_not_start_resources(tmp_path, monkeypatch):
 def test_role_targets_and_submission_contract():
     config = {
         "profile": "batch",
-        "jobs": {"manage_task": {"exposure": "tool"}},
+        "jobs": {"manage_task": {"expose": True}},
         "access": {
             "roles": {"researcher": {"jobs": {"manage_task": {"actions": ["submit"], "targets": ["train"]}}}}
         },
@@ -211,7 +211,10 @@ def test_defaults_are_portable(tmp_path, monkeypatch, capsys):
     monkeypatch.chdir(tmp_path)
     print_defaults()
     rendered = capsys.readouterr().out
-    workspace = yaml.safe_load(rendered)["workspace"]
+    config = yaml.safe_load(rendered)
+    assert all("enabled" not in job and "expose" not in job for job in config["jobs"].values())
+    assert Application(**config).config == Application().config
+    workspace = config["workspace"]
     assert workspace == {"root": None, "state_root": None, "instance": None, "resource_dir": "resource"}
     assert rendered == (Path(__file__).resolve().parents[2] / "docs/defaults.yaml").read_text()
 
@@ -225,3 +228,37 @@ def test_blank_scheduler_role_is_rejected(role):
                 "schedules": {"daily": {"job": "version", "role": role, "cron": "0 0 * * *"}},
             }
         )
+
+
+@pytest.mark.parametrize("name", ["enabled", "expose"])
+@pytest.mark.parametrize("value", [1, "true", "http", None])
+def test_job_flags_require_booleans(name, value):
+    with pytest.raises(ValueError, match="bool_type"):
+        Application(jobs={"version": {name: value}})
+
+
+def test_job_rejects_obsolete_exposure():
+    with pytest.raises(ValueError, match="extra_forbidden"):
+        Application(jobs={"version": {"exposure": "tool"}})
+
+
+async def test_publication_and_scheduler_are_independent():
+    steps = [{"backend": "version_step"}]
+    jobs = {
+        "score": {"steps": steps},
+        "tick": {"steps": steps, "expose": False},
+        "feed": {"steps": steps, "mode": "stream"},
+        "local_feed": {"steps": steps, "mode": "stream", "expose": False},
+        "off": {"steps": steps, "enabled": False},
+    }
+    timers = {"hourly": {"job": "tick", "interval": 3600}}
+    async with Application(jobs=jobs, schedules=timers) as app:
+        routes = app.runtime_plan.explain()
+        assert set(jobs).intersection(routes["http"]) == {"score", "feed"}
+        assert set(jobs).intersection(routes["mcp"]) == {"score"}
+        assert (await app.call("tick")).success
+        assert not (await app.call("off")).success
+        timer = app.schedules.timers["hourly"]
+        assert await timer.invoke("tick", "scheduled", {})
+    with pytest.raises(ValueError, match="unavailable"):
+        Application(jobs=jobs, schedules={"invalid": {"job": "off", "interval": 1}})

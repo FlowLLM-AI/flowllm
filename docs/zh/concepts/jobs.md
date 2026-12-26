@@ -69,7 +69,7 @@ asyncio.run(main())
 ```yaml
 presets: [operations]
 jobs:
-  manage_jobs: {exposure: http}
+  manage_jobs: {expose: true}
 schedules:
   watch:
     job: health_check

@@ -104,7 +104,7 @@ CLI 会创建缺少的父目录。成功后会替换指定的普通文件，拒�
 
 ## 本地文件和远程权限
 
-指南列出已开放的 HTTP 命令，其中 `exposure: tool` 的命令还可供 MCP 调用。远程调用者只能看到自身获准的命令和动作。
+指南列出已开放的命令和对应的 MCP 工具。流式 Job 仅供 HTTP 和 CLI 调用。远程调用者只能看到自身获准的命令和动作。
 
 Python SDK 可调用 `result = await app.call("build_skill", language="zh")`，然后读取 `result.answer`。HTTP 使用 `POST /jobs/build_skill`。
 

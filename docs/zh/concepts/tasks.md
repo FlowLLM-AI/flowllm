@@ -13,7 +13,7 @@
 ```sh
 PYTHONPATH=tests/integration python -c 'from sample_app import Sample
 from flowllm import run_cli
-run_cli(Sample)' start workspace.instance=sample-demo jobs.manage_task.exposure=http
+run_cli(Sample)' start workspace.instance=sample-demo jobs.manage_task.expose=true
 ```
 
 **终端 B** · 提交任务
@@ -87,11 +87,10 @@ class SubmitCounter(BaseStep):
 workspace: {instance: sample-demo}
 jobs:
   submit_counter:
-    exposure: http
     effect: submit
     tasks: [counter]
     steps: [{backend: submit_counter}]
-  manage_task: {exposure: http}
+  manage_task: {expose: true}
 ```
 
 ```sh

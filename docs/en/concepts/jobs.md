@@ -69,7 +69,7 @@ A schedule triggers an existing JSON job. Here two timers share `health_check`. 
 ```yaml
 presets: [operations]
 jobs:
-  manage_jobs: {exposure: http}
+  manage_jobs: {expose: true}
 schedules:
   watch:
     job: health_check

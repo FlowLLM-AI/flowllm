@@ -4,18 +4,22 @@ components:
     default: {backend: local}
 jobs:
   manage_jobs:
+    expose: false
     description: Inspect jobs and control their execution.
     effect: manage
     steps: [{backend: manage_jobs_step}]
   machine_status:
+    expose: false
     description: Read host resource metrics.
     effect: manage
     steps: [{backend: machine_status_step, refs: {machine: default}}]
   manage_components:
+    expose: false
     description: Inspect component dependencies, health and statistics.
     effect: manage
     steps: [{backend: manage_components_step}]
   manage_plugins:
+    expose: false
     description: Inspect activated plugins.
     effect: manage
     steps: [{backend: manage_plugins_step}]

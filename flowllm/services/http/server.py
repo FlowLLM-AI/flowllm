@@ -3,13 +3,13 @@ from contextlib import AsyncExitStack, asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, StreamingResponse
-from starlette.background import BackgroundTask
 from starlette.routing import Route
 
 from ...jobs import StreamJob
 from ...schema import FlowError, Response
 from ..auth import Access
 from ..mcp import MCPMount
+from ..restart import RestartHandoff, record_restart
 from .sse import events
 from .web import CHALLENGE, mount_web
 
@@ -40,6 +40,8 @@ class HttpService:
         cfg = app.config.service
         self.mcp = MCPMount(app, self.access) if cfg.mcp.enabled else None
         self.api = FastAPI(lifespan=self.lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+        if app.daemon:
+            self.api.add_middleware(RestartHandoff, daemon=app.daemon)
         if self.mcp:
             self.api.router.routes.append(Route(cfg.mcp.path, endpoint=self.mcp, include_in_schema=False))
         self.api.add_api_route("/jobs/{job_name}", self.dispatch, methods=["POST"])
@@ -56,7 +58,6 @@ class HttpService:
             yield
 
     async def dispatch(self, job_name: str, request: Request):
-        background = None
         status = 200
         web = request.scope["route"].path == "/api/{job_name}"
         try:
@@ -93,12 +94,8 @@ class HttpService:
                 if params.setdefault("expected_worker_id", wid) != wid:
                     raise FlowError("stale_worker")
             result = await self.app.job_manager.call_visible(job, params, caller)
-            if restart and result.success:
+            if record_restart(request, result):
                 status = 202
-                if result.answer.get("state") == "reserved":
-                    background = BackgroundTask(
-                        self.app.daemon.internal, "confirm", restart_id=result.answer["restart_id"]
-                    )
         except FlowError as exc:
             result = Response().fail(exc)
         if not result.success:
@@ -110,6 +107,5 @@ class HttpService:
         return JSONResponse(
             result.model_dump(mode="json"),
             status_code=status,
-            background=background,
             headers=({"Cache-Control": "no-store", **(CHALLENGE if status == 401 else {})} if web else None),
         )

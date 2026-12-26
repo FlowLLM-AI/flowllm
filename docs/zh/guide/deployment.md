@@ -98,9 +98,9 @@ flowllm start workspace.root=.flowllm service.host=127.0.0.1 service.port=8080
 
 ```sh
 flowllm start 'presets=["operations"]' \
-  jobs.manage_service.exposure=http \
-  jobs.machine_status.exposure=http \
-  jobs.manage_jobs.exposure=http
+  jobs.manage_service.expose=true \
+  jobs.machine_status.expose=true \
+  jobs.manage_jobs.expose=true
 ```
 
 **管理终端**
@@ -122,9 +122,9 @@ flowllm manage_jobs action=list
 presets: [operations]
 jobs:
   machine_status:
-    exposure: tool
+    expose: true
   manage_jobs:
-    exposure: tool
+    expose: true
 access:
   tokens:
     READER_TOKEN: reader

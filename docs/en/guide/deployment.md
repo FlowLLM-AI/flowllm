@@ -98,9 +98,9 @@ Management jobs are private by default. Set the same `FLOWLLM_TOKEN` in the serv
 
 ```sh
 flowllm start 'presets=["operations"]' \
-  jobs.manage_service.exposure=http \
-  jobs.machine_status.exposure=http \
-  jobs.manage_jobs.exposure=http
+  jobs.manage_service.expose=true \
+  jobs.machine_status.expose=true \
+  jobs.manage_jobs.expose=true
 ```
 
 **Administrator terminal**
@@ -122,9 +122,9 @@ Save the read-only role in `reader.yaml`. Set `READER_TOKEN` for the service pro
 presets: [operations]
 jobs:
   machine_status:
-    exposure: tool
+    expose: true
   manage_jobs:
-    exposure: tool
+    expose: true
 access:
   tokens:
     READER_TOKEN: reader

@@ -58,6 +58,10 @@ If the command is missing, check `command -v flowdemo`. For a remote service, se
 
 Refresh the tool list. The [example configuration](../../../flowdemo/flowdemo/default.yaml) publishes `greet` and `languages` over MCP. For an agent in a container, use an address reachable from that container and configure access as described in [Deployment](deployment.md).
 
+### Management jobs
+
+Agents can use the management jobs published for their credentials over CLI or MCP. Generate the skill with the same credentials to see permitted actions. For a read-only agent, use `health_check` or grant selected `manage_jobs` actions in a [role](deployment.md). Publishing `manage_service` grants administrators access to worker controls, including restart.
+
 ## 3. Verify the tool call
 
 > Use FlowDemo to list the supported languages, then greet Flow in English.

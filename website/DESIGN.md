@@ -420,7 +420,7 @@ CLI / HTTP / MCP → HttpService ─┐
 1. **先看最小项目**　给出包目录、CLI 入口、应用类、配置资源和双语期望结果。
 2. **写组件和 Step**　对照 `Greeter`、`GreetRequest`、`GreetStep` 与 `LanguagesStep`，补齐[当前实现](../flowdemo/flowdemo/greetings.py)里的 `output_model`。
 3. **定义应用**　配置 `Application.modules`、`__all__` 和 `AppSpec`。区分声明注册名、导出类和加载模块。
-4. **组装 Job**　逐段解释 `backend`、`refs`、`exposure`、`effect` 和角色可见范围，连接到[示例配置](../flowdemo/flowdemo/default.yaml)。
+4. **组装 Job**　逐段解释 `backend`、`refs`、`enabled`、`expose`、`effect` 和角色可见范围，连接到[示例配置](../flowdemo/flowdemo/default.yaml)。
 5. **改成自己的命令**　列出包名、类名、脚本入口和资源路径要同步修改的地方。安装 `myapp`，在两个终端启动、调用并停服。
 
 **读完可验证**　执行 `myapp greet name=Flow language=zh` 得到 `你好，Flow！`，能用 `help` 核对应用暴露的参数。
@@ -536,7 +536,7 @@ CLI / HTTP / MCP → HttpService ─┐
 
 用一份可验证的 `app.yaml` 带出配置来源，长表格按配置对象组织。
 
-1. **先检查一份配置**　保留端口 8090、`demo_` 工具前缀和 `viewer` 示例。演示 `config check` 与 `config explain --role viewer --path jobs.languages.exposure`。
+1. **先检查一份配置**　保留端口 8090、`demo_` 工具前缀和 `viewer` 示例。演示 `config check` 与 `config explain --role viewer --path jobs.version.expose`。
 2. **配置从哪里来**　按[加载器](../flowllm/config/loader.py)解释预设、应用、profile、部署文件、CLI 的顺序，标出整体替换的字段和重复键处理。
 3. **应用与 Skill**　列出 `AppSpec`、`Profile`、`app`、工作区、实例、静态资源与 `skill` 字段。说明哪些由 Python 声明，哪些由 YAML 选择。
 4. **Job 配置**　对照 `components`、`jobs`、`steps`、`refs` 和独立的 `schedules`，给出作用、类型、默认值及约束。

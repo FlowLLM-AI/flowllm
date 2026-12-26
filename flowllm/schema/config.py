@@ -123,20 +123,18 @@ class Binding(Settings):
 
 class JobConfig(Settings):
     mode: Literal["json", "stream"] = "json"
-    exposure: Literal["internal", "http", "tool"] = "internal"
+    enabled: bool = Field(default=True, strict=True)
+    expose: bool = Field(default=True, strict=True)
     effect: Literal["read", "write", "submit", "manage"] | None = None
     tasks: list[str] = Field(default_factory=list)
     description: str = ""
     description_zh: str = ""
-    enabled: bool = True
     parameters: dict | None = None
     steps: list[Binding] = Field(min_length=1)
     cancellable: bool = False
 
     @model_validator(mode="after")
     def permissions(self):
-        if self.mode == "stream" and self.exposure == "tool":
-            raise ValueError("stream jobs require http or internal exposure")
         if self.tasks and self.effect != "submit":
             raise ValueError("task submission requires effect=submit")
         return self

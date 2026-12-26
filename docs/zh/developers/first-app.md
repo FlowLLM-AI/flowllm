@@ -121,25 +121,19 @@ access:
       jobs: {greet: {}, languages: {}}
 
 jobs:
-  version: {exposure: http}
-  help: {exposure: http}
-  health_check: {exposure: http}
-  build_skill: {exposure: http}
   greet:
     description: Greet a person by name in English or Chinese.
     description_zh: 按姓名用中文或英文问候用户。
-    exposure: tool
     effect: read
     steps: [{backend: greet_step, refs: {greeter: default}}]
   languages:
     description: List the language codes accepted by greet.
     description_zh: 列出 greet 支持的语言代码。
-    exposure: tool
     effect: read
     steps: [{backend: languages_step, refs: {greeter: default}}]
 ```
 
-`exposure: tool` 允许 JSON Job 通过 HTTP 和 MCP 发布。服务未配置令牌时，本机匿名用户可以访问 `access.roles.public.jobs` 中的公开 Job。`refs` 按名称选择共享组件。
+JSON Job 默认开放给 CLI、HTTP 和 MCP。仅供内部调用时写 `expose: false`。服务未配置令牌时，本机匿名用户可以访问 `access.roles.public.jobs` 中的公开 Job。`refs` 按名称选择共享组件。
 
 ## 运行应用
 

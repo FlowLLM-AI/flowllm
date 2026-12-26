@@ -40,7 +40,7 @@ def validate_access(config, jobs, registry):
                     raise ValueError(f"{name}: unknown action")
             if web.enabled and role == web.role:
                 cfg = job.config
-                if not cfg.enabled or cfg.exposure == "internal":
+                if not cfg.enabled or not cfg.expose:
                     raise ValueError(f"service.web: unavailable job {name}")
                 if web.read_only and (
                     cfg.effect != "read" or name in MANAGEMENT or job.requires_daemon or cfg.mode != "json"

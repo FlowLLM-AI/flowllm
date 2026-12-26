@@ -50,7 +50,31 @@ def test_builtin_jobs_are_private_unless_published():
     assert Application(presets=["operations"]).config.jobs.keys() == public | operations
     managed = Application.plan({"presets": ["operations"]}, managed=True).config
     assert managed.jobs.keys() == public | operations | {"manage_task", "manage_service"}
-    assert {name for name, job in managed.jobs.items() if job.exposure != "internal"} == public
+    assert {name for name, job in managed.jobs.items() if job.expose} == public
+
+
+def test_management_jobs_follow_the_same_publication_rules():
+    jobs = {
+        "manage_service": {"expose": True},
+        "manage_task": {"expose": True, "enabled": False},
+        "manage_plugins": {"expose": True},
+    }
+    plan = Application.plan({"presets": ["operations"], "jobs": jobs}, managed=True)
+    routes = plan.explain()
+    assert "manage_service" in routes["http"]
+    assert "manage_plugins" in routes["http"]
+    assert "manage_task" not in routes["http"]
+    assert routes["mcp"] == routes["http"]
+    assert "manage_service" not in plan.explain("public")["mcp"]
+    with pytest.raises(ValueError, match="manage_service"):
+        Application.plan(
+            {
+                "jobs": jobs,
+                "presets": ["operations"],
+                "access": {"roles": {"reader": {"jobs": {"manage_service": {}}}}},
+            },
+            managed=True,
+        )
 
 
 def test_framework_presets_can_be_enabled_and_overridden(monkeypatch):
@@ -100,7 +124,7 @@ def test_public_routes_and_local_only(monkeypatch):
     monkeypatch.delenv("FLOWLLM_TOKEN", raising=False)
     app = Application(
         presets=["operations"],
-        jobs={"manage_jobs": {"exposure": "http"}},
+        jobs={"manage_jobs": {"expose": True}},
         access={"roles": {"public": {"jobs": {"health_check": {}, "help": {}, "build_skill": {}}}}},
     )
     public = Access(app).authenticate({}, "http")

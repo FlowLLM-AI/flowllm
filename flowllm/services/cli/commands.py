@@ -13,7 +13,7 @@ from pydantic import ValidationError
 from ...config import ServiceConfig, merge, parse, read_config
 from ...config.environment import LaunchEnvironment
 from ...config.loader import locate
-from ...core import Paths
+from ...core import Caller, Paths
 from ...schema import FlowError
 from .output import save_output
 
@@ -105,7 +105,9 @@ async def daemon(cls, action, config, params):
 
 async def call_job(cls, command, config, params, local, stream):
     if local:
-        async with cls(lazy_components=True, runtime_plan=cls.plan(config)) as app:
+        async with cls(
+            lazy_components=True, runtime_plan=cls.plan(config), scope=Caller(protocol="cli")
+        ) as app:
             job = app.job_manager.get_visible(command, app.scope)
             if job and job.config.mode == "stream":
                 failed = False

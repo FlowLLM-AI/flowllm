@@ -185,7 +185,7 @@ class BuildSkillStep(BaseStep):
         descriptions = labels.get("jobs", {}) | locale.get("jobs", {})
         name, version = app.spec.app_name, app.spec.version
         slug = re.sub("[^a-z0-9]+", "-", name.lower())[:64].rstrip("-")
-        local = caller.protocol == "sdk" and caller.rules is None
+        local = caller.protocol in {"sdk", "cli"} and caller.rules is None
         service = app.config.service
         examples = config.examples if local else {}
         jobs, schemas, commands, tools = catalog(app, caller, examples)

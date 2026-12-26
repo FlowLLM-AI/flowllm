@@ -9,27 +9,75 @@ from fastmcp import Client
 async def check_mcp(url):
     async with Client(url, auth="test-only") as client:
         tools = {tool.name for tool in await client.list_tools()}
-        assert tools == {"ops.version", "ops.manage_task", "ops.help"}
+        assert tools == {
+            "ops.version",
+            "ops.help",
+            "ops.health_check",
+            "ops.build_skill",
+            "ops.manage_task",
+            "ops.manage_service",
+            "ops.manage_jobs",
+            "ops.ping",
+            "ops.submit_counter",
+        }
+        guide = await client.call_tool("ops.build_skill", {})
+        assert guide.structured_content is not None
+        assert "`manage_service` → `ops.manage_service`" in guide.structured_content["answer"]
         result = await client.call_tool("ops.manage_task", {"action": "types"})
         assert result.structured_content is not None
         assert result.structured_content["answer"][0]["name"] == "counter"
+
+    async with Client(url, auth="reader-only") as client:
+        tools = {tool.name: tool for tool in await client.list_tools()}
+        assert set(tools) == {"ops.build_skill", "ops.manage_jobs"}
+        assert tools["ops.manage_jobs"].input_schema["properties"]["action"]["enum"] == ["list"]
+        guide = await client.call_tool("ops.build_skill", {})
+        assert guide.structured_content is not None
+        doc = guide.structured_content["answer"]
+        assert "ops.manage_jobs" in doc
+        assert "action=list" in doc
+        assert "manage_service" not in doc
+        assert "action=restart" not in doc
+        assert (await client.call_tool("ops.manage_jobs", {"action": "list"})).structured_content
+        denied = await client.call_tool("ops.manage_service", {"action": "status"}, raise_on_error=False)
+        assert denied.is_error
+
+
+async def restart_mcp(url, worker):
+    async with Client(url, auth="test-only") as client:
+        name = "ops.manage_service"
+        status = await client.call_tool(name, {"action": "status"})
+        assert status.structured_content is not None
+        assert status.structured_content["answer"]["worker_id"] == worker
+        stale = await client.call_tool(
+            name,
+            {"action": "restart", "expected_worker_id": "previous", "request_key": "wrong"},
+            raise_on_error=False,
+        )
+        assert stale.is_error
+        assert stale.structured_content is not None
+        assert stale.structured_content["metadata"]["error"]["code"] == "stale_worker"
+        receipt = await client.call_tool(
+            name, {"action": "restart", "expected_worker_id": worker, "request_key": "r"}
+        )
+        assert receipt.structured_content is not None
+        assert receipt.structured_content["answer"]["state"] == "reserved"
+        return receipt.structured_content["answer"]
 
 
 def test_same_task_survives_worker_restart(serve, tmp_path, monkeypatch):
     monkeypatch.setenv("SAMPLE_DATA_TOKEN", "data-only")
     monkeypatch.setenv("SAMPLE_OTHER_TOKEN", "not-for-task")
+    monkeypatch.setenv("READER_TOKEN", "reader-only")
     monkeypatch.setenv("FLOWLLM_WEB_PASSWORD", "not-for-task")
     entrypoint = "from sample_app import Sample; from flowllm import run_cli; run_cli(Sample)"
     jobs = {
-        "manage_task": {"exposure": "tool"},
-        "manage_jobs": {"exposure": "http"},
-        "manage_service": {"exposure": "http"},
-        "ping": {"exposure": "http", "steps": [{"backend": "version_step"}]},
-        "health_check": {"exposure": "http"},
-        "build_skill": {"exposure": "http"},
-        "tick": {"steps": [{"backend": "version_step"}]},
+        "manage_task": {"expose": True},
+        "manage_jobs": {"expose": True},
+        "manage_service": {"expose": True},
+        "ping": {"steps": [{"backend": "version_step"}]},
+        "tick": {"expose": False, "steps": [{"backend": "version_step"}]},
         "submit_counter": {
-            "exposure": "http",
             "tasks": ["counter"],
             "effect": "submit",
             "steps": [{"backend": "submit_counter"}],
@@ -41,6 +89,10 @@ def test_same_task_survives_worker_restart(serve, tmp_path, monkeypatch):
         entrypoint,
         token="test-only",
         app={"check_resources": True},
+        access={
+            "tokens": {"READER_TOKEN": "reader"},
+            "roles": {"reader": {"jobs": {"build_skill": {}, "manage_jobs": {"actions": ["list"]}}}},
+        },
         components={"probe": {"default": {"backend": "probe"}}},
         schedules={"daily": {"job": "tick", "cron": "0 0 * * *"}},
         presets=["operations"],
@@ -61,6 +113,9 @@ def test_same_task_survives_worker_restart(serve, tmp_path, monkeypatch):
         worker = wait_for(ready)["worker_id"]
         assert http.post("/jobs/version", headers={"Authorization": "Bearer wrong"}).status_code == 401
         asyncio.run(check_mcp(str(http.base_url.join("/mcp"))))
+        assert cli("manage_service", "action=status")["answer"]["worker_id"] == worker
+        denied = http.post("/jobs/manage_service", headers={"Authorization": "Bearer reader-only"})
+        assert denied.status_code == 404
         call("manage_jobs", action="pause", name="tick", expected_worker_id=worker)
 
         submit = {"action": "submit", "name": "counter", "args": {}}
@@ -99,7 +154,7 @@ def test_same_task_survives_worker_restart(serve, tmp_path, monkeypatch):
 
         # The active service retains its original plan across worker replacements.
         (tmp_path / "app.yaml").write_text("app: {check_resources: false}\n")
-        restart = control("restart", "r")
+        restart = asyncio.run(restart_mcp(str(http.base_url.join("/mcp")), worker))
         second = wait_for(lambda: ready(worker))
         assert second["worker_id"] == restart["worker_id"]
         status = call("manage_service", action="status", restart_id=restart["restart_id"])

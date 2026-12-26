@@ -81,7 +81,7 @@ async def test_local_commands_bind_only_the_required_components(tmp_path, monkey
             {
                 "presets": ["operations"],
                 "components": {"source": {"local": {"backend": "demo"}, "offline": {"backend": "demo"}}},
-                "jobs": {"collect": {"steps": [COLLECT]}},
+                "jobs": {"collect": {"steps": [COLLECT]}, "manage_components": {"expose": True}},
             }
         )
     )

@@ -24,7 +24,7 @@ In **terminal B**, set `FLOWLLM_TOKEN` if authentication is enabled, then check 
 | --- | --- | --- | --- | --- |
 | `json` | Command | JSON | Tool call | `app.call()` |
 | `stream` | Line by line | SSE | Unavailable | `app.stream()` |
-| `manage_service` | Administrator | Administrator | Unavailable | Unavailable in a regular embedded app |
+| `manage_service` | Administrator | Administrator | Administrator | Unavailable in a regular embedded app |
 
 Remote calls require [publication and caller access](configuration.md).
 
@@ -52,7 +52,7 @@ The CLI parses each `key=value` value as JSON and keeps it as a string if parsin
 | `flowdemo daemon status`, `restart`, `stop` | Contact the daemon through the local workspace. Restart requires `request_key` |
 | `flowdemo greet name=Flow` | Send the job name and arguments to the HTTP service |
 
-`--config FILE` selects the deployment. Remote clients read the service address and token variable. `run JOB` creates an embedded application. All `key=value` arguments after the job name belong to the job.
+`--config FILE` selects the deployment. Remote clients read the service address and token variable. `run JOB` creates an embedded application and accepts only enabled, exposed jobs. All `key=value` arguments after the job name belong to the job.
 
 Regular calls return JSON. The CLI exits with code 1 on `success=false` or an HTTP error. Streaming calls print the content after each `data: ` prefix.
 

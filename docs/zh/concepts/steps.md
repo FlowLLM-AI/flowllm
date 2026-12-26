@@ -45,7 +45,6 @@ class Welcome(BaseStep):
 ```yaml
 jobs:
   welcome:
-    exposure: tool
     effect: read
     parameters:
       properties:

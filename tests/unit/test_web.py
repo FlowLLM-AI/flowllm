@@ -1,10 +1,15 @@
 """The browser has a separate identity, even on the same port."""
 
+from unittest.mock import AsyncMock
+
 import pytest
+from fastapi import Request
 from fastapi.testclient import TestClient
 
 from flowllm import Application
+from flowllm.schema import Response
 from flowllm.services import HttpService
+from flowllm.services.restart import RestartHandoff, record_restart
 
 
 @pytest.fixture
@@ -93,8 +98,38 @@ def test_web_preflight_and_local_anonymous(web, monkeypatch):
 def test_anonymous_web_cannot_manage_jobs(web):
     web["service"]["web"].update(auth={"type": "anonymous"}, read_only=False)
     web["access"]["roles"]["studio"]["jobs"]["manage_jobs"] = {}
-    web.update(presets=["operations"], jobs={"manage_jobs": {"exposure": "http"}})
+    web.update(presets=["operations"], jobs={"manage_jobs": {"expose": True}})
     with pytest.raises(ValueError, match="anonymous management"):
         Application.plan(web)
     web["service"]["web"]["auth"] = {"type": "basic"}
     Application.plan(web)
+
+
+@pytest.mark.parametrize(
+    ("status", "body"), [(200, b"next"), (202, b"next"), (200, b"error"), (500, b"next")]
+)
+@pytest.mark.parametrize("disconnected", [False, True])
+async def test_restart_requires_a_complete_successful_reply(status, body, disconnected):
+    daemon = AsyncMock()
+    scope = {"type": "http", "method": "POST"}
+    receive = AsyncMock(return_value={"type": "http.disconnect" if disconnected else "http.request"})
+
+    async def respond(scope, receive, send):
+        receipt = Response(
+            metadata={"job": "manage_service", "action": "restart"},
+            answer={"state": "reserved", "restart_id": "next"},
+        )
+        assert record_restart(Request(scope), receipt)
+        await send({"type": "http.response.start", "status": status})
+        await send({"type": "http.response.body", "body": body, "more_body": True})
+        daemon.internal.assert_not_awaited()
+        await send({"type": "http.response.body", "body": b"last"})
+
+    async def write(message):
+        daemon.internal.assert_not_awaited()
+
+    await RestartHandoff(respond, daemon)(scope, receive, write)
+    if disconnected or status == 500 or body == b"error":
+        daemon.internal.assert_not_awaited()
+    else:
+        daemon.internal.assert_awaited_once_with("confirm", restart_id="next")

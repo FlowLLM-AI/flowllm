@@ -90,7 +90,7 @@ When finished, run `flowdemo daemon stop workspace.root=.demo2` in the launch di
 | Goal | Terminal A · Start | Result |
 | --- | --- | --- |
 | Let the local public role call only `greet` | `flowdemo start 'access.roles.public.jobs={"greet":{}}'` | Anonymous callers can only call `greet` |
-| Limit the MCP tool list | `flowdemo start jobs.languages.exposure=http` | MCP lists only `greet`. CLI and HTTP can still call `languages` |
+| Hide a job | `flowdemo start jobs.languages.expose=false` | Remote CLI, HTTP and MCP omit `languages`. The local SDK can still call it |
 | Change the MCP path | `flowdemo start service.mcp.path=/tools` | Connect your MCP client to `http://127.0.0.1:8080/tools` |
 | Prefix MCP tool names | `flowdemo start service.mcp.prefix=demo_` | Call `demo_greet` in MCP and `greet` in CLI and HTTP |
 | Disable MCP | `flowdemo start service.mcp.enabled=false` | CLI and HTTP can still call `greet` |
@@ -107,7 +107,7 @@ service:
   mcp:
     prefix: demo_
 jobs:
-  languages: {exposure: http}
+  languages: {expose: false}
 ```
 
 | Goal | Terminal A · Start | Terminal B · Call |

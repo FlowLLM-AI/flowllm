@@ -103,7 +103,7 @@ class Supervisor:
             return self.tasks.submit(caller, msg["name"], msg["args"], msg["request_key"], msg["origin"])
         if op == "task":
             return self.tasks.manage(ManageTaskRequest.validate(msg["request"]), caller)
-        if op == "service" and caller.rules is None and caller.protocol == "http":
+        if op == "service" and caller.rules is None and caller.protocol in {"http", "mcp"}:
             req = ManageServiceRequest.validate(msg["request"])
             result = self.service.manage(req, caller)
             if req.action in {"drain", "resume"}:

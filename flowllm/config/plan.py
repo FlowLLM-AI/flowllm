@@ -45,11 +45,12 @@ def preflight(cfg, registry, borrowed):
     validate_graph(cfg, registry, borrowed)
     app = SimpleNamespace(config=cfg, registry=registry)
     jobs = {}
+    mcp = Caller(protocol="mcp")
     for name, job in cfg.jobs.items():
         jobs[name] = registry.get("job", job.mode)(app, name, job)
         for task in job.tasks:
             registry.get("task", task)
-        if job.exposure == "tool":
+        if visible(app, mcp, jobs[name]):
             cfg.service.mcp.tool_name(name)
     validate_access(cfg, jobs, registry)
     for name, schedule in cfg.schedules.items():

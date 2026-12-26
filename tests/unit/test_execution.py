@@ -35,7 +35,6 @@ class ActionApp(Application):
         jobs = {
             name: {
                 "mode": backend,
-                "exposure": "http",
                 "cancellable": backend == "json",
                 "steps": [{"backend": "action"}],
                 "parameters": {"properties": {"action": {"type": "string"}}},
@@ -105,7 +104,7 @@ def test_action_schemas_accept_optional_null_fields():
 
 def test_unmanaged_app_rejects_inapplicable_config():
     with pytest.raises(ValueError, match="manage_service"):
-        Application(jobs={"manage_service": {"exposure": "http"}})
+        Application(jobs={"manage_service": {"expose": True}})
     with pytest.raises(ValueError, match=r"service\.jobs"):
         Application(service={"jobs": ["version"]})
 

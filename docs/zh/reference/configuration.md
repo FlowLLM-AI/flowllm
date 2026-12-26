@@ -2,7 +2,7 @@
 
 [English](../../en/reference/configuration.md)
 
-将示例保存为 `app.yaml`。另见[完整默认配置](../../defaults.yaml)。
+将示例保存为 `app.yaml`。另见[默认配置](../../defaults.yaml)。
 
 ```yaml
 workspace:
@@ -17,18 +17,18 @@ service:
     read_only: true
     auth: {type: anonymous}
 jobs:
-  languages: {exposure: http}
+  version: {expose: false}
 skill:
   language: zh
 ```
 
 ```sh
 flowdemo config check --config app.yaml
-flowdemo config explain --config app.yaml --role viewer --path jobs.languages.exposure
+flowdemo config explain --config app.yaml --role viewer --path jobs.version.expose
 flowdemo start --config app.yaml
 ```
 
-打开 `http://127.0.0.1:8090/`。另一终端执行 `flowdemo greet --config app.yaml name=Flow`。页面可以调用 `greet` 和 `languages`，MCP 只列出 `demo_greet`。用 `flowdemo daemon stop --config app.yaml` 停止服务。
+打开 `http://127.0.0.1:8090/`。另一终端执行 `flowdemo greet --config app.yaml name=Flow`。页面可以调用 `greet` 和 `languages`，MCP 列出 `demo_greet`、`demo_languages` 和三个带前缀的内置工具，隐藏 `demo_version`。用 `flowdemo daemon stop --config app.yaml` 停止服务。
 
 ## 配置从哪里来
 
@@ -66,7 +66,7 @@ jobs:
   report:
     mode: json
     effect: read
-    exposure: http
+    expose: false
     steps: [{backend: version_step}]
 schedules:
   morning:
@@ -79,7 +79,20 @@ Step 和组件使用注册名 `backend`、类型明确的 `settings` 和按名�
 
 ## 服务、角色与环境变量
 
-`exposure` 默认为 `internal`。`http` 开放 `POST /jobs/{job}` 和远程 CLI，`tool` 还允许 MCP 发现 JSON Job。`service.mcp` 配置 `enabled`、`path`、`prefix`。外部监听需要身份验证和安全传输。
+Job 的 `enabled` 和 `expose` 默认都为 `true`。通常只写需要关闭的开关。`enabled` 决定能否执行，`expose` 决定能否从 CLI、HTTP、网页和 MCP 调用。服务还会检查调用者的权限。
+
+| 用途 | YAML 写法 | CLI 和 HTTP | MCP |
+| --- | --- | --- | --- |
+| 普通查询 | 两项都省略 | 返回 JSON | 可调用 |
+| 内部调用 | `expose: false` | 不开放 | 不开放 |
+| 完全停用 | `enabled: false` | 不可执行 | 不可执行 |
+| 流式输出 | `mode: stream` | CLI 逐行输出，HTTP 返回 SSE | 不开放 |
+
+`expose: false` 保留 SDK 和定时器调用，`run JOB` 也会遵守这个开关。`enabled: false` 连内部执行也停用。定时器只能引用已启用的 JSON Job。
+
+内置管理 Job 在预设中设置了 `expose: false`。要开放某一项，需显式覆盖该值。例如，`jobs.manage_service.expose=true` 允许管理员通过 CLI、HTTP 或 MCP 管理服务。Agent 使用同一套权限。见[部署指南](../guide/deployment.md)。
+
+`service.mcp.enabled: false` 关闭整个服务的 MCP。`path` 设置连接路径，`prefix` 设置工具名前缀。对外监听时应配置鉴权并使用安全传输。
 
 ```yaml
 service:

@@ -45,7 +45,6 @@ A multi-step job declares its inputs once in the configuration. Merge `welcome` 
 ```yaml
 jobs:
   welcome:
-    exposure: tool
     effect: read
     parameters:
       properties:

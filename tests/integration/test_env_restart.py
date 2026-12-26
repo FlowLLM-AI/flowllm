@@ -14,7 +14,7 @@ def test_refresh_environment(serve, tmp_path, monkeypatch):
         entrypoint,
         jobs=jobs,
         access={"roles": {"public": {"jobs": {"health_check": {}, "setting": {}}}}},
-        start_args=("jobs.setting.exposure=http", "jobs.manage_service.exposure=http"),
+        start_args=("jobs.manage_service.expose=true",),
     ) as (http, cli, wait_for):
         assert cli("run", "setting")["answer"] == "first"
         assert cli("setting")["answer"] == "first"
@@ -40,7 +40,9 @@ def test_refresh_environment(serve, tmp_path, monkeypatch):
             assert "secret-value" not in reply.text
             assert ready("first-secret", "second")
         env.write_text("FLOWLLM_TOKEN=second-secret\n")
-        assert http.post("/jobs/manage_service", headers=headers, json=request).json()["success"]
+        result = http.post("/jobs/manage_service", headers=headers, json=request)
+        assert result.status_code == 202
+        assert result.json()["success"]
         wait_for(lambda: ready("second-secret", "missing"))
         assert http.post("/jobs/setting", headers=headers).status_code == 401
         assert cli("setting")["answer"] == "missing"

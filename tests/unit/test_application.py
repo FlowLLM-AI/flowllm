@@ -179,7 +179,7 @@ async def test_visibility_and_scoped_machine_status(monkeypatch):
     }
     app = Application(
         presets=["operations"],
-        jobs={"machine_status": {"exposure": "http"}, "version": {"exposure": "internal"}},
+        jobs={"machine_status": {"expose": True}, "version": {"expose": False}},
         service={"mcp": {"enabled": False}},
         access=access,
     )

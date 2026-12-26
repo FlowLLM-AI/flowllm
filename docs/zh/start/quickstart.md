@@ -90,7 +90,7 @@ MCP 客户端连接 `http://127.0.0.1:8090/mcp`，用同一个 Bearer 令牌调�
 | 场景 | 终端 A 启动 | 效果 |
 | --- | --- | --- |
 | 本机匿名用户只开放 `greet` | `flowdemo start 'access.roles.public.jobs={"greet":{}}'` | 匿名用户只能调用 `greet` |
-| 只限制 MCP 的工具列表 | `flowdemo start jobs.languages.exposure=http` | MCP 只列出 `greet`，CLI 和 HTTP 仍可调用 `languages` |
+| 隐藏一个 Job | `flowdemo start jobs.languages.expose=false` | 远程 CLI、HTTP 和 MCP 都无法调用 `languages`，本地 SDK 仍可调用 |
 | 更换 MCP 路径 | `flowdemo start service.mcp.path=/tools` | MCP 客户端连接 `http://127.0.0.1:8080/tools` |
 | 给 MCP 工具加前缀 | `flowdemo start service.mcp.prefix=demo_` | MCP 调用 `demo_greet`，CLI 和 HTTP 仍用 `greet` |
 | 关闭 MCP | `flowdemo start service.mcp.enabled=false` | 仍可用 CLI 和 HTTP 调用 `greet` |
@@ -107,7 +107,7 @@ service:
   mcp:
     prefix: demo_
 jobs:
-  languages: {exposure: http}
+  languages: {expose: false}
 ```
 
 | 场景 | 终端 A 启动 | 终端 B 调用 |

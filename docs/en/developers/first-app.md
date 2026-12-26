@@ -121,25 +121,19 @@ access:
       jobs: {greet: {}, languages: {}}
 
 jobs:
-  version: {exposure: http}
-  help: {exposure: http}
-  health_check: {exposure: http}
-  build_skill: {exposure: http}
   greet:
     description: Greet a person by name in English or Chinese.
     description_zh: 按姓名用中文或英文问候用户。
-    exposure: tool
     effect: read
     steps: [{backend: greet_step, refs: {greeter: default}}]
   languages:
     description: List the language codes accepted by greet.
     description_zh: 列出 greet 支持的语言代码。
-    exposure: tool
     effect: read
     steps: [{backend: languages_step, refs: {greeter: default}}]
 ```
 
-`exposure: tool` publishes a JSON job over HTTP and MCP. `access.roles.public.jobs` grants local anonymous access when the server has no tokens. `refs` selects shared components.
+JSON jobs are available over CLI, HTTP and MCP by default. Use `expose: false` for internal jobs. `access.roles.public.jobs` grants local anonymous access when the server has no tokens. `refs` selects shared components.
 
 ## Run the app
 

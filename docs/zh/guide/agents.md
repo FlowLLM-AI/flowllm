@@ -58,6 +58,10 @@ flowdemo greet name=Flow language=zh
 
 连接后刷新工具列表。FlowDemo 的[示例配置](../../../flowdemo/flowdemo/default.yaml)向 MCP 发布 `greet` 和 `languages`。若 Agent 在容器中运行，改用从容器可访问的地址，并按[部署指南](deployment.md)配置访问权限。
 
+### 管理类 Job
+
+Agent 可以通过 CLI 或 MCP 调用已开放且获得授权的管理 Job。使用同一份凭证生成 Skill，查看允许的动作。只需查询状态时，用 `health_check`，或通过[角色配置](deployment.md)授权 `manage_jobs` 的部分动作。开放 `manage_service` 后，管理员可执行包括重启在内的 Worker 管理操作。
+
 ## 3. 验证实际调用
 
 > 用 FlowDemo 查一下支持哪些语言，然后用中文问候 Flow。

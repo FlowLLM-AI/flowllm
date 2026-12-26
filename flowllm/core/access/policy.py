@@ -49,7 +49,7 @@ current_execution = ContextVar[dict | None]("execution", default=None)
 
 def visible(app, caller, job):
     cfg = job.config
-    if not cfg.enabled or not caller.allows(job.name):
+    if not cfg.enabled or (not cfg.expose and caller.protocol != "sdk") or not caller.allows(job.name):
         return False
     options = caller.options(job.name)
     if job.name == "machine_status" and options.get("sections") == []:
@@ -59,10 +59,8 @@ def visible(app, caller, job):
         not actions or (isinstance(job.model, Actions) and not job.model.models.keys() & set(actions))
     ):
         return False
-    if caller.protocol in {"web", "http", "mcp"} and cfg.exposure == "internal":
-        return False
     if caller.protocol == "mcp":
-        return app.config.service.mcp.enabled and cfg.exposure == "tool" and job.name != "manage_service"
+        return app.config.service.mcp.enabled and cfg.mode == "json"
     return True
 
 

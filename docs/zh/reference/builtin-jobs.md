@@ -97,7 +97,7 @@ asyncio.run(main())
 | `manage_jobs` | [ManageJobsStep](../../../flowllm/steps/management/manage_jobs.py) | operations | 否 | 管理执行和调度 |
 | `manage_components` | [ManageComponentsStep](../../../flowllm/steps/management/manage_components.py) | operations | 否 | 查看组件与依赖 |
 | `manage_plugins` | [ManagePluginsStep](../../../flowllm/steps/management/manage_plugins.py) | operations | 否 | 查看已启用插件 |
-| `manage_service` | [ManageServiceStep](../../../flowllm/steps/management/manage_service.py) | 受管 | 否 | 管理 Worker，仅限管理员 HTTP |
+| `manage_service` | [ManageServiceStep](../../../flowllm/steps/management/manage_service.py) | 受管 | 否 | 管理 Worker，仅限管理员 |
 | `manage_task` | [ManageTaskStep](../../../flowllm/steps/management/manage_task.py) | 受管 | 否 | 管理独立任务 |
 
 ## 基础查询、Skill 与机器状态
@@ -145,7 +145,7 @@ flowllm manage_jobs action=list limit=2 cursor=2
 
 ## manage_components
 
-目标由组件类型 `kind` 和实例名 `name` 唯一标识。选择运维预设，设置 `jobs.manage_components.exposure=http` 并配置管理员令牌后，可运行 `flowllm manage_components action=health kind=machine name=default`。
+目标由组件类型 `kind` 和实例名 `name` 唯一标识。选择运维预设，设置 `jobs.manage_components.expose=true` 并配置管理员令牌后，可运行 `flowllm manage_components action=health kind=machine name=default`。
 
 | `action` | 其他必填参数 | 可选参数及默认值 | 返回内容或行为 |
 | --- | --- | --- | --- |
@@ -156,7 +156,7 @@ flowllm manage_jobs action=list limit=2 cursor=2
 
 ## manage_plugins
 
-选择运维预设，设置 `jobs.manage_plugins.exposure=http` 并配置管理员令牌后，用 `flowllm manage_plugins action=list` 查看服务已加载的插件。`flowllm plugins list` 查看本地环境中可发现的插件。
+选择运维预设，设置 `jobs.manage_plugins.expose=true` 并配置管理员令牌后，用 `flowllm manage_plugins action=list` 查看服务已加载的插件。`flowllm plugins list` 查看本地环境中可发现的插件。
 
 | `action` | 其他必填参数 | 可选参数及默认值 | 返回内容或行为 |
 | --- | --- | --- | --- |
@@ -165,7 +165,9 @@ flowllm manage_jobs action=list limit=2 cursor=2
 
 ## manage_service
 
-`flowllm manage_service action=status` 返回服务状态、Worker 身份、任务摘要和资源统计。该 Job 不发布到 MCP。本地恢复命令 `flowllm daemon status` 使用工作区通道。
+`flowllm manage_service action=status` 返回服务状态、Worker 身份、任务摘要和资源统计。设置 `jobs.manage_service.expose=true` 后，使用管理员令牌的 Agent 也可通过 MCP 调用 `manage_service`，传入 `{"action":"status"}`。本地恢复命令 `flowllm daemon status` 使用工作区通道。
+
+HTTP 和 MCP 都先发出重启回执，再通知守护进程切换 Worker。回执中的 `worker_id` 是目标实例的编号，需等到该实例就绪才能确认重启成功。
 
 | `action` | 其他必填参数 | 可选参数及默认值 | 返回内容或行为 |
 | --- | --- | --- | --- |

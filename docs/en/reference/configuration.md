@@ -17,18 +17,18 @@ service:
     read_only: true
     auth: {type: anonymous}
 jobs:
-  languages: {exposure: http}
+  version: {expose: false}
 skill:
   language: en
 ```
 
 ```sh
 flowdemo config check --config app.yaml
-flowdemo config explain --config app.yaml --role viewer --path jobs.languages.exposure
+flowdemo config explain --config app.yaml --role viewer --path jobs.version.expose
 flowdemo start --config app.yaml
 ```
 
-Open `http://127.0.0.1:8090/`. In a second terminal run `flowdemo greet --config app.yaml name=Flow`. The page can call `greet` and `languages`. MCP lists only `demo_greet`. Stop with `flowdemo daemon stop --config app.yaml`.
+Open `http://127.0.0.1:8090/`. In a second terminal run `flowdemo greet --config app.yaml name=Flow`. The page can call `greet` and `languages`. MCP lists `demo_greet`, `demo_languages` and three prefixed built-ins. It omits `demo_version`. Stop with `flowdemo daemon stop --config app.yaml`.
 
 ## Configuration sources
 
@@ -66,7 +66,7 @@ jobs:
   report:
     mode: json
     effect: read
-    exposure: http
+    expose: false
     steps: [{backend: version_step}]
 schedules:
   morning:
@@ -79,7 +79,20 @@ Steps and components use a registered `backend`, typed `settings` and named `ref
 
 ## Service, roles, and environment variables
 
-`exposure` defaults to `internal`. `http` permits `POST /jobs/{job}` and remote CLI. `tool` also permits MCP discovery of JSON jobs. `service.mcp` controls `enabled`, `path` and `prefix`. Use authentication and protected transport when binding externally.
+Both `enabled` and `expose` default to `true`. Usually you only need to set a flag to `false`. `enabled` controls execution. `expose` controls access through the CLI, HTTP, Web and MCP. The server also checks the caller’s permissions.
+
+| Job | YAML | CLI and HTTP | MCP |
+| --- | --- | --- | --- |
+| Ordinary | Omit both fields | JSON | Tool |
+| Internal | `expose: false` | Hidden | Hidden |
+| Disabled | `enabled: false` | Unavailable | Unavailable |
+| Streaming | `mode: stream` | CLI lines or HTTP SSE | Hidden |
+
+With `expose: false`, the SDK and scheduler can still run the job. The local `run JOB` command respects the flag. Setting `enabled: false` also stops internal execution. A schedule must target an enabled JSON job.
+
+Built-in management jobs set `expose: false` in their presets. Override that setting to publish a specific job. For example, `jobs.manage_service.expose=true` lets administrators manage the service through the CLI, HTTP or MCP. Agents use the same permissions. See [Deployment](../guide/deployment.md).
+
+Set `service.mcp.enabled: false` to disable MCP for the service. Configure its endpoint and tool names with `path` and `prefix`. Use authentication and protected transport when binding externally.
 
 ```yaml
 service:

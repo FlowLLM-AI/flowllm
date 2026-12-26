@@ -4,6 +4,7 @@ from starlette.datastructures import Headers
 from starlette.responses import JSONResponse
 
 from ..schema import FlowError
+from .restart import record_restart
 
 
 class MCPMount:
@@ -36,14 +37,17 @@ class MCPMount:
 
 
 def make_tool(app, caller, job, name):
+    from fastmcp.server.dependencies import get_http_request
     from fastmcp.tools import FunctionTool, ToolResult
 
     async def execute(**params):
         response = await app.job_manager.call(job.name, params, caller)
         obj = response.model_dump(mode="json")
-        return ToolResult(
+        result = ToolResult(
             content=response.model_dump_json(), structured_content=obj, is_error=not response.success
         )
+        record_restart(get_http_request(), response)
+        return result
 
     return FunctionTool(
         name=name, description=job.config.description or job.name, parameters=job.schema(caller), fn=execute

@@ -63,7 +63,7 @@ def test_duplicate_config_key_includes_filename_and_line(tmp_path):
 
 async def test_management_cursor_round_trip(tmp_path):
     cfg = tmp_path / "app.yaml"
-    cfg.write_text("presets: [operations]")
+    cfg.write_text("presets: [operations]\njobs: {manage_jobs: {expose: true}}")
     args = ["run", "manage_jobs", "--config", str(cfg), "action=list", "limit=2"]
     first = await cli(Application, args)
     assert isinstance(first, dict)
@@ -144,3 +144,16 @@ async def test_remote_profile_is_chosen_by_the_service(monkeypatch):
     assert result == {"success": True, "answer": []}
     with pytest.raises(FlowError, match="profile is required"):
         await cli(Cluster, ["config", "check"])
+
+
+@pytest.mark.parametrize("flags", ["expose: false", "enabled: false, expose: true"])
+async def test_local_cli_respects_job_flags(tmp_path, flags):
+    config = tmp_path / "app.yaml"
+    config.write_text(f"jobs:\n  version: {{{flags}}}\n")
+    args = ["--config", str(config)]
+    result = await cli(Application, ["run", "version", *args])
+    assert isinstance(result, dict)
+    assert result["metadata"]["error"]["code"] == "not_found"
+    listing = await cli(Application, ["run", "help", *args])
+    assert isinstance(listing, dict)
+    assert "version" not in {job["name"] for job in listing["answer"]}
