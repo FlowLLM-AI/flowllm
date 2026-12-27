@@ -23,15 +23,15 @@ CLI、HTTP 和 MCP 返回服务端版本，进程内 SDK 返回本机安装的�
 
 | Job | Step | 默认远程可用 | 用途 |
 | --- | --- | --- | --- |
-| `version` | [VersionStep](https://github.com/agentscope-ai/ReMe/blob/0cdb0912adcef9519071248aad7da5f4c3bf312f/app/steps/system/version.py) | 是 | 查看应用版本 |
-| `help` | [HelpStep](https://github.com/agentscope-ai/ReMe/blob/0cdb0912adcef9519071248aad7da5f4c3bf312f/app/steps/system/help.py) | 是 | 发现工具和输入参数 |
-| `health_check` | [HealthCheckStep](https://github.com/agentscope-ai/ReMe/blob/0cdb0912adcef9519071248aad7da5f4c3bf312f/app/steps/system/health_check.py) | 是 | 检查 Worker 就绪状态 |
-| `machine_status` | [MachineStatusStep](https://github.com/agentscope-ai/ReMe/blob/0cdb0912adcef9519071248aad7da5f4c3bf312f/app/steps/management/machine_status.py) | 否 | 查询主机资源 |
-| `manage_jobs` | [ManageJobsStep](https://github.com/agentscope-ai/ReMe/blob/0cdb0912adcef9519071248aad7da5f4c3bf312f/app/steps/management/manage_jobs.py) | 否 | 管理执行和调度 |
-| `manage_components` | [ManageComponentsStep](https://github.com/agentscope-ai/ReMe/blob/0cdb0912adcef9519071248aad7da5f4c3bf312f/app/steps/management/manage_components.py) | 否 | 查看组件与依赖 |
-| `manage_plugins` | [ManagePluginsStep](https://github.com/agentscope-ai/ReMe/blob/0cdb0912adcef9519071248aad7da5f4c3bf312f/app/steps/management/manage_plugins.py) | 否 | 查看已启用插件 |
-| `manage_service` | [ManageServiceStep](https://github.com/agentscope-ai/ReMe/blob/0cdb0912adcef9519071248aad7da5f4c3bf312f/app/steps/management/manage_service.py) | 否 | 管理当前服务的 Worker |
-| `manage_task` | [ManageTaskStep](https://github.com/agentscope-ai/ReMe/blob/0cdb0912adcef9519071248aad7da5f4c3bf312f/app/steps/management/manage_task.py) | 否 | 管理独立任务 |
+| `version` | [VersionStep](https://github.com/agentscope-ai/ReMe/blob/6d4703be8ef1f05bfd2c67c4b2969f0f44afdd30/app/steps/system/version.py) | 是 | 查看应用版本 |
+| `help` | [HelpStep](https://github.com/agentscope-ai/ReMe/blob/6d4703be8ef1f05bfd2c67c4b2969f0f44afdd30/app/steps/system/help.py) | 是 | 发现工具和输入参数 |
+| `health_check` | [HealthCheckStep](https://github.com/agentscope-ai/ReMe/blob/6d4703be8ef1f05bfd2c67c4b2969f0f44afdd30/app/steps/system/health_check.py) | 是 | 检查 Worker 就绪状态 |
+| `machine_status` | [MachineStatusStep](https://github.com/agentscope-ai/ReMe/blob/6d4703be8ef1f05bfd2c67c4b2969f0f44afdd30/app/steps/management/machine_status.py) | 否 | 查询主机资源 |
+| `manage_jobs` | [ManageJobsStep](https://github.com/agentscope-ai/ReMe/blob/6d4703be8ef1f05bfd2c67c4b2969f0f44afdd30/app/steps/management/manage_jobs.py) | 否 | 管理执行和调度 |
+| `manage_components` | [ManageComponentsStep](https://github.com/agentscope-ai/ReMe/blob/6d4703be8ef1f05bfd2c67c4b2969f0f44afdd30/app/steps/management/manage_components.py) | 否 | 查看组件与依赖 |
+| `manage_plugins` | [ManagePluginsStep](https://github.com/agentscope-ai/ReMe/blob/6d4703be8ef1f05bfd2c67c4b2969f0f44afdd30/app/steps/management/manage_plugins.py) | 否 | 查看已启用插件 |
+| `manage_service` | [ManageServiceStep](https://github.com/agentscope-ai/ReMe/blob/6d4703be8ef1f05bfd2c67c4b2969f0f44afdd30/app/steps/management/manage_service.py) | 否 | 管理当前服务的 Worker |
+| `manage_task` | [ManageTaskStep](https://github.com/agentscope-ai/ReMe/blob/6d4703be8ef1f05bfd2c67c4b2969f0f44afdd30/app/steps/management/manage_task.py) | 否 | 管理独立任务 |
 
 ## 基础查询和机器状态
 
@@ -130,4 +130,4 @@ HTTP 和 MCP 都先发出重启回执，再通知守护进程切换 Worker。回
 | `cleanup` | `retention_days` | `name`、`limit=100`、`dry_run=true` | 按正整数天数筛选，默认仅预览 |
 | `stats` | — | `name` | 按状态统计任务数 |
 
-参数定义见 [Job、组件和插件](https://github.com/agentscope-ai/ReMe/blob/0cdb0912adcef9519071248aad7da5f4c3bf312f/app/schema/management.py)、[服务](https://github.com/agentscope-ai/ReMe/blob/0cdb0912adcef9519071248aad7da5f4c3bf312f/app/schema/daemon.py)、[独立任务](https://github.com/agentscope-ai/ReMe/blob/0cdb0912adcef9519071248aad7da5f4c3bf312f/app/schema/task.py)。[返回文档首页](../index.md)
+参数定义见 [Job、组件和插件](https://github.com/agentscope-ai/ReMe/blob/6d4703be8ef1f05bfd2c67c4b2969f0f44afdd30/app/schema/management.py)、[服务](https://github.com/agentscope-ai/ReMe/blob/6d4703be8ef1f05bfd2c67c4b2969f0f44afdd30/app/schema/daemon.py)、[独立任务](https://github.com/agentscope-ai/ReMe/blob/6d4703be8ef1f05bfd2c67c4b2969f0f44afdd30/app/schema/task.py)。[返回文档首页](../index.md)

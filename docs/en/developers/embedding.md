@@ -82,4 +82,4 @@ asyncio.run(main())
 
 Both clients read `FLOWLLM_TOKEN` by default. Connection failures raise exceptions. If you started FlowDemo for this example, stop it with `flowdemo daemon stop`.
 
-[Develop plugins](plugins.md) · [Application source](https://github.com/agentscope-ai/ReMe/blob/0cdb0912adcef9519071248aad7da5f4c3bf312f/app/core/application.py) · [Documentation](../index.md)
+[Develop plugins](plugins.md) · [Application source](https://github.com/agentscope-ai/ReMe/blob/6d4703be8ef1f05bfd2c67c4b2969f0f44afdd30/app/core/application.py) · [Documentation](../index.md)

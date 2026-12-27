@@ -65,6 +65,16 @@ def test_web_credentials_and_navigation(web):
             assert response.json()["metadata"]["error"]["code"] == "invalid_request"
 
 
+def test_navigation_rechecks_the_index_after_startup(web, tmp_path):
+    with TestClient(HttpService(Application(**web)).api) as client:
+        index = tmp_path / "dist/index.html"
+        index.unlink()
+        index.symlink_to(tmp_path / "outside")
+        for path in ("/", "/route"):
+            response = client.get(path, auth=("studio", "admin-only"), headers={"Accept": "text/html"})
+            assert response.status_code == 404
+
+
 @pytest.mark.parametrize("custom", [False, True])
 def test_service_token_required(web, monkeypatch, custom):
     service = web["service"]
