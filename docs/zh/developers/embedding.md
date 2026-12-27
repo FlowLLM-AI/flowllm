@@ -82,4 +82,4 @@ asyncio.run(main())
 
 两个客户端默认读取 `FLOWLLM_TOKEN`。连接失败会抛出异常。如果为此示例启动了服务，用 `flowdemo daemon stop` 关闭。
 
-[插件开发](plugins.md) · [应用源码](https://github.com/agentscope-ai/ReMe/blob/ab2c2812c42ac2b0e18775c76623613ae7b4f924/app/core/application.py) · [文档首页](../index.md)
+[插件开发](plugins.md) · [应用源码](https://github.com/agentscope-ai/ReMe/blob/0cdb0912adcef9519071248aad7da5f4c3bf312f/app/core/application.py) · [文档首页](../index.md)

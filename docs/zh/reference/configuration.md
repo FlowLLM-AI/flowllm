@@ -101,4 +101,4 @@ flowdemo start --env-file private.env service.port=8090
 | `logging.max_file_mb` / `logging.backup_count` | 50 / 5 | 单文件大小限制与应用日志轮转份数 |
 | `logging.total_limit_mb` / `logging.task_retention_days` | 1024 / 7 | 日志总量清理阈值与任务日志保留天数 |
 
-[配置模型与校验](https://github.com/agentscope-ai/ReMe/blob/ab2c2812c42ac2b0e18775c76623613ae7b4f924/app/schema/config.py) · [内置 Job 与参数](builtin-jobs.md) · [文档首页](../index.md)
+[配置模型与校验](https://github.com/agentscope-ai/ReMe/blob/0cdb0912adcef9519071248aad7da5f4c3bf312f/app/schema/config.py) · [内置 Job 与参数](builtin-jobs.md) · [文档首页](../index.md)

@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 TARGET = ROOT / "flowllm/app"
 LOCK = ROOT / "framework.lock"
 SOURCE_URL = "https://github.com/agentscope-ai/ReMe/commit/"
-REQUIRED = ("__init__.py", "py.typed", "builtin/config/default.yaml")
+REQUIRED = ("__init__.py", "py.typed", "builtin/config/default.yaml", "builtin/config/managed.yaml")
 
 
 def git(repo, *args):

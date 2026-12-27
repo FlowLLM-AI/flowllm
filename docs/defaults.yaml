@@ -34,7 +34,12 @@ logging:
   backup_count: 5
   total_limit_mb: 1024
   task_retention_days: 7
-components: {}
+components:
+  machine:
+    default:
+      backend: local
+      settings: {}
+      refs: {}
 jobs:
   version:
     description: Return the application version.
@@ -59,5 +64,43 @@ jobs:
     defaults: {}
     steps:
     - backend: health_check_step
+    lock_group: null
+    cancel_on_disconnect: true
+  manage_jobs:
+    expose: false
+    description: Inspect jobs and control their execution.
+    description_zh: ''
+    defaults: {}
+    steps:
+    - backend: manage_jobs_step
+    lock_group: null
+    cancel_on_disconnect: true
+  machine_status:
+    expose: false
+    description: Read host resource metrics.
+    description_zh: ''
+    defaults: {}
+    steps:
+    - backend: machine_status_step
+      refs:
+        machine: default
+    lock_group: null
+    cancel_on_disconnect: true
+  manage_components:
+    expose: false
+    description: Inspect component dependencies, health and statistics.
+    description_zh: ''
+    defaults: {}
+    steps:
+    - backend: manage_components_step
+    lock_group: null
+    cancel_on_disconnect: true
+  manage_plugins:
+    expose: false
+    description: Inspect activated plugins.
+    description_zh: ''
+    defaults: {}
+    steps:
+    - backend: manage_plugins_step
     lock_group: null
     cancel_on_disconnect: true

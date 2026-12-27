@@ -23,7 +23,7 @@ Read the [development conventions](AGENTS.md). The local framework link points i
 | Directory | Responsibilities |
 | --- | --- |
 | [FlowLLM](flowllm/) | Public imports, package metadata and CLI entry points |
-| [Shared application framework](https://github.com/agentscope-ai/ReMe/tree/ab2c2812c42ac2b0e18775c76623613ae7b4f924/app) | Registry, requests, configuration, components, jobs, services, plugins and tasks |
+| [Shared application framework](https://github.com/agentscope-ai/ReMe/tree/0cdb0912adcef9519071248aad7da5f4c3bf312f/app) | Registry, requests, configuration, components, jobs, services, plugins and tasks |
 | [Synchronization](scripts/sync_framework.py) | Link development source or stage a recorded commit for release |
 | [News plugin](examples/news/) | Installable example with its own entry point and manifest |
 | [Example](flowdemo/) / [Tests](tests/) | Installable FlowDemo package, unit tests, and cross-process checks |

@@ -26,14 +26,21 @@ def check(dist: Path, version: str, tag: str | None = None):
         if name != "flowllm" or str(packaged) != version:
             raise ValueError(f"Expected flowllm {version}, got {file.name}")
     with zipfile.ZipFile(wheels[0]) as wheel, tarfile.open(sources[0]) as source:
+        config_dir = "flowllm/app/builtin/config/"
+        configs = [config_dir + name for name in ("default.yaml", "managed.yaml")]
+        for prefix, members in (("", wheel.namelist()), (f"flowllm-{version}/", source.getnames())):
+            packaged_configs = sorted(
+                name for name in members if name.startswith(prefix + config_dir) and name.endswith(".yaml")
+            )
+            if packaged_configs != [prefix + path for path in configs]:
+                raise ValueError(f"Unexpected framework configuration files: {packaged_configs}")
+
         for path in (
             "flowllm/py.typed",
             "flowllm/app/py.typed",
             "flowllm/app/SOURCE",
             "flowllm/app/LICENSE",
-            "flowllm/app/builtin/config/default.yaml",
-            "flowllm/app/builtin/config/operations.yaml",
-            "flowllm/app/builtin/config/managed.yaml",
+            *configs,
         ):
             expected = (ROOT / path).read_bytes()
             archived = source.extractfile(f"flowllm-{version}/{path}")
