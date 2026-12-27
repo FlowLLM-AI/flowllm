@@ -57,13 +57,13 @@ flowllm manage_jobs action=stats name=version
 flowllm machine_status 'sections=["cpu","memory","gpu","disk","network"]'
 ```
 
-先看 `sampled_at` 和各分区的 `status`、`reason`。首次采样时磁盘和网络速率可能为 `null`，等待缓存刷新再查。进程树 CPU 可超过 100%。GPU 数据取决于设备与采集工具，Apple 统一内存设备可能只有共享内存用量。缺失值不能当作 0。
+先看 `sampled_at` 和各分区的 `status`、`reason`。首次采样时磁盘和网络速率可能为 `null`，请在五秒后再查。如果 `reason` 为 `counters_unavailable`，表示系统无法提供计数器。网络分区会报告 `unavailable`，磁盘分区仍可读取容量时会报告 `partial`。进程树 CPU 可超过 100%。GPU 数据取决于设备与采集工具，Apple 统一内存设备可能只有共享内存用量。缺失值不能当作 0。
 
 ## 在 Python 中订阅事件
 
 ```python
 import asyncio
-from flowllm import Application
+from reme.app import Application
 
 async def report(event):
     print(event.type, event.origin["execution_id"])
@@ -78,4 +78,4 @@ asyncio.run(main())
 
 可订阅 `job.started`、`job.succeeded`、`job.failed`、`job.cancelled` 等事件。`subscribe` 返回取消订阅的函数。事件队列有容量限制，处理超时和队列满都可能造成漏报。要确认任务最终结果，回查任务记录。
 
-[事件分发实现](https://github.com/agentscope-ai/ReMe/blob/6d4703be8ef1f05bfd2c67c4b2969f0f44afdd30/app/core/events.py) · [错误码](../reference/interfaces.md) · [文档首页](../index.md)
+[事件分发实现](https://github.com/agentscope-ai/ReMe/blob/main/reme/app/core/events.py) · [错误码](../reference/interfaces.md) · [文档首页](../index.md)

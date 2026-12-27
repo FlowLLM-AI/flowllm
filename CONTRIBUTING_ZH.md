@@ -8,41 +8,40 @@
 
 ## 准备环境
 
-使用 Linux 或 macOS 和 Python 3.11 及以上版本。在 `../ReMe2` 准备包含共享 `app/` 的 ReMe 源码，也可调整 `--source`。开发命令会在本地创建目录链接。发布的 FlowLLM wheel 自带框架代码，安装时无需 ReMe。
+使用 Linux 或 macOS，安装 Python 3.11+。两个应用都依赖 `reme-ai` 0.5.x。一起安装参考应用和问候示例。
 
 ```sh
-python scripts/sync_framework.py --source ../ReMe2
 python -m pip install -e '.[dev]' -e ./flowdemo
 python -m pip check
 ```
 
-在 [AGENTS.md](AGENTS.md) 中查看开发约定。共享框架链接指向 ReMe 的工作区，修改链接里的文件会直接改变那份源码。
+开发约定见 [AGENTS.md](AGENTS.md)。框架源码和通用回归测试由 ReMe 仓库维护。联调尚未发布的框架改动时，可安装本地构建的 `reme-ai` wheel。
 
 ## 源码地图
 
 | 目录 | 主要职责 |
 | --- | --- |
 | [FlowLLM](flowllm/) | 公开导入、包元数据和 CLI 入口 |
-| [共享应用框架](https://github.com/agentscope-ai/ReMe/tree/6d4703be8ef1f05bfd2c67c4b2969f0f44afdd30/app) | 注册、请求、配置、组件、任务、服务、插件和调度 |
-| [同步脚本](scripts/sync_framework.py) | 链接开发源码或按锁定提交准备发布 |
+| [共享应用框架](https://github.com/agentscope-ai/ReMe/tree/main/reme/app) | 注册、请求、配置、组件、任务、服务、插件和调度 |
+| [Machine 插件](flowllm/plugins/machine/) | 主机指标、输入校验和按需采样 |
 | [新闻插件](examples/news/) | 拥有独立入口和清单的安装示例 |
 | [示例](flowdemo/) / [测试](tests/) | 可安装的 FlowDemo、单元测试与跨进程验证 |
 
-## 增加一个内置 Job
+## 增加应用 Job
 
-1. 先考虑在自己的应用里[注册 Step](docs/zh/developers/first-app.md)。框架通用能力才放入内置目录。
-2. 通用框架逻辑在 ReMe 的 `app/` 开发，业务逻辑留在应用或插件中。输入字段在 `Request` 子类声明，结果从 `execute(self, ctx)` 返回。
+1. 在自己的应用或插件里[注册 Step](docs/zh/developers/first-app.md)。
+2. 通用框架逻辑在 ReMe 的 `reme/app/` 开发，业务逻辑留在应用或插件中。输入字段在 `Request` 子类声明，结果从 `execute(self, ctx)` 返回。
 3. 使用 `Ref` 声明组件引用。启动前校验依赖和运行参数。
 4. 用 `@register("name")` 注册实现，将直接定义实现的模块加入 `backends`。内部任务设置 `expose: false`。
-5. 补上成功、无权限、错误参数等测试，核对[内置工具表](docs/zh/reference/builtin-jobs.md)与实际调用结果。
+5. 测试成功、无权限和错误参数等情况，对照服务验收 [Job 文档](docs/zh/reference/builtin-jobs.md)。
 
 ## 检查与测试
 
-修改框架默认值后，运行 `python -m flowllm.app.config > docs/defaults.yaml` 并核对差异。
+同时验证默认配置和不启用任何插件的配置。
 
 ```sh
-python -m pytest tests/integration/test_flowdemo.py -q
-python -m flowllm.app.config | diff -u docs/defaults.yaml -
+flowllm config check
+flowllm config check 'plugins=[]'
 pre-commit run --all-files
 python -m pyright
 python -m pytest tests -q --cov
@@ -60,7 +59,7 @@ python -m pip install -c "$constraints" -e '.[dev]' -e ./flowdemo
 python -m pytest tests/integration/test_flowdemo.py -q
 ```
 
-使用隔离工作区和测试凭证。改服务或任务生命周期时，运行[真实重启测试](tests/integration/test_restart.py)，确认 Worker 已替换，Task 的 PID 保持且进度继续增长。
+使用隔离的工作区和测试凭据。[FlowLLM 集成测试](tests/integration/test_flowllm.py)验证主机指标在 CLI、HTTP 和 MCP 上的可见性。[FlowDemo 测试](tests/integration/test_flowdemo.py)验证问候与鉴权。Daemon、CLI 和调度器生命周期的通用测试在 ReMe 仓库维护。
 
 ## 文档与示例
 
@@ -89,7 +88,7 @@ python -m http.server 4178 --bind 127.0.0.1 --directory website/dist
 
 ## 构建与发布
 
-使用干净的发布目录。固定版本前先处理 ReMe 的 `app/` 和 `LICENSE` 下尚未提交的变更。选定本次使用的 ReMe main 提交，运行 `python scripts/sync_framework.py --source ../ReMe2 --pin`，本次发布记录 `framework.lock`。重建时用 `--locked` 复用同一提交。检查包中的 `flowllm/app/SOURCE`、许可及 YAML 资源。使用空的 `dist/` 目录执行[归档检查](scripts/check_distributions.py)。
+在干净的检出目录和空的 `dist/` 目录中构建。[发行包检查](scripts/check_distributions.py)会将打包的应用、Machine 插件和 YAML 资源与源码逐项比较。框架由依赖 `reme-ai` 单独安装。
 
 ```sh
 python -m build
@@ -97,7 +96,7 @@ python -m twine check --strict dist/*
 python scripts/check_distributions.py
 ```
 
-框架版本采用 `主版本.次版本.修订号` 三段式，只改 [flowllm/_version.py](flowllm/_version.py)。打包和运行时都从这里读取。文档中需要展示当前版本时，请引用 `flowllm.__version__` 或运行 `flowllm run version`。
+应用版本采用 `主版本.次版本.修订号` 三段式，只改 [flowllm/_version.py](flowllm/_version.py)。打包和运行时都从这里读取。文档中需要展示当前版本时，请引用 `flowllm.__version__` 或运行 `flowllm run version`。
 
 用 `--cov` 跑完整测试，检查 [pyproject.toml](pyproject.toml) 中设置的 70% 覆盖率门槛。发布前在干净环境安装构建出的 wheel，在仓库外验证 CLI、包内默认配置、插件清单和四种调用入口。
 

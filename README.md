@@ -3,7 +3,7 @@
 </h1>
 
 <p align="center">
-  <strong>A lightweight Python framework for building agent-ready applications.</strong>
+  <strong>Reference application and machine metrics plugin for the reme.app framework.</strong>
 </p>
 
 <p align="center">
@@ -22,7 +22,7 @@
 
 ## What is FlowLLM?
 
-FlowLLM helps you turn Python code into applications that AI agents can use. Write an operation once, test it in your terminal and let agents call it through the CLI or MCP. Other programs can call the same code over HTTP or through the Python SDK.
+FlowLLM is a reference app for `reme.app`. It ships a small application and a Machine plugin. This developer guide shows how to use `from reme.app import Application` to build your own apps with CLI, HTTP, MCP and Python SDK access. Install `reme-ai` for the framework.
 
 Use `flowdemo help name=greet` or the MCP tool list to inspect parameters on a running service. A hand-written **`SKILL.md`** can teach your agent when to call those tools.
 
@@ -30,20 +30,20 @@ Use `flowdemo help name=greet` or the MCP tool list to inspect parameters on a r
 
 ## Why FlowLLM?
 
-[Finance MCP](https://github.com/FlowLLM-AI/finance-mcp) is a financial data service built with FlowLLM. Ask an agent for the five latest news items from CLS and it can use `news_read` to look them up.
+[Finance MCP](https://github.com/FlowLLM-AI/finance-mcp) is another app built with `reme.app`. Ask an agent for the five latest news items from CLS and it can use `news_read` to look them up.
 
 - **Reproduce an agent’s call in your terminal.** When the agent calls `news_read` over MCP, you can run `finance-mcp news_read source=cls limit=5` to repeat the query. Both use the [same Python implementation](https://github.com/FlowLLM-AI/finance-mcp/blob/main/finance_mcp/steps/news/query.py).
 - **Define parameters once.** The same request model validates `source` and `limit` and describes them in CLI help and MCP.
 - **Choose the public jobs.** The [news plugin](https://github.com/FlowLLM-AI/finance-mcp/blob/main/finance_mcp/plugins/news/plugin.yaml) publishes `news_read` and `news_read_changes`. Manual downloads stay internal until you set `expose: true`.
-- **Collect on a schedule and query on demand.** Finance MCP uses [FlowLLM schedules](https://flowllm-ai.github.io/flowllm/concepts/jobs/#schedule-an-existing-job) to collect news every five minutes. Agents can query local data without waiting for another download.
+- **Collect on a schedule and query on demand.** Finance MCP uses [schedules](https://flowllm-ai.github.io/flowllm/concepts/jobs/#schedule-an-existing-job) to collect news every five minutes. Agents can query local data without waiting for another download.
 
 ## Quickstart
 
-[FlowDemo](https://flowllm-ai.github.io/flowllm/start/flowdemo/) is a bilingual greeting app. It offers two operations, which FlowLLM calls **jobs**. `languages` lists the supported languages and `greet` returns a greeting in the language you choose.
+[FlowDemo](https://flowllm-ai.github.io/flowllm/start/flowdemo/) is a bilingual greeting app. It offers two operations, called **jobs**. `languages` lists the supported languages and `greet` returns a greeting in the language you choose.
 
 Open two terminals on Linux or macOS. Use the same Python 3.11+ environment in both. The example runs without a model or API key.
 
-The command below installs FlowDemo with its published FlowLLM dependency. To test framework changes from a checkout, complete the [source setup](https://flowllm-ai.github.io/flowllm/developers/contributing/) first.
+The command below installs FlowDemo with its `reme-ai` dependency. To test framework changes from a checkout, complete the [source setup](https://flowllm-ai.github.io/flowllm/developers/contributing/) first.
 
 **Terminal A · Install and start FlowDemo**
 
@@ -106,10 +106,10 @@ flowdemo greet name=Flow language=en
 
 ```sh
 curl --json '{"name":"Flow","language":"en"}' \
-  "${FLOWLLM_URL:-http://127.0.0.1:8080}/jobs/greet"
+  "${FLOWDEMO_URL:-http://127.0.0.1:8080}/jobs/greet"
 ```
 
-Local requests work without a token by default. If authentication is enabled, add `-H "Authorization: Bearer $FLOWLLM_TOKEN"` to `curl`.
+Local requests work without a token by default. If authentication is enabled, add `-H "Authorization: Bearer $FLOWDEMO_TOKEN"` to `curl`.
 
 </details>
 
@@ -122,8 +122,8 @@ import os
 from fastmcp import Client
 
 async def main():
-    url = os.getenv("FLOWLLM_URL") or "http://127.0.0.1:8080"
-    token = os.getenv("FLOWLLM_TOKEN") or None
+    url = os.getenv("FLOWDEMO_URL") or "http://127.0.0.1:8080"
+    token = os.getenv("FLOWDEMO_TOKEN") or None
     async with Client(url.rstrip("/") + "/mcp", auth=token) as client:
         result = await client.call_tool("greet", {"name": "Flow", "language": "en"})
         print(result.structured_content["answer"])
@@ -177,7 +177,13 @@ class GreetStep(BaseStep):
 
 Change the English template in [`Greeter.templates`](https://github.com/FlowLLM-AI/flowllm/blob/main/flowdemo/flowdemo/greetings.py) to `Welcome, {name}!`. Start the service again and run `flowdemo greet name=Flow language=en` in terminal B. You’ll see **Welcome, Flow!** The HTTP and MCP examples will return the new greeting too.
 
-[Build your first app](https://flowllm-ai.github.io/flowllm/developers/first-app/) · [Embed FlowLLM in Python](https://flowllm-ai.github.io/flowllm/developers/embedding/) · [Develop a plugin](https://flowllm-ai.github.io/flowllm/developers/plugins/)
+## Try the reference app
+
+FlowDemo and FlowLLM both use port 8080 by default. If FlowDemo is running, use `flowdemo daemon stop` in its launch directory first.
+
+Run `pip install -e .` in the repository root. FlowLLM loads the Machine plugin by default and samples only on request. Host metrics are private by default. Start a local service with `flowllm start jobs.machine.machine_status.expose=true`, then run `flowllm machine_status 'sections=["cpu","memory"]'` in another terminal. Set `FLOWLLM_TOKEN` before allowing network access. FlowDemo uses its own `FLOWDEMO_TOKEN`.
+
+[Build your first app](https://flowllm-ai.github.io/flowllm/developers/first-app/) · [Embed an app in Python](https://flowllm-ai.github.io/flowllm/developers/embedding/) · [Develop a plugin](https://flowllm-ai.github.io/flowllm/developers/plugins/)
 
 <details>
 <summary>What if a job needs to stream, run on a schedule or keep working through a restart?</summary>
@@ -202,8 +208,8 @@ Change the English template in [`Greeter.templates`](https://github.com/FlowLLM-
 
 ## Related projects
 
-- **[Finance MCP](https://github.com/FlowLLM-AI/finance-mcp)** [uses FlowLLM](https://github.com/FlowLLM-AI/finance-mcp/blob/main/finance_mcp/app.py) to download CLS news and Binance spot candles to local files.
-- **[AxonX](https://github.com/FlowLLM-AI/AxonX)** [uses FlowLLM](https://github.com/FlowLLM-AI/AxonX/blob/main/axonx/app.py) to launch quantitative research tasks and lets you compare backtest results in Studio.
+- **[Finance MCP](https://github.com/FlowLLM-AI/finance-mcp)** [uses `reme.app`](https://github.com/FlowLLM-AI/finance-mcp/blob/main/finance_mcp/app.py) to download CLS news and Binance spot candles to local files.
+- **[AxonX](https://github.com/FlowLLM-AI/AxonX)** [uses `reme.app`](https://github.com/FlowLLM-AI/AxonX/blob/main/axonx/app.py) to launch quantitative research tasks and lets you compare backtest results in Studio.
 
 ## Contributing
 

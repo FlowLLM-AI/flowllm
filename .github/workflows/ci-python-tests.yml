@@ -33,7 +33,6 @@ jobs:
           python-version: '3.12'
           cache: pip
           cache-dependency-path: pyproject.toml
-      - uses: ./.github/actions/stage-framework
       - run: python -m pip install build==1.6.1 twine==7.0.0 packaging
       - name: Build the wheel from the source distribution
         run: |
@@ -93,25 +92,30 @@ jobs:
         working-directory: ${{ runner.temp }}
         run: |
           python -m pip check
-          flowllm run version
+          python -m flowllm run version
           flowllm run help name=version --output help.json
           test -s help.json
           python -I - <<'PY'
           from importlib.resources import files
-          from flowllm import Application
+          from flowllm import FlowLLM
           assert files("flowllm").joinpath("py.typed").is_file()
-          assert files("flowllm.app").joinpath("SOURCE").is_file()
-          config = Application.plan({}, managed=True).config
+          assert files("flowllm").joinpath("default.yaml").is_file()
+          assert files("flowllm.plugins.machine").joinpath("plugin.yaml").is_file()
+          config = FlowLLM.plan({}, managed=True).config
+          assert config.plugins == ["machine"]
+          assert not config.jobs["machine_status"].expose
           assert {"version", "machine_status", "manage_service"} <= config.jobs.keys()
           PY
       - name: Install test tools
         run: |
           wheel=(dist/*.whl)
-          python -m pip install "${wheel[0]}[dev]"
+          python -m pip install "${wheel[0]}[dev]" ./flowdemo ./examples/news
           python -m pip check
       - name: Run unit and integration tests against the installed wheel
         working-directory: ${{ runner.temp }}
         run: |
+          flowdemo run greet name=Flow
+          flowllm run 'plugins=["news"]' news_report 'sources=["A","B","A"]'
           python -m pytest "$GITHUB_WORKSPACE/tests" -q --import-mode=importlib \
             --cov --cov-config="$GITHUB_WORKSPACE/pyproject.toml" \
             --cov-report=term --cov-report=xml:coverage.xml --junitxml=results.xml

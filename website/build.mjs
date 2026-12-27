@@ -7,7 +7,7 @@ import { parse as parseToml } from 'smol-toml'
 import { codeBlock, repo } from './ui.mjs'
 import { renderPage } from './pages.mjs'
 import { navigation } from './navigation.mjs'
-import { chip } from './art.mjs'
+import { brand } from './art.mjs'
 
 process.chdir(fileURLToPath(new URL('../', import.meta.url)))
 const out = 'website/dist'
@@ -22,9 +22,7 @@ const { project } = parseToml(read('pyproject.toml'))
 const author = project.authors.map(person => person.name).join(', ')
 const keywords = project.keywords.join(', ')
 const python = project['requires-python'].replace(/^>=(\d+(?:\.\d+)*)$/, '$1+')
-const logo = read('docs/figure/logo.svg')
-const mark = logo.slice(0, logo.indexOf('</g>') + 4)
-  .replace('width="624"', 'width="136"').replace('624 128', '136 128') + '</svg>'
+const { mark, illustration } = brand(read('docs/figure/logo.svg'))
 
 rmSync(out, { recursive: true, force: true })
 cpSync('website/assets', out + '/assets', { recursive: true })
@@ -65,7 +63,7 @@ for (const lang of ['en', 'zh']) {
     flowdemo: 'flowdemo/README' + suffix,
     contributing: 'CONTRIBUTING' + suffix,
   }
-  const home = { key: 'home', tab: 'home', url: prefix, illustration: chip(mark), version, python }
+  const home = { key: 'home', tab: 'home', url: prefix, illustration, version, python }
   const pages = new Map([['home', home]])
   const { tabs, labels } = navigation(t)
   for (const tab of tabs) {

@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-FlowDemo 是用 FlowLLM 开发的双语问候应用。`languages` 和 `greet` 两个 Job 共用一个 [Greeter 组件](flowdemo/greetings.py)和一份[应用配置](flowdemo/default.yaml)。
+FlowDemo 是用 `reme.app` 开发的双语问候应用。`languages` 和 `greet` 两个 Job 共用一个 [Greeter 组件](flowdemo/greetings.py)和一份[应用配置](flowdemo/default.yaml)。
 
 ## 快速开始
 

@@ -1,4 +1,4 @@
-"""Run each CLI and daemon in the same temporary workspace."""
+"""Launch a real application in a temporary directory on an ephemeral port."""
 
 import json
 import os
@@ -6,83 +6,50 @@ import subprocess
 import sys
 import time
 from contextlib import contextmanager
-from pathlib import Path
 
 import httpx
 import pytest
-import yaml
-
-import flowllm
-
-
-def app_command(root=Path(__file__).parent, entrypoint="from sample_app import Sample; Sample.cli()"):
-    # Wheel tests must import the installed package, never a sibling source checkout.
-    paths = os.pathsep.join([str(root), str(Path(flowllm.__file__).parents[1])])
-    env = dict(os.environ, PYTHONPATH=paths)
-    for key in ("FLOWLLM_TOKEN", "SAMPLE_SERVICE_TOKEN"):
-        env.pop(key, None)
-    # Simulate an interactive CLI even when a background test runner ignores Ctrl+C.
-    setup = "import signal\nsignal.signal(signal.SIGINT, signal.default_int_handler)\n"
-    return [sys.executable, "-c", setup + entrypoint], env
 
 
 @pytest.fixture
-def sample_cli():
-    return app_command()
-
-
-@pytest.fixture
-def wait_until():
-    def poll(check, process=None):
-        until = time.monotonic() + 30
-        while time.monotonic() < until:
-            if process is not None:
-                assert process.poll() is None, "daemon exited unexpectedly"
-            try:
-                if value := check():
-                    return value
-            except httpx.TransportError:
-                pass
-            time.sleep(0.1)
-        raise AssertionError("timed out waiting for " + check.__name__)
-
-    return poll
-
-
-@pytest.fixture
-def serve(tmp_path, unused_tcp_port, wait_until):
+def serve(tmp_path, unused_tcp_port):
     @contextmanager
-    def start(*application, token=None, start_args=(), **config):
+    def start(name, *options, token="test-token"):
         url = f"http://127.0.0.1:{unused_tcp_port}"
-        command, env = app_command(*application)
-        env["FLOWLLM_URL"] = url
-        headers = {}
-        if token:
-            env[config.get("service", {}).get("token_env", "FLOWLLM_TOKEN")] = token
-            env["FLOWLLM_TOKEN"] = token
-            headers["Authorization"] = f"Bearer {token}"
-        config.setdefault("service", {})["port"] = unused_tcp_port
-        (tmp_path / "app.yaml").write_text(yaml.safe_dump(config))
+        env = dict(os.environ, FLOWLLM_TOKEN="other-app", FLOWDEMO_TOKEN="other-app")
+        env[f"{name.upper()}_TOKEN"] = token
+        env[f"{name.upper()}_URL"] = url
+        command = [sys.executable, "-m", "flowllm"]
+        if name == "flowdemo":
+            command = [sys.executable, "-c", "from flowdemo import FlowDemo; FlowDemo.cli()"]
 
         def cli(*args):
-            args = list(args)
-            if args[0] in {"run", "task"}:
-                args.insert(1, "config=app.yaml")
-            if args[0] == "daemon":
-                args.append("config=app.yaml")
-            elif args[0] != "task":
-                args.append("--json")
-            output = subprocess.check_output([*command, *args], env=env, cwd=tmp_path, timeout=15)
+            output = subprocess.check_output([*command, *args, "--json"], env=env, cwd=tmp_path, timeout=15)
             return json.loads(output)
 
-        def wait_for(check):
-            return wait_until(check, process)
-
-        process = subprocess.Popen([*command, "start", "config=app.yaml", *start_args], env=env, cwd=tmp_path)
+        # An explicit server override must not change how a separate CLI finds its token.
+        server = env
+        if "service.token_env=DEMO_TOKEN" in options:
+            server = dict(env, FLOWDEMO_TOKEN="unused", DEMO_TOKEN=token)
+        process = subprocess.Popen(
+            [*command, "start", f"service.port={unused_tcp_port}", *options], env=server, cwd=tmp_path
+        )
         try:
-            with httpx.Client(base_url=url, headers=headers, trust_env=False) as http:
-                wait_for(lambda: http.post("/jobs/health_check").json()["answer"]["ready"])
-                yield http, cli, wait_for
+            with httpx.Client(
+                base_url=url, headers={"Authorization": f"Bearer {token}"}, trust_env=False
+            ) as http:
+                deadline = time.monotonic() + 30
+                while time.monotonic() < deadline:
+                    assert process.poll() is None, "daemon exited unexpectedly"
+                    try:
+                        if http.post("/jobs/health_check").raise_for_status().json()["answer"]["ready"]:
+                            break
+                    except httpx.TransportError:
+                        pass
+                    time.sleep(0.1)
+                else:
+                    pytest.fail("daemon did not become ready")
+                yield http, cli
         finally:
             if process.poll() is None:
                 process.terminate()

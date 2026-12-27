@@ -5,14 +5,14 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "flowdemo"
 dynamic = ["version"]
-description = "A bilingual greeting application built with FlowLLM."
+description = "A bilingual greeting application built with reme.app."
 readme = "README.md"
 requires-python = ">=3.11"
-dependencies = ["flowllm>=0.4.7,<0.5", "pydantic>=2.10,<3"]
+dependencies = ["reme-ai>=0.5.0,<0.6", "pydantic>=2.10,<3"]
 classifiers = ["Private :: Do Not Upload"]
 
 [project.scripts]
-flowdemo = "flowdemo:main"
+flowdemo = "flowdemo:FlowDemo.cli"
 
 [tool.setuptools]
 # Keep the importable package ahead of the repository's flowdemo directory in editable installs.

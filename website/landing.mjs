@@ -26,7 +26,7 @@ function hero(page, t, link) {
     <div class="headline">
       <p class="product">FlowLLM <span>v${page.version}</span></p>
       <h1>${t('One Python app.', '一套 Python 代码')} <span>${t('Four ways to call it.', '四种调用方式')}</span></h1>
-      <p class="lead">${t('Use the same Python code from the CLI, HTTP, MCP or Python SDK. Describe the workflow in a short Skill and inspect live inputs with help.', 'CLI、HTTP、MCP 和 Python SDK 共用一套实现。用简短的 Skill 教 Agent 操作，通过帮助查看当前参数。')}</p>
+      <p class="lead">${t('FlowLLM is the reference app and developer guide for reme.app. Build a plugin, then use the same code from CLI, HTTP, MCP or the Python SDK.', 'FlowLLM 是 reme.app 的参考应用和开发手册。跟着示例开发一个插件，让 CLI、HTTP、MCP 和 Python SDK 共用同一份代码。')}</p>
       <div class="actions"><a class="primary" href="#examples">${t('See example', '查看示例')}${icon('arrow')}</a>
         ${more(link('quickstart'), t('Get started', '快速开始'))}</div>
       <p class="platform">${icon('sdk')} Python ${escape(page.python)} <span>·</span> Linux / macOS</p>

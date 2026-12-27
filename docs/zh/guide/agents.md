@@ -12,7 +12,7 @@
 flowdemo help name=greet
 ```
 
-检查 `language` 的取值是否包含 `zh`。受保护的服务还需要在 Agent 的环境里设置 `FLOWLLM_TOKEN` 或配置 MCP Bearer 令牌。需要工作流说明时，安装[手写 Skill](skill.md) 并重新加载。
+检查 `language` 的取值是否包含 `zh`。受保护的服务还需要在 Agent 的环境里设置 `FLOWDEMO_TOKEN` 或配置 MCP Bearer 令牌。需要工作流说明时，安装[手写 Skill](skill.md) 并重新加载。
 
 ## 2. 选择一种调用方式
 
@@ -27,7 +27,7 @@ flowdemo languages
 flowdemo greet name=Flow language=zh
 ```
 
-找不到命令时，检查 `command -v flowdemo`。服务在另一台机器时，将 Agent 环境中的 `FLOWLLM_URL` 设为服务根地址，CLI 会自动拼接 Job 名。
+找不到命令时，检查 `command -v flowdemo`。服务在另一台机器时，将 Agent 环境中的 `FLOWDEMO_URL` 设为服务根地址，CLI 会自动拼接 Job 名。
 
 ### MCP
 

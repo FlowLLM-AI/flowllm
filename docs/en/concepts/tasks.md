@@ -4,6 +4,8 @@
 
 A Task runs synchronous Python in a separate process. A manual invocation waits for the result in your terminal. Scheduled work is submitted by an internal Job to the running daemon.
 
+Run Tasks on Linux or macOS. The launcher uses POSIX process groups to stop a Task and its children together.
+
 ## 1. Define a counter
 
 Save as `counter_app.py` in a writable directory. The module must be importable by the child process. The same registered implementation works in both paths.
@@ -12,7 +14,7 @@ Save as `counter_app.py` in a writable directory. The module must be importable 
 import sys
 import time
 
-from flowllm import Application, BaseStep, BaseTask, Request, register
+from reme.app import Application, BaseStep, BaseTask, Request, register
 from pydantic import Field
 
 
@@ -60,7 +62,7 @@ Check `result.done` for `2`. Pressing Ctrl+C stops the local task. A service res
 
 ## 3. Submit from a schedule
 
-Save as `counter.yaml`. Publishing `manage_task` is optional and lets clients inspect and stop managed tasks. Set a private `FLOWLLM_TOKEN` in both terminals before trying this version.
+Save as `counter.yaml`. Publishing `manage_task` is optional and lets clients inspect and stop managed tasks. Set a private `COUNTER_TOKEN` in both terminals before trying this version.
 
 ```yaml
 jobs:
@@ -88,8 +90,8 @@ python -c 'from counter_app import CounterApp; CounterApp.cli()' start config=co
 In terminal B, use the running service’s address and the ID from `list`.
 
 ```sh
-flowllm manage_task --url http://127.0.0.1:8080 action=list name=counter
-flowllm manage_task --url http://127.0.0.1:8080 action=get task_id=TASK_ID
+python -c 'from counter_app import CounterApp; CounterApp.cli()' manage_task --url http://127.0.0.1:8080 action=list name=counter
+python -c 'from counter_app import CounterApp; CounterApp.cli()' manage_task --url http://127.0.0.1:8080 action=get task_id=TASK_ID
 ```
 
 `ctx.tasks.submit` returns a task ID. A submission without a daemon fails. The same schedule, task name and validated parameters reuse a matching unfinished task. A later tick after completion gets a new ID. Use the schedule’s `last_run.task_ids` to trace submissions.

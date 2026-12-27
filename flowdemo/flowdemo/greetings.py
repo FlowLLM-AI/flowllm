@@ -3,8 +3,7 @@
 from typing import ClassVar, Literal
 
 from pydantic import Field
-
-from flowllm import BaseComponent, BaseStep, Ref, Request, register
+from reme.app import BaseComponent, BaseStep, Ref, Request, register
 
 __all__ = ["GreetStep", "Greeter", "LanguagesStep"]
 

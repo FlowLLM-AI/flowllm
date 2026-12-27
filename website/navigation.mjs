@@ -5,7 +5,7 @@ export function navigation(t) {
     flowdemo: t('FlowDemo example', 'FlowDemo 示例'),
     readme: t('Project README', '项目 README'),
     architecture: t('Architecture', '核心概念与架构'),
-    embedding: t('Embed FlowLLM', '嵌入已有应用'),
+    embedding: t('Embed an app', '嵌入已有应用'),
     deployment: t('Deployment', '部署与服务管理'),
     troubleshooting: t('Troubleshooting', '监控与问题排查'),
     interfaces: t('CLI, HTTP, MCP and SDK', 'CLI、HTTP、MCP 与 SDK'),

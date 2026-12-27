@@ -1,4 +1,4 @@
-"""Check the framework archives against the source version and optional release tag."""
+"""Check the FlowLLM archives against the source version and optional release tag."""
 
 import argparse
 import re
@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def check(dist: Path, version: str, tag: str | None = None):
     if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):
-        raise ValueError(f"Expected a three-part framework version, got {version}")
+        raise ValueError(f"Expected a three-part application version, got {version}")
     wheels = list(dist.glob("*.whl"))
     sources = list(dist.glob("*.tar.gz"))
     if len(wheels) != 1 or len(sources) != 1:
@@ -26,28 +26,29 @@ def check(dist: Path, version: str, tag: str | None = None):
         if name != "flowllm" or str(packaged) != version:
             raise ValueError(f"Expected flowllm {version}, got {file.name}")
     with zipfile.ZipFile(wheels[0]) as wheel, tarfile.open(sources[0]) as source:
-        config_dir = "flowllm/app/builtin/config/"
-        configs = [config_dir + name for name in ("default.yaml", "managed.yaml")]
+        package = ROOT / "flowllm"
+        expected = {
+            path.relative_to(ROOT).as_posix()
+            for path in package.rglob("*")
+            if path.is_file() and path.suffix in {".py", ".yaml", ".typed"}
+        }
         for prefix, members in (("", wheel.namelist()), (f"flowllm-{version}/", source.getnames())):
-            packaged_configs = sorted(
-                name for name in members if name.startswith(prefix + config_dir) and name.endswith(".yaml")
-            )
-            if packaged_configs != [prefix + path for path in configs]:
-                raise ValueError(f"Unexpected framework configuration files: {packaged_configs}")
-
-        for path in (
-            "flowllm/py.typed",
-            "flowllm/app/py.typed",
-            "flowllm/app/SOURCE",
-            "flowllm/app/LICENSE",
-            *configs,
-        ):
-            expected = (ROOT / path).read_bytes()
+            files = {
+                name.removeprefix(prefix)
+                for name in members
+                if name.startswith(prefix + "flowllm/") and name.endswith((".py", ".yaml", ".typed"))
+            }
+            if files != expected:
+                raise ValueError(f"Unexpected application contents: {sorted(files ^ expected)}")
+            if any(name.startswith(prefix + "flowllm/app/") for name in members):
+                raise ValueError("The framework belongs to reme-ai")
+        for path in expected:
+            content = (ROOT / path).read_bytes()
             archived = source.extractfile(f"flowllm-{version}/{path}")
-            if archived is None or archived.read() != expected or wheel.read(path) != expected:
+            if archived is None or archived.read() != content or wheel.read(path) != content:
                 raise ValueError(f"Missing or mismatched packaged resource: {path}")
     if tag is not None and tag.removeprefix("v") != version:
-        raise ValueError(f"Release tag {tag} does not match framework version {version}")
+        raise ValueError(f"Release tag {tag} does not match application version {version}")
 
 
 if __name__ == "__main__":

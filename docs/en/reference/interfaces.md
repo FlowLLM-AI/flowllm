@@ -4,7 +4,7 @@
 
 Follow the [quickstart](../start/quickstart.md) to run `flowdemo start` in terminal A. Use terminal B for the CLI, HTTP and MCP examples below. The default service URL is `http://127.0.0.1:8080`. The SDK runs directly in a Python process.
 
-See [deployment](../guide/deployment.md) to change the address or enable authentication. HTTP and MCP use a bearer token. The CLI reads `FLOWLLM_TOKEN` from the environment.
+See [deployment](../guide/deployment.md) to change the address or enable authentication. HTTP and MCP use a bearer token. The CLI reads `FLOWDEMO_TOKEN` from the environment.
 
 | Result | Remote CLI | HTTP | MCP | Embedded SDK |
 | --- | --- | --- | --- | --- |
@@ -38,7 +38,7 @@ The CLI prints the answer by default. Add `--json` for the full response. Failur
 
 For `--output FILE`, strings are written verbatim and other final answers as JSON. Failed calls leave the destination intact. A parameter like `output=value` still goes to the job.
 
-The remote CLI uses `--url`, then `FLOWLLM_URL`, local service discovery and finally the default address. It reports failure at the selected address without switching servers.
+The remote CLI uses `--url`, then `FLOWDEMO_URL`, local service discovery and finally the default address. It reports failure at the selected address without switching servers.
 
 ## HTTP
 
@@ -46,10 +46,10 @@ The remote CLI uses `--url`, then `FLOWLLM_URL`, local service discovery and fin
 
 ```sh
 # Default local service
-curl --json '{"name":"Flow"}' "${FLOWLLM_URL:-http://127.0.0.1:8080}/jobs/greet"
+curl --json '{"name":"Flow"}' "${FLOWDEMO_URL:-http://127.0.0.1:8080}/jobs/greet"
 
 # For authenticated services, use this command instead
-# curl -H "Authorization: Bearer $FLOWLLM_TOKEN" --json '{"name":"Flow"}' "${FLOWLLM_URL:-http://127.0.0.1:8080}/jobs/greet"
+# curl -H "Authorization: Bearer $FLOWDEMO_TOKEN" --json '{"name":"Flow"}' "${FLOWDEMO_URL:-http://127.0.0.1:8080}/jobs/greet"
 ```
 
 Send `POST /jobs/<job_name>` with a JSON object and include `Authorization: Bearer <token>` if required. Models extending `Request` reject unknown fields. [GreetRequest](../../../flowdemo/flowdemo/greetings.py) supplies defaults and restrictions for the same fields across all clients.
@@ -111,8 +111,8 @@ import os
 from fastmcp import Client
 
 async def main():
-    url = os.getenv("FLOWLLM_URL") or "http://127.0.0.1:8080"
-    token = os.getenv("FLOWLLM_TOKEN") or None
+    url = os.getenv("FLOWDEMO_URL") or "http://127.0.0.1:8080"
+    token = os.getenv("FLOWDEMO_TOKEN") or None
     async with Client(url.rstrip("/") + "/mcp", auth=token) as client:
         print([tool.name for tool in await client.list_tools()])
         result = await client.call_tool("greet", {"name": "Flow"})
@@ -141,7 +141,7 @@ async def main():
 asyncio.run(main())
 ```
 
-`app.call()` returns a `Response`. Convert it to a dictionary with `result.model_dump(mode="json")`. For streaming, iterate over `app.stream()`. For remote Python clients, see [Embed FlowLLM](../developers/embedding.md).
+`app.call()` returns a `Response`. Convert it to a dictionary with `result.model_dump(mode="json")`. For streaming, iterate over `app.stream()`. For remote Python clients, see [Embed an app](../developers/embedding.md).
 
 ## Common errors
 
@@ -161,6 +161,6 @@ A cancelled job reports `metadata.error.code=cancelled`. A cancellation leaves f
 
 ## Web on the service port
 
-Set `web_assets = "flowdemo:static"` in Python. The package must include `index.html` and its assets. Set `FLOWLLM_TOKEN`, run `flowdemo start service.web.enabled=true` and open `http://127.0.0.1:8080/`. Sign in as `studio` with the service token. The browser and CLI both use `/jobs/greet` and the same service token. Browser responses include less metadata. See [configuration](configuration.md) and the [web walkthrough](../start/web.md).
+Set `web_assets = "flowdemo:static"` in Python. The package must include `index.html` and its assets. Set `FLOWDEMO_TOKEN`, run `flowdemo start service.web.enabled=true` and open `http://127.0.0.1:8080/`. Sign in as `studio` with the service token. The browser and CLI both use `/jobs/greet` and the same service token. Browser responses include less metadata. See [configuration](configuration.md) and the [web walkthrough](../start/web.md).
 
-[HTTP implementation](https://github.com/agentscope-ai/ReMe/blob/6d4703be8ef1f05bfd2c67c4b2969f0f44afdd30/app/services/http/server.py) · [Built-in jobs](builtin-jobs.md) · [Documentation](../index.md)
+[HTTP implementation](https://github.com/agentscope-ai/ReMe/blob/main/reme/app/services/http/server.py) · [Built-in jobs](builtin-jobs.md) · [Documentation](../index.md)

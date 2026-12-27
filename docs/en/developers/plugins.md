@@ -16,14 +16,14 @@ news = "flowllm_news"
 "flowllm_news" = ["plugin.yaml"]
 ```
 
-A FlowLLM plugin imports the public types from `flowllm`. ReMe plugins use their own native classes and entry group. The two frameworks share the protocol and package their framework code independently.
+The plugin imports its types from `reme.app` and depends directly on `reme-ai`. Its entry point targets only FlowLLM. Use `FlowLLM.plugin_group()` to check the entry point group. The framework replaces hyphens with underscores, so `finance-mcp` discovers plugins under `finance_mcp.plugins`.
 
 ## 2. Implement a component and a step
 
 ```python
 from collections import Counter
 
-from flowllm import BaseComponent, BaseStep, Ref, Request, register
+from reme.app import BaseComponent, BaseStep, Ref, Request, register
 
 
 class Report(Request):
@@ -77,7 +77,7 @@ flowllm config check 'plugins=["news"]'
 flowllm run 'plugins=["news"]' news_report 'sources=["A","B","A"]'
 ```
 
-Expect `{"A": 2, "B": 1}`. Installing the package leaves it inactive. For a running service use `flowllm start 'plugins=["news"]'` in terminal A. In terminal B call `flowllm news_report 'sources=["A","B","A"]'`.
+Expect `{"A": 2, "B": 1}`. Installing the package leaves it inactive. For a running service use `flowllm start 'plugins=["news"]'` in terminal A. In terminal B call `flowllm news_report 'sources=["A","B","A"]'`. Run `flowllm daemon stop` in the launch directory before trying the Machine example.
 
 ## 4. Dependencies and overrides
 
@@ -90,5 +90,29 @@ jobs:
   news.news_report:
     expose: false
 ```
+
+## How the Machine plugin works
+
+The [reference app](../../../flowllm/application.py) imports `Application` from `reme.app`. Its [default.yaml](../../../flowllm/default.yaml) selects `machine` in the `flowllm.plugins` group. Inspect the [entry point](../../../pyproject.toml) and [manifest](../../../flowllm/plugins/machine/plugin.yaml).
+
+1. The loader imports `component` and `step`. The [Machine component](../../../flowllm/plugins/machine/component.py) uses `@register("local")`. The manifest configures one default instance.
+2. The [step](../../../flowllm/plugins/machine/step.py) uses `@register("machine_status_step")` and `machine = Ref(Machine)`. Its `input_model` validates the requested sections. The shared component samples only those sections, caching each for five seconds.
+3. `execute(self, ctx)` returns the metrics as `answer`. Check each entry in `answer.sections`. For example, if a GPU probe fails, the response can still include memory data.
+
+Install with `pip install -e .`. Run `flowllm start` and inspect `flowllm help` from another terminal. The job is enabled but hidden. Stop the service with `flowllm daemon stop`. To publish it locally, set the same private `FLOWLLM_TOKEN` in both terminals, then start the service again.
+
+```sh
+flowllm start jobs.machine.machine_status.expose=true
+```
+
+In the other terminal, inspect the input and make a request.
+
+```sh
+flowllm help name=machine_status
+flowllm machine_status 'sections=["memory","gpu"]' --json
+flowllm daemon stop
+```
+
+A valid token grants access to every exposed job. `flowllm start 'plugins=[]'` disables Machine entirely. A CLI plugin list replaces the configured list. To enable both examples use `flowllm start 'plugins=["machine","news"]'`.
 
 [Configuration](../reference/configuration.md) · [Components](../concepts/steps.md)

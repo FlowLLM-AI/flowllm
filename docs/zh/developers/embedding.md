@@ -1,8 +1,8 @@
-# 嵌入已有应用
+# 嵌入 reme.app 应用
 
 [English](../../en/developers/embedding.md)
 
-在 Python 服务或 Agent 中导入 [FlowDemo](../../../flowdemo/flowdemo/__init__.py)，就能在当前进程里运行同一个应用。宿主控制启动和关闭，默认不启动 Daemon 和调度器。
+在 Python 服务或 Agent 中导入 [FlowDemo](../../../flowdemo/flowdemo/application.py)，就能在当前进程里运行同一个应用。宿主控制启动和关闭，默认不启动 Daemon 和调度器。
 
 ## 直接调用
 
@@ -25,18 +25,18 @@ asyncio.run(main())
 
 ## 复用宿主已经打开的资源
 
-`borrowed` 按组件类型和实例名匹配，宿主负责启动和关闭组件。
+在仓库根目录执行 `pip install -e .` 安装 FlowLLM。`borrowed` 按组件类型与实例名匹配，由宿主管理生命周期。
 
 ```python
 import asyncio
-from flowllm import Application
-from flowllm.app.components.machine import LocalMachineComponent
+from flowllm import FlowLLM
+from flowllm.plugins.machine.component import Machine
 
 async def main():
-    machine = LocalMachineComponent()
+    machine = Machine()
     await machine.start()
     try:
-        async with Application(
+        async with FlowLLM(
             borrowed={"machine": {"default": machine}},
         ) as app:
             result = await app.call("machine_status", sections=["memory"])
@@ -55,16 +55,16 @@ asyncio.run(main())
 
 ## 连接已运行的应用
 
-要从 Python 访问已有服务，请使用下面的 HTTP 或 MCP 客户端。在终端 A 执行 `flowdemo start`，在终端 B 运行脚本。本机默认无需令牌。服务开启鉴权时，在终端 B 设置 `FLOWLLM_TOKEN`。
+要从 Python 访问已有服务，请使用下面的 HTTP 或 MCP 客户端。在终端 A 执行 `flowdemo start`，在终端 B 运行脚本。本机默认无需令牌。服务开启鉴权时，在终端 B 设置 `FLOWDEMO_TOKEN`。
 
 ```python
 import asyncio
 import os
-from flowllm.app.components.client import ClientSettings, HttpClient, MCPClient
+from reme.app.components.client import ClientSettings, HttpClient, MCPClient
 
 async def main():
-    root = (os.getenv("FLOWLLM_URL") or "http://127.0.0.1:8080").rstrip("/")
-    for client in (HttpClient(settings=ClientSettings(url=root)), MCPClient(settings=ClientSettings(url=root + "/mcp"))):
+    root = (os.getenv("FLOWDEMO_URL") or "http://127.0.0.1:8080").rstrip("/")
+    for client in (HttpClient(settings=ClientSettings(url=root, token_env="FLOWDEMO_TOKEN")), MCPClient(settings=ClientSettings(url=root + "/mcp", token_env="FLOWDEMO_TOKEN"))):
         await client.start()
         try:
             print(await client.list_actions())
@@ -80,6 +80,6 @@ asyncio.run(main())
 | `HttpClient` | `list[dict]`，列出 Job 摘要。`help` 失败时抛出 `FlowError` | 用 Job 原名调用，检查 `Response.success`，失败时读取 `metadata["error"]` |
 | `MCPClient` | `list[str]`，含工具前缀 | 用列表中的工具名调用，返回结构化内容（`dict` 或 `None`），工具报错时抛出异常 |
 
-两个客户端默认读取 `FLOWLLM_TOKEN`。连接失败会抛出异常。如果为此示例启动了服务，用 `flowdemo daemon stop` 关闭。
+两个客户端显式指定远端服务的令牌变量，默认不发送令牌。连接失败会抛出异常。用 `flowdemo daemon stop` 关闭服务。
 
-[插件开发](plugins.md) · [应用源码](https://github.com/agentscope-ai/ReMe/blob/6d4703be8ef1f05bfd2c67c4b2969f0f44afdd30/app/core/application.py) · [文档首页](../index.md)
+[插件开发](plugins.md) · [应用源码](https://github.com/agentscope-ai/ReMe/blob/main/reme/app/core/application.py) · [文档首页](../index.md)

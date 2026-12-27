@@ -2,7 +2,9 @@
 
 [中文](../../zh/guide/deployment.md)
 
-Run `flowdemo start` to serve FlowDemo, or `flowllm start` for the built-in application. Each workspace has one daemon supervising the service worker and independent tasks. Stop any app already using port 8080 before starting another.
+Run `flowdemo start` to serve FlowDemo, or `flowllm start` for the reference app. Each workspace has one daemon supervising the service worker and independent tasks. Stop any app already using port 8080 before starting another.
+
+Start the daemon on Linux or macOS. A Windows CLI can connect to the service using `--url`.
 
 ![ServiceManager replaces the worker while TaskManager keeps the running task under the same task ID and PID.](../../figure/runtime.svg)
 
@@ -26,7 +28,7 @@ Choose one row for the default port. Start in terminal A and call from terminal 
 | `service.mcp.enabled` | `true` | Set to `false` to disable MCP while retaining CLI and HTTP |
 | `service.mcp.path` | `/mcp` | Path for MCP clients |
 | `service.mcp.prefix` | Empty | Prefix MCP tools only. CLI and HTTP keep the original name |
-| `service.token_env` | `FLOWLLM_TOKEN` | Token variable on the server |
+| `service.token_env` | `FLOWDEMO_TOKEN` | Token variable on the server |
 
 For example, stop the previous service and use port 8090 in terminal A.
 
@@ -35,19 +37,19 @@ For example, stop the previous service and use port 8090 in terminal A.
 flowdemo start service.host=127.0.0.1 service.port=8090 workspace.root=.flowdemo
 ```
 
-In terminal B, set `FLOWLLM_URL` to the service root without `/mcp` or a job name. This changes the client destination only.
+In terminal B, set `FLOWDEMO_URL` to the service root without `/mcp` or a job name. This changes the client destination only.
 
 ```sh
-export FLOWLLM_URL=http://127.0.0.1:8090
+export FLOWDEMO_URL=http://127.0.0.1:8090
 flowdemo health_check
 flowdemo greet name=Flow
 ```
 
-MCP now connects to `http://127.0.0.1:8090/mcp`. Send HTTP requests to `http://127.0.0.1:8090/jobs/greet`. Before returning to the defaults, run `flowdemo daemon stop` from the launch directory and `unset FLOWLLM_URL` on the client.
+MCP now connects to `http://127.0.0.1:8090/mcp`. Send HTTP requests to `http://127.0.0.1:8090/jobs/greet`. Before returning to the defaults, run `flowdemo daemon stop` from the launch directory and `unset FLOWDEMO_URL` on the client.
 
 ## When a token is required
 
-The default listener is `http://127.0.0.1:8080`. When `FLOWLLM_TOKEN` is set, every remote call including a health check requires a valid token. External listeners and web access require a token.
+The default listener is `http://127.0.0.1:8080`. When `FLOWDEMO_TOKEN` is set, every remote call including a health check requires a valid token. External listeners and web access require a token.
 
 Generate a private value with `openssl rand -hex 32`. Use it in both terminals. The CLI looks for `.env` in the launch directory. Keep secrets out of source control.
 
@@ -55,23 +57,25 @@ Generate a private value with `openssl rand -hex 32`. Use it in both terminals. 
 
 ```sh
 # Optional on loopback. Authentication is required for non-loopback listeners.
-export FLOWLLM_TOKEN="<same-private-token>"
+export FLOWDEMO_TOKEN="<same-private-token>"
 flowdemo start service.host=127.0.0.1 service.port=8080
 ```
 
 **Terminal B verifies CLI and HTTP**
 
 ```sh
-export FLOWLLM_TOKEN="<same-private-token>"
+export FLOWDEMO_TOKEN="<same-private-token>"
 flowdemo greet name=Flow
-curl -H "Authorization: Bearer $FLOWLLM_TOKEN" --json '{"name":"Flow"}' http://127.0.0.1:8080/jobs/greet
+curl -H "Authorization: Bearer $FLOWDEMO_TOKEN" --json '{"name":"Flow"}' http://127.0.0.1:8080/jobs/greet
 ```
 
 For MCP, connect to `http://127.0.0.1:8080/mcp` with the Bearer token. A missing or incorrect token returns HTTP 401. The embedded SDK does not use service credentials.
 
 For a remote server set `service.host=0.0.0.0` after configuring authentication. Clients should use the actual hostname through protected transport.
 
-## Manage the built-in service
+## Manage the FlowLLM service
+
+Install FlowLLM with `pip install -e .` in the repository root. The app name selects `FLOWLLM_TOKEN` and `FLOWLLM_URL`. Set credentials separately for each service.
 
 ### 1. Choose a workspace and port
 
@@ -98,7 +102,7 @@ Management jobs are private by default. Set the same `FLOWLLM_TOKEN` in the serv
 
 ```sh
 flowllm start jobs.builtin.manage_service.expose=true \
-  jobs.builtin.machine_status.expose=true \
+  jobs.machine.machine_status.expose=true \
   jobs.builtin.manage_jobs.expose=true
 ```
 

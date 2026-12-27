@@ -57,13 +57,13 @@ If a step submitted work, get the ID from `metadata.task_ids`. If task managemen
 flowllm machine_status 'sections=["cpu","memory","gpu","disk","network"]'
 ```
 
-Check `sampled_at` and each section’s `status` and `reason`. Disk and network rates can be `null` on the first sample. Wait for the cache to refresh. CPU usage across a process tree may exceed 100%. GPU data depends on hardware and collection tools. Apple devices with unified memory may report only shared memory usage. Treat missing values as unknown.
+Check `sampled_at` and each section’s `status` and `reason`. Disk and network rates can be `null` on the first sample. Wait five seconds before sampling again. If `reason` is `counters_unavailable`, the network section reports `unavailable` and the disk section reports `partial` when capacity is still readable. CPU usage across a process tree may exceed 100%. GPU data depends on hardware and collection tools. Apple devices with unified memory may report only shared memory usage. Treat missing values as unknown.
 
 ## Subscribe to events in Python
 
 ```python
 import asyncio
-from flowllm import Application
+from reme.app import Application
 
 async def report(event):
     print(event.type, event.origin["execution_id"])
@@ -78,4 +78,4 @@ asyncio.run(main())
 
 Events include `job.started`, `job.succeeded`, `job.failed`, and `job.cancelled`. The `subscribe` method returns an unsubscribe function. Handlers may miss events if they time out or the bounded queue fills up. Check the task record to confirm the final result.
 
-[Event dispatch source](https://github.com/agentscope-ai/ReMe/blob/6d4703be8ef1f05bfd2c67c4b2969f0f44afdd30/app/core/events.py) · [Error codes](../reference/interfaces.md) · [Documentation](../index.md)
+[Event dispatch source](https://github.com/agentscope-ai/ReMe/blob/main/reme/app/core/events.py) · [Error codes](../reference/interfaces.md) · [Documentation](../index.md)

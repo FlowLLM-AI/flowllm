@@ -2,7 +2,9 @@
 
 [English](../../en/guide/deployment.md)
 
-`flowdemo start` 启动示例应用。`flowllm start` 启动框架内置应用。每个工作区有一个 Daemon，负责管理服务 Worker 和独立任务。切换应用前先释放 8080 端口。
+`flowdemo start` 启动示例应用。`flowllm start` 启动参考应用。每个工作区有一个 Daemon，负责管理服务 Worker 和独立任务。切换应用前先释放 8080 端口。
+
+请在 Linux 或 macOS 上启动守护进程。Windows 客户端可以通过 `--url` 连接服务。
 
 ![Daemon 通过 ServiceManager 更换 Worker。TaskManager 管理的任务继续运行，任务 ID 和进程 PID 保持不变。](../../figure/runtime.svg)
 
@@ -26,7 +28,7 @@
 | `service.mcp.enabled` | `true` | 设为 `false` 可停用 MCP，保留 CLI 和 HTTP |
 | `service.mcp.path` | `/mcp` | MCP 客户端连接路径 |
 | `service.mcp.prefix` | 空 | 只给 MCP 工具名加前缀，CLI 和 HTTP 仍用原名 |
-| `service.token_env` | `FLOWLLM_TOKEN` | 服务端读取令牌的环境变量名 |
+| `service.token_env` | `FLOWDEMO_TOKEN` | 服务端读取令牌的环境变量名 |
 
 例如，先停止之前的服务，再在终端 A 改用 8090 端口。
 
@@ -35,19 +37,19 @@
 flowdemo start service.host=127.0.0.1 service.port=8090 workspace.root=.flowdemo
 ```
 
-终端 B 把 `FLOWLLM_URL` 设为服务根地址，不带 `/mcp` 或任务名。该变量只改变客户端连接地址。
+终端 B 把 `FLOWDEMO_URL` 设为服务根地址，不带 `/mcp` 或任务名。该变量只改变客户端连接地址。
 
 ```sh
-export FLOWLLM_URL=http://127.0.0.1:8090
+export FLOWDEMO_URL=http://127.0.0.1:8090
 flowdemo health_check
 flowdemo greet name=Flow
 ```
 
-MCP 地址相应变为 `http://127.0.0.1:8090/mcp`，HTTP 调用地址为 `http://127.0.0.1:8090/jobs/greet`。切回默认示例前，在启动目录执行 `flowdemo daemon stop`，在客户端执行 `unset FLOWLLM_URL`。
+MCP 地址相应变为 `http://127.0.0.1:8090/mcp`，HTTP 调用地址为 `http://127.0.0.1:8090/jobs/greet`。切回默认示例前，在启动目录执行 `flowdemo daemon stop`，在客户端执行 `unset FLOWDEMO_URL`。
 
 ## 什么时候需要 token
 
-默认监听 `http://127.0.0.1:8080`。设置 `FLOWLLM_TOKEN` 后，所有远程调用都需要令牌，包括健康检查。对外监听及启用网页均需令牌。
+默认监听 `http://127.0.0.1:8080`。设置 `FLOWDEMO_TOKEN` 后，所有远程调用都需要令牌，包括健康检查。对外监听及启用网页均需令牌。
 
 使用 `openssl rand -hex 32` 生成私有令牌，在两个终端使用相同的值。CLI 读取启动目录中的 `.env`。凭据不要提交到代码仓库。
 
@@ -55,23 +57,25 @@ MCP 地址相应变为 `http://127.0.0.1:8090/mcp`，HTTP 调用地址为 `http:
 
 ```sh
 # Optional on loopback. Authentication is required for non-loopback listeners.
-export FLOWLLM_TOKEN="<same-private-token>"
+export FLOWDEMO_TOKEN="<same-private-token>"
 flowdemo start service.host=127.0.0.1 service.port=8080
 ```
 
 **终端 B 验证 CLI 和 HTTP**
 
 ```sh
-export FLOWLLM_TOKEN="<same-private-token>"
+export FLOWDEMO_TOKEN="<same-private-token>"
 flowdemo greet name=Flow
-curl -H "Authorization: Bearer $FLOWLLM_TOKEN" --json '{"name":"Flow"}' http://127.0.0.1:8080/jobs/greet
+curl -H "Authorization: Bearer $FLOWDEMO_TOKEN" --json '{"name":"Flow"}' http://127.0.0.1:8080/jobs/greet
 ```
 
 MCP 连接 `http://127.0.0.1:8080/mcp` 时提供 Bearer 令牌。缺少令牌或错误令牌会返回 HTTP 401。进程内 SDK 无需服务凭据。
 
 远程部署时先配置鉴权，再设置 `service.host=0.0.0.0`。客户端使用实际主机名并通过受保护的连接访问。
 
-## 管理框架内置服务
+## 管理 FlowLLM 服务
+
+在仓库根目录运行 `pip install -e .` 安装 FlowLLM。应用名决定了 `FLOWLLM_TOKEN` 和 `FLOWLLM_URL`，请为每个服务单独设置凭据。
 
 ### 1. 选择工作区和端口
 
@@ -98,7 +102,7 @@ flowllm start workspace.root=.flowllm service.host=127.0.0.1 service.port=8080
 
 ```sh
 flowllm start jobs.builtin.manage_service.expose=true \
-  jobs.builtin.machine_status.expose=true \
+  jobs.machine.machine_status.expose=true \
   jobs.builtin.manage_jobs.expose=true
 ```
 

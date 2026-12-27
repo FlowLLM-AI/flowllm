@@ -4,9 +4,9 @@
 
 Use two terminals on Linux or macOS with the same Python 3.11+ environment. You’ll start a local service and send it a greeting request. No model or API key is required.
 
-## 1. Install FlowLLM and FlowDemo
+## 1. Install FlowDemo
 
-Run these commands in terminal A. This installs FlowDemo in editable mode with FlowLLM as a dependency. For framework development, follow [the contributor setup](../../../CONTRIBUTING.md) first.
+Run these commands in terminal A. FlowDemo depends directly on `reme-ai`. To work on FlowLLM itself, see the [contributor setup](../../../CONTRIBUTING.md).
 
 <!-- example setup -->
 
@@ -27,7 +27,7 @@ Once you’re in the repository root, you can replace the last line with any one
 | Create a virtual environment | `python3 -m venv .venv && source .venv/bin/activate && pip install -e ./flowdemo` | In terminal B, run `source .venv/bin/activate` from the repository root too |
 | Use uv | `uv pip install -e ./flowdemo` | Installs into your active virtual environment with uv |
 | Install a regular copy | `pip install ./flowdemo` | Reinstall after changing the source |
-| Develop and test | `python scripts/sync_framework.py --source ../ReMe2 && pip install -e '.[dev]' -e ./flowdemo` | Includes testing, type checking and formatting tools |
+| Develop and test | `pip install -e '.[dev]' -e ./flowdemo` | Includes testing, type checking and formatting tools |
 
 </details>
 
@@ -51,15 +51,15 @@ Pick one row. Start the service in terminal A, then run the matching command in 
 | Goal | Terminal A · Start | Terminal B · Call |
 | --- | --- | --- |
 | Set the default address explicitly | `flowdemo start service.host=127.0.0.1 service.port=8080` | `flowdemo greet name=Flow` |
-| Use another port if 8080 is busy | `flowdemo start service.port=8090` | `FLOWLLM_URL=http://127.0.0.1:8090 flowdemo greet name=Flow` |
-| Run a second instance alongside the first | `flowdemo start workspace.root=.demo2 service.port=8091` | `FLOWLLM_URL=http://127.0.0.1:8091 flowdemo greet name=Flow` |
-| Set several fields with a JSON object | `flowdemo start 'service={"host":"127.0.0.1","port":8090}'` | `FLOWLLM_URL=http://127.0.0.1:8090 flowdemo greet name=Flow` |
-| Require a token | `FLOWLLM_TOKEN='<token>' flowdemo start` | `FLOWLLM_TOKEN='<token>' flowdemo greet name=Flow` |
-| Choose a different server token variable | `DEMO_TOKEN='<token>' flowdemo start service.token_env=DEMO_TOKEN` | `FLOWLLM_TOKEN='<token>' flowdemo greet name=Flow` |
+| Use another port if 8080 is busy | `flowdemo start service.port=8090` | `FLOWDEMO_URL=http://127.0.0.1:8090 flowdemo greet name=Flow` |
+| Run a second instance alongside the first | `flowdemo start workspace.root=.demo2 service.port=8091` | `FLOWDEMO_URL=http://127.0.0.1:8091 flowdemo greet name=Flow` |
+| Set several fields with a JSON object | `flowdemo start 'service={"host":"127.0.0.1","port":8090}'` | `FLOWDEMO_URL=http://127.0.0.1:8090 flowdemo greet name=Flow` |
+| Require a token | `FLOWDEMO_TOKEN='<token>' flowdemo start` | `FLOWDEMO_TOKEN='<token>' flowdemo greet name=Flow` |
+| Choose a different server token variable | `DEMO_TOKEN='<token>' flowdemo start service.token_env=DEMO_TOKEN` | `FLOWDEMO_TOKEN='<token>' flowdemo greet name=Flow` |
 
-Set `FLOWLLM_URL` to the service root without `/jobs/greet` or `/mcp`. A variable before a command applies only to that call. To keep using port 8090, run `export FLOWLLM_URL=http://127.0.0.1:8090` in terminal B. Run `unset FLOWLLM_URL` to restore the default.
+Set `FLOWDEMO_URL` to the service root without `/jobs/greet` or `/mcp`. A variable before a command applies only to that call. To keep using port 8090, run `export FLOWDEMO_URL=http://127.0.0.1:8090` in terminal B. Run `unset FLOWDEMO_URL` to restore the default.
 
-For the token examples, run `openssl rand -hex 32` once and replace both `<token>` placeholders with the same value. The last row changes the variable name on the server only. The client still reads `FLOWLLM_TOKEN`. Access from another machine requires authentication. See [deployment and authentication](../guide/deployment.md).
+For the token examples, run `openssl rand -hex 32` once and replace both `<token>` placeholders with the same value. The last row changes the variable name on the server only. The client still reads `FLOWDEMO_TOKEN`. Access from another machine requires authentication. See [deployment and authentication](../guide/deployment.md).
 
 <details>
 <summary>Combine a custom port, a separate workspace and authentication</summary>
@@ -67,21 +67,21 @@ For the token examples, run `openssl rand -hex 32` once and replace both `<token
 Start the service in its own workspace in terminal A.
 
 ```sh
-FLOWLLM_TOKEN='<token>' flowdemo start service.host=127.0.0.1 service.port=8090 workspace.root=.demo2
+FLOWDEMO_TOKEN='<token>' flowdemo start service.host=127.0.0.1 service.port=8090 workspace.root=.demo2
 ```
 
 Use the same token in terminal B. Both the CLI and HTTP calls return `Hello, Flow!`.
 
 ```sh
-export FLOWLLM_URL=http://127.0.0.1:8090
-export FLOWLLM_TOKEN='<token>'
+export FLOWDEMO_URL=http://127.0.0.1:8090
+export FLOWDEMO_TOKEN='<token>'
 flowdemo greet name=Flow language=en
-curl -H "Authorization: Bearer $FLOWLLM_TOKEN" --json '{"name":"Flow","language":"en"}' "$FLOWLLM_URL/jobs/greet"
+curl -H "Authorization: Bearer $FLOWDEMO_TOKEN" --json '{"name":"Flow","language":"en"}' "$FLOWDEMO_URL/jobs/greet"
 ```
 
 For MCP, connect to `http://127.0.0.1:8090/mcp` with the same Bearer token and call `greet` with `{"name":"Flow","language":"en"}`. The Python MCP example in the [API reference](../reference/interfaces.md#mcp) reads the environment variables above.
 
-When finished, run `flowdemo daemon stop workspace.root=.demo2` in the launch directory and `unset FLOWLLM_URL FLOWLLM_TOKEN` in terminal B.
+When finished, run `flowdemo daemon stop workspace.root=.demo2` in the launch directory and `unset FLOWDEMO_URL FLOWDEMO_TOKEN` in terminal B.
 
 </details>
 
@@ -117,9 +117,9 @@ jobs:
 | Goal | Terminal A · Start | Terminal B · Call |
 | --- | --- | --- |
 | Use a configuration file | `flowdemo start config=app.yaml` | `flowdemo greet --url http://127.0.0.1:8090 name=Flow` |
-| Override the port | `flowdemo start config=app.yaml service.port=8091` | `FLOWLLM_URL=http://127.0.0.1:8091 flowdemo greet name=Flow` |
+| Override the port | `flowdemo start config=app.yaml service.port=8091` | `FLOWDEMO_URL=http://127.0.0.1:8091 flowdemo greet name=Flow` |
 
-The CLI overrides YAML during startup. For remote calls `--url` takes priority over `FLOWLLM_URL`. Run `flowdemo daemon stop config=app.yaml` from the launch directory. [More options](../reference/configuration.md)
+The CLI overrides YAML during startup. For remote calls `--url` takes priority over `FLOWDEMO_URL`. Run `flowdemo daemon stop config=app.yaml` from the launch directory. [More options](../reference/configuration.md)
 
 </details>
 

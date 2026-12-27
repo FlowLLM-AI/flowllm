@@ -2,7 +2,7 @@
 
 [English](../../en/reference/configuration.md)
 
-将示例保存为 `app.yaml`。另见[默认配置](../../defaults.yaml)。
+保存为 `app.yaml`。此例继承 [FlowDemo 默认配置](../../../flowdemo/flowdemo/default.yaml)。[FlowLLM 默认配置](../../../flowllm/default.yaml)选择 Machine 插件。两个应用共享[框架默认配置](https://github.com/agentscope-ai/ReMe/blob/main/reme/app/builtin/config/default.yaml)。
 
 ```yaml
 extends:
@@ -22,7 +22,7 @@ jobs:
 language: zh
 ```
 
-在两个终端设置相同的 `FLOWLLM_TOKEN`，浏览器登录时使用用户名 `studio` 和该令牌。
+在两个终端设置相同的 `FLOWDEMO_TOKEN`，浏览器登录时使用用户名 `studio` 和该令牌。
 
 ```sh
 flowdemo config check config=app.yaml
@@ -34,7 +34,7 @@ flowdemo start config=app.yaml
 
 ## 配置从哪里来
 
-`Application.backends` 列出直接定义 `@register` 实现的 Python 模块。`Application.defaults` 指向打包的 YAML 资源，例如 `flowdemo:default.yaml`。[FlowDemo 应用](../../../flowdemo/flowdemo/__init__.py) 用 `web_assets` 声明静态文件。
+`Application.backends` 列出直接定义 `@register` 实现的 Python 模块。`Application.defaults` 指向打包的 YAML 资源，例如 `flowdemo:default.yaml`。[FlowDemo 应用](../../../flowdemo/flowdemo/application.py) 用 `web_assets` 声明静态文件。
 
 1. 省略 `config` 时读取应用提供的默认文件。指定文件后读取该文件。需要叠加在默认配置上时，文件内写 `extends: [default]`，或者在命令行使用 `config=default,app.yaml`。
 2. 多个配置文件按顺序合并插件选择。命令行传入 `plugins='["news"]'` 可整体替换选择，`plugins='[]'` 表示不选插件。框架展开 `requires`，每个依赖只加载一次。
@@ -101,4 +101,4 @@ flowdemo start --env-file private.env service.port=8090
 | `logging.max_file_mb` / `logging.backup_count` | 50 / 5 | 单文件大小限制与应用日志轮转份数 |
 | `logging.total_limit_mb` / `logging.task_retention_days` | 1024 / 7 | 日志总量清理阈值与任务日志保留天数 |
 
-[配置模型与校验](https://github.com/agentscope-ai/ReMe/blob/6d4703be8ef1f05bfd2c67c4b2969f0f44afdd30/app/schema/config.py) · [内置 Job 与参数](builtin-jobs.md) · [文档首页](../index.md)
+[配置模型与校验](https://github.com/agentscope-ai/ReMe/blob/main/reme/app/schema/config.py) · [内置 Job 与参数](builtin-jobs.md) · [文档首页](../index.md)

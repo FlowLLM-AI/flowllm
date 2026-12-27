@@ -39,9 +39,7 @@ jobs:
           echo "$ACTIONLINT_SHA256  $RUNNER_TEMP/$archive" | sha256sum --check
           tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" actionlint
           "$RUNNER_TEMP/actionlint"
-      - uses: ./.github/actions/stage-framework
       - name: Install development tools
-        run: python -m pip install '.[dev]'
+        run: python -m pip install '.[dev]' ./flowdemo
       - run: pre-commit run --all-files --show-diff-on-failure
-      - run: python -m flowllm.app.config | diff -u docs/defaults.yaml -
       - run: python -m pyright

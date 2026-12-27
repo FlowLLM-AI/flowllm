@@ -17,7 +17,7 @@ on:
       - AGENTS.md
       - SECURITY*.md
       - pyproject.toml
-      - flowllm/_version.py
+      - flowllm/**
   workflow_dispatch:
 
 permissions:

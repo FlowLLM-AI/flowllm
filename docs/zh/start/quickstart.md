@@ -4,9 +4,9 @@
 
 在 Linux 或 macOS 上打开两个终端，共用同一个 Python 3.11+ 环境。你将启动一个本地服务，再从另一个终端发起问候请求。这个示例无需模型或 API Key。
 
-## 1. 安装 FlowLLM 和 FlowDemo
+## 1. 安装 FlowDemo
 
-在终端 A 安装可编辑的 FlowDemo，安装时会引入 FlowLLM 依赖。如果开发框架本身，先按[贡献指南](../../../CONTRIBUTING_ZH.md)准备源码。
+在终端 A 安装可编辑的 FlowDemo，安装时会引入 `reme-ai`。开发 FlowLLM 参考应用时，按[贡献指南](../../../CONTRIBUTING_ZH.md)安装。
 
 <!-- example setup -->
 
@@ -27,7 +27,7 @@ pip install -e ./flowdemo
 | 新建虚拟环境 | `python3 -m venv .venv && source .venv/bin/activate && pip install -e ./flowdemo` | 终端 B 也要在仓库根目录执行 `source .venv/bin/activate` |
 | 已安装 uv | `uv pip install -e ./flowdemo` | 在已激活的虚拟环境中安装 |
 | 普通安装 | `pip install ./flowdemo` | 安装源码副本，修改源码后需要重新安装 |
-| 开发和测试 | `python scripts/sync_framework.py --source ../ReMe2 && pip install -e '.[dev]' -e ./flowdemo` | 同时安装测试、类型检查和格式化工具 |
+| 开发和测试 | `pip install -e '.[dev]' -e ./flowdemo` | 同时安装测试、类型检查和格式化工具 |
 
 </details>
 
@@ -51,15 +51,15 @@ flowdemo start
 | 场景 | 终端 A 启动 | 终端 B 调用 |
 | --- | --- | --- |
 | 显式指定默认地址 | `flowdemo start service.host=127.0.0.1 service.port=8080` | `flowdemo greet name=Flow` |
-| 8080 已被占用 | `flowdemo start service.port=8090` | `FLOWLLM_URL=http://127.0.0.1:8090 flowdemo greet name=Flow` |
-| 同时运行第二个实例 | `flowdemo start workspace.root=.demo2 service.port=8091` | `FLOWLLM_URL=http://127.0.0.1:8091 flowdemo greet name=Flow` |
-| 用 JSON 一次设置多个字段 | `flowdemo start 'service={"host":"127.0.0.1","port":8090}'` | `FLOWLLM_URL=http://127.0.0.1:8090 flowdemo greet name=Flow` |
-| 启用令牌鉴权 | `FLOWLLM_TOKEN='<token>' flowdemo start` | `FLOWLLM_TOKEN='<token>' flowdemo greet name=Flow` |
-| 自定义服务端令牌变量 | `DEMO_TOKEN='<token>' flowdemo start service.token_env=DEMO_TOKEN` | `FLOWLLM_TOKEN='<token>' flowdemo greet name=Flow` |
+| 8080 已被占用 | `flowdemo start service.port=8090` | `FLOWDEMO_URL=http://127.0.0.1:8090 flowdemo greet name=Flow` |
+| 同时运行第二个实例 | `flowdemo start workspace.root=.demo2 service.port=8091` | `FLOWDEMO_URL=http://127.0.0.1:8091 flowdemo greet name=Flow` |
+| 用 JSON 一次设置多个字段 | `flowdemo start 'service={"host":"127.0.0.1","port":8090}'` | `FLOWDEMO_URL=http://127.0.0.1:8090 flowdemo greet name=Flow` |
+| 启用令牌鉴权 | `FLOWDEMO_TOKEN='<token>' flowdemo start` | `FLOWDEMO_TOKEN='<token>' flowdemo greet name=Flow` |
+| 自定义服务端令牌变量 | `DEMO_TOKEN='<token>' flowdemo start service.token_env=DEMO_TOKEN` | `FLOWDEMO_TOKEN='<token>' flowdemo greet name=Flow` |
 
-`FLOWLLM_URL` 填服务根地址，省略 `/jobs/greet` 和 `/mcp`。命令前的变量只对这一次调用生效。想让后续命令都使用 8090，在终端 B 运行 `export FLOWLLM_URL=http://127.0.0.1:8090`，恢复默认时运行 `unset FLOWLLM_URL`。
+`FLOWDEMO_URL` 填服务根地址，省略 `/jobs/greet` 和 `/mcp`。命令前的变量只对这一次调用生效。想让后续命令都使用 8090，在终端 B 运行 `export FLOWDEMO_URL=http://127.0.0.1:8090`，恢复默认时运行 `unset FLOWDEMO_URL`。
 
-鉴权示例中，用 `openssl rand -hex 32` 生成一次随机值，把两边的 `<token>` 都换成这个值。最后一行只改了服务端的变量名，客户端仍读取 `FLOWLLM_TOKEN`。跨机器访问需要鉴权，见[部署与鉴权](../guide/deployment.md)。
+鉴权示例中，用 `openssl rand -hex 32` 生成一次随机值，把两边的 `<token>` 都换成这个值。最后一行只改了服务端的变量名，客户端仍读取 `FLOWDEMO_TOKEN`。跨机器访问需要鉴权，见[部署与鉴权](../guide/deployment.md)。
 
 <details>
 <summary>同时更换端口、指定工作区并启用鉴权</summary>
@@ -67,21 +67,21 @@ flowdemo start
 终端 A 在独立工作区启动服务。
 
 ```sh
-FLOWLLM_TOKEN='<token>' flowdemo start service.host=127.0.0.1 service.port=8090 workspace.root=.demo2
+FLOWDEMO_TOKEN='<token>' flowdemo start service.host=127.0.0.1 service.port=8090 workspace.root=.demo2
 ```
 
 终端 B 使用同一个令牌。下面的 CLI 和 HTTP 调用都会返回 `你好，Flow！`。
 
 ```sh
-export FLOWLLM_URL=http://127.0.0.1:8090
-export FLOWLLM_TOKEN='<token>'
+export FLOWDEMO_URL=http://127.0.0.1:8090
+export FLOWDEMO_TOKEN='<token>'
 flowdemo greet name=Flow language=zh
-curl -H "Authorization: Bearer $FLOWLLM_TOKEN" --json '{"name":"Flow","language":"zh"}' "$FLOWLLM_URL/jobs/greet"
+curl -H "Authorization: Bearer $FLOWDEMO_TOKEN" --json '{"name":"Flow","language":"zh"}' "$FLOWDEMO_URL/jobs/greet"
 ```
 
 MCP 客户端连接 `http://127.0.0.1:8090/mcp`，用同一个 Bearer 令牌调用 `greet`，传入 `{"name":"Flow","language":"zh"}`。[接口参考](../reference/interfaces.md#mcp)中的 Python MCP 示例会直接读取上面的环境变量。
 
-用完后，在启动目录执行 `flowdemo daemon stop workspace.root=.demo2`，再在终端 B 执行 `unset FLOWLLM_URL FLOWLLM_TOKEN`。
+用完后，在启动目录执行 `flowdemo daemon stop workspace.root=.demo2`，再在终端 B 执行 `unset FLOWDEMO_URL FLOWDEMO_TOKEN`。
 
 </details>
 
@@ -117,9 +117,9 @@ jobs:
 | 场景 | 终端 A 启动 | 终端 B 调用 |
 | --- | --- | --- |
 | 使用配置文件 | `flowdemo start config=app.yaml` | `flowdemo greet --url http://127.0.0.1:8090 name=Flow` |
-| 覆盖端口 | `flowdemo start config=app.yaml service.port=8091` | `FLOWLLM_URL=http://127.0.0.1:8091 flowdemo greet name=Flow` |
+| 覆盖端口 | `flowdemo start config=app.yaml service.port=8091` | `FLOWDEMO_URL=http://127.0.0.1:8091 flowdemo greet name=Flow` |
 
-启动时命令行参数覆盖 YAML。远程调用时 `--url` 优先于 `FLOWLLM_URL`。在启动目录运行 `flowdemo daemon stop config=app.yaml` 停止服务。[更多配置](../reference/configuration.md)
+启动时命令行参数覆盖 YAML。远程调用时 `--url` 优先于 `FLOWDEMO_URL`。在启动目录运行 `flowdemo daemon stop config=app.yaml` 停止服务。[更多配置](../reference/configuration.md)
 
 </details>
 

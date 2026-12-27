@@ -3,7 +3,7 @@
 </h1>
 
 <p align="center">
-  <strong>面向 AI Agent 的轻量级 Python 应用开发框架。</strong>
+  <strong>reme.app 框架的参考应用，内置主机指标插件。</strong>
 </p>
 
 <p align="center">
@@ -22,7 +22,7 @@
 
 ## FlowLLM 是什么？
 
-FlowLLM 帮你开发和运行供 AI Agent 使用的 Python 应用。业务逻辑只写一次，你就能在终端里验证，让 Agent 通过 CLI 或 MCP 调用，也能让其他程序通过 HTTP 或 Python SDK 接入。
+FlowLLM 是基于 `reme.app` 的参考应用。它只提供应用配置和 Machine 插件。这里的开发手册教你用 `from reme.app import Application` 构建自己的应用，通过 CLI、HTTP、MCP 和 Python SDK 运行同一份业务代码。框架随 `reme-ai` 一起发布。
 
 通过 `flowdemo help name=greet` 或 MCP 工具列表查看在线服务的参数。手写的 **`SKILL.md`** 可以教 Agent 何时调用这些工具。
 
@@ -30,12 +30,12 @@ FlowLLM 帮你开发和运行供 AI Agent 使用的 Python 应用。业务逻辑
 
 ## 为什么用 FlowLLM？
 
-[Finance MCP](https://github.com/FlowLLM-AI/finance-mcp) 是用 FlowLLM 开发的金融数据服务。当你问 Agent「最近 5 条财联社快讯是什么？」时，它可以调用 `news_read` 来查询。
+[Finance MCP](https://github.com/FlowLLM-AI/finance-mcp) 同样基于 `reme.app` 开发。当你问 Agent「最近 5 条财联社快讯是什么？」时，它可以调用 `news_read` 来查询。
 
 - **在终端复现 Agent 的调用。** Agent 通过 MCP 查快讯时，你可以用 `finance-mcp news_read source=cls limit=5` 复现这次查询。两个入口执行[同一份 Python 代码](https://github.com/FlowLLM-AI/finance-mcp/blob/main/finance_mcp/steps/news/query.py)。
 - **参数只定义一次。** 请求模型既负责校验 `source` 和 `limit`，也用于生成 CLI 帮助和 MCP 参数说明。
 - **按任务控制开放范围。** [新闻插件](https://github.com/FlowLLM-AI/finance-mcp/blob/main/finance_mcp/plugins/news/plugin.yaml)公开 `news_read` 和 `news_read_changes`。手动下载默认只供内部调用，部署者可用 `expose: true` 开放。
-- **让服务定时采集，Agent 按需查询。** 通过 FlowLLM 的[调度器](https://flowllm-ai.github.io/flowllm/zh/concepts/jobs/#为已有-job-配置调度)，Finance MCP 每 5 分钟采集一次快讯。Agent 随时可以查本地数据，无需等待新一轮下载。
+- **让服务定时采集，Agent 按需查询。** 通过[调度器](https://flowllm-ai.github.io/flowllm/zh/concepts/jobs/#为已有-job-配置调度)，Finance MCP 每 5 分钟采集一次快讯。Agent 随时可以查本地数据，无需等待新一轮下载。
 
 ## 快速开始
 
@@ -43,7 +43,7 @@ FlowLLM 帮你开发和运行供 AI Agent 使用的 Python 应用。业务逻辑
 
 在 Linux 或 macOS 上打开两个终端，使用同一个 Python 3.11+ 环境。运行示例无需模型或 API Key。
 
-下面的安装命令会安装已发布的 FlowLLM 依赖。若要验证当前工作区里的框架改动，先完成[源码安装](https://flowllm-ai.github.io/flowllm/zh/developers/contributing/)。
+下面的安装命令会安装依赖的 `reme-ai` 包。若要验证当前工作区里的框架改动，先完成[源码安装](https://flowllm-ai.github.io/flowllm/zh/developers/contributing/)。
 
 **终端 A · 安装并启动 FlowDemo**
 
@@ -106,10 +106,10 @@ flowdemo greet name=Flow language=zh
 
 ```sh
 curl --json '{"name":"Flow","language":"zh"}' \
-  "${FLOWLLM_URL:-http://127.0.0.1:8080}/jobs/greet"
+  "${FLOWDEMO_URL:-http://127.0.0.1:8080}/jobs/greet"
 ```
 
-本机默认无需令牌。启用鉴权后，给 `curl` 加上 `-H "Authorization: Bearer $FLOWLLM_TOKEN"`。
+本机默认无需令牌。启用鉴权后，给 `curl` 加上 `-H "Authorization: Bearer $FLOWDEMO_TOKEN"`。
 
 </details>
 
@@ -122,8 +122,8 @@ import os
 from fastmcp import Client
 
 async def main():
-    url = os.getenv("FLOWLLM_URL") or "http://127.0.0.1:8080"
-    token = os.getenv("FLOWLLM_TOKEN") or None
+    url = os.getenv("FLOWDEMO_URL") or "http://127.0.0.1:8080"
+    token = os.getenv("FLOWDEMO_TOKEN") or None
     async with Client(url.rstrip("/") + "/mcp", auth=token) as client:
         result = await client.call_tool("greet", {"name": "Flow", "language": "zh"})
         print(result.structured_content["answer"])
@@ -177,6 +177,12 @@ class GreetStep(BaseStep):
 
 试着把 [`Greeter.templates`](flowdemo/flowdemo/greetings.py) 中的中文模板改成 `欢迎你，{name}！`。重新启动服务，在终端 B 运行 `flowdemo greet name=Flow language=zh`，就能看到 **欢迎你，Flow！**。HTTP 和 MCP 调用也会得到新的问候语。
 
+## 运行参考应用
+
+FlowDemo 和 FlowLLM 默认都使用 8080 端口。如果 FlowDemo 仍在运行，请先在启动目录执行 `flowdemo daemon stop`。
+
+在仓库根目录执行 `pip install -e .`。FlowLLM 默认加载 Machine 插件，按需采集指标。主机信息默认仅供内部使用。可在本机运行 `flowllm start jobs.machine.machine_status.expose=true`，再从另一终端执行 `flowllm machine_status 'sections=["cpu","memory"]'`。公开到网络前请设置 `FLOWLLM_TOKEN`。FlowDemo 使用独立的 `FLOWDEMO_TOKEN`。
+
 [从头开发一个应用](https://flowllm-ai.github.io/flowllm/zh/developers/first-app/) · [嵌入已有 Python 项目](https://flowllm-ai.github.io/flowllm/zh/developers/embedding/) · [开发插件](https://flowllm-ai.github.io/flowllm/zh/developers/plugins/)
 
 <details>
@@ -202,8 +208,8 @@ class GreetStep(BaseStep):
 
 ## 相关项目
 
-- **[Finance MCP](https://github.com/FlowLLM-AI/finance-mcp)** [基于 FlowLLM 构建](https://github.com/FlowLLM-AI/finance-mcp/blob/main/finance_mcp/app.py)，可将财联社快讯和 Binance 现货分钟线下载到本地。
-- **[AxonX](https://github.com/FlowLLM-AI/AxonX)** [通过 FlowLLM 启动量化研究任务](https://github.com/FlowLLM-AI/AxonX/blob/main/axonx/app.py)，支持在 Studio 中比较回测结果。
+- **[Finance MCP](https://github.com/FlowLLM-AI/finance-mcp)** [基于 `reme.app` 构建](https://github.com/FlowLLM-AI/finance-mcp/blob/main/finance_mcp/app.py)，可将财联社快讯和 Binance 现货分钟线下载到本地。
+- **[AxonX](https://github.com/FlowLLM-AI/AxonX)** [通过 `reme.app` 启动量化研究任务](https://github.com/FlowLLM-AI/AxonX/blob/main/axonx/app.py)，支持在 Studio 中比较回测结果。
 
 ## 参与贡献
 

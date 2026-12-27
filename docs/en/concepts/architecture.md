@@ -2,7 +2,7 @@
 
 [中文](../../zh/concepts/architecture.md)
 
-[FlowDemo](../../../flowdemo/flowdemo/__init__.py) uses one `Greeter` component for two jobs. `languages` lists supported languages and `greet` returns a greeting in the chosen language. Both jobs belong to the same [Application](https://github.com/agentscope-ai/ReMe/blob/6d4703be8ef1f05bfd2c67c4b2969f0f44afdd30/app/core/application.py).
+[FlowDemo](../../../flowdemo/flowdemo/application.py) uses one `Greeter` component for two jobs. `languages` lists supported languages and `greet` returns a greeting in the chosen language. Both jobs belong to the same [Application](https://github.com/agentscope-ai/ReMe/blob/main/reme/app/core/application.py).
 
 The CLI and HTTP clients call `/jobs/greet`. MCP clients reach the same service at `/mcp`. The Python SDK can call the application directly in the current process.
 
@@ -25,10 +25,10 @@ Steps in a job share validated input and intermediate values. [Response metadata
 
 ## How the application comes together
 
-1. **Registration.** `@register` marks a concrete implementation. The app collects classes declared directly in `backends` modules and enabled [plugins](../developers/plugins.md). Each app owns its registry.
-2. **Assembly.** FlowLLM merges configuration, freezes the registry, and resolves component dependencies and step references. Cycles and type mismatches fail early.
+1. **Registration.** When building or restoring a plan, the framework loads the module paths in `builtin.backends` and each enabled [plugin](../developers/plugins.md) manifest’s `backends`. The application supplies module objects through `Application.backends`. Each app collects only classes defined and marked with `@register` in the selected modules.
+2. **Assembly.** The framework merges configuration, freezes the registry, and resolves component dependencies and step references. Cycles and type mismatches fail early.
 3. **Startup.** Dependencies start first. Instances with scheduling enabled also start interval and cron timers.
-4. **Shutdown.** FlowLLM stops scheduling and event delivery, then closes components in reverse startup order. The host closes borrowed resources.
+4. **Shutdown.** The framework stops scheduling and event delivery, then closes components in reverse startup order. The host closes borrowed resources.
 
 ## Choose how to run
 

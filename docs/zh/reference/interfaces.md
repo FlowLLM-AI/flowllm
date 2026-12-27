@@ -4,7 +4,7 @@
 
 按照[快速开始](../start/quickstart.md)在终端 A 运行 `flowdemo start`。下列 CLI、HTTP 和 MCP 示例可在终端 B 使用默认地址 `http://127.0.0.1:8080`。嵌入式 SDK 直接在 Python 进程内执行。
 
-远程地址和令牌的配置见[部署指南](../guide/deployment.md)。HTTP 和 MCP 使用 Bearer 令牌，CLI 从环境读取 `FLOWLLM_TOKEN`。
+远程地址和令牌的配置见[部署指南](../guide/deployment.md)。HTTP 和 MCP 使用 Bearer 令牌，CLI 从环境读取 `FLOWDEMO_TOKEN`。
 
 | 结果 | 远程 CLI | HTTP | MCP | 进程内 SDK |
 | --- | --- | --- | --- | --- |
@@ -38,7 +38,7 @@ CLI 默认只显示答案，加 `--json` 查看完整响应。调用失败时退
 
 `--output FILE` 将字符串原样写入文件，其他最终答案按 JSON 写入。失败时原文件不变。`output=value` 这样的参数仍交给任务。
 
-远程 CLI 依次选择 `--url`、`FLOWLLM_URL`、本机发现的服务和默认地址。选定地址后若连接失败会直接报错。
+远程 CLI 依次选择 `--url`、`FLOWDEMO_URL`、本机发现的服务和默认地址。选定地址后若连接失败会直接报错。
 
 ## HTTP
 
@@ -46,10 +46,10 @@ CLI 默认只显示答案，加 `--json` 查看完整响应。调用失败时退
 
 ```sh
 # Default local service
-curl --json '{"name":"Flow"}' "${FLOWLLM_URL:-http://127.0.0.1:8080}/jobs/greet"
+curl --json '{"name":"Flow"}' "${FLOWDEMO_URL:-http://127.0.0.1:8080}/jobs/greet"
 
 # For authenticated services, use this command instead
-# curl -H "Authorization: Bearer $FLOWLLM_TOKEN" --json '{"name":"Flow"}' "${FLOWLLM_URL:-http://127.0.0.1:8080}/jobs/greet"
+# curl -H "Authorization: Bearer $FLOWDEMO_TOKEN" --json '{"name":"Flow"}' "${FLOWDEMO_URL:-http://127.0.0.1:8080}/jobs/greet"
 ```
 
 向 `POST /jobs/<job_name>` 发送 JSON 对象。按需设置 `Authorization: Bearer <token>`。继承 `Request` 的模型拒绝未知字段。[GreetRequest](../../../flowdemo/flowdemo/greetings.py) 为所有调用入口提供相同的默认值和约束。
@@ -111,8 +111,8 @@ import os
 from fastmcp import Client
 
 async def main():
-    url = os.getenv("FLOWLLM_URL") or "http://127.0.0.1:8080"
-    token = os.getenv("FLOWLLM_TOKEN") or None
+    url = os.getenv("FLOWDEMO_URL") or "http://127.0.0.1:8080"
+    token = os.getenv("FLOWDEMO_TOKEN") or None
     async with Client(url.rstrip("/") + "/mcp", auth=token) as client:
         print([tool.name for tool in await client.list_tools()])
         result = await client.call_tool("greet", {"name": "Flow"})
@@ -161,6 +161,6 @@ asyncio.run(main())
 
 ## 同端口提供页面
 
-在应用类中声明 `web_assets="flowdemo:static"`，安装包需包含 `index.html` 和静态资源。设置 `FLOWLLM_TOKEN` 后运行 `flowdemo start service.web.enabled=true`，打开 `http://127.0.0.1:8080/`。浏览器用 `studio` 和服务令牌登录。页面和 CLI 共用 `/jobs/greet` 与服务令牌。浏览器响应精简了元数据。见[配置](configuration.md)和[页面示例](../start/web.md)。
+在应用类中声明 `web_assets="flowdemo:static"`，安装包需包含 `index.html` 和静态资源。设置 `FLOWDEMO_TOKEN` 后运行 `flowdemo start service.web.enabled=true`，打开 `http://127.0.0.1:8080/`。浏览器用 `studio` 和服务令牌登录。页面和 CLI 共用 `/jobs/greet` 与服务令牌。浏览器响应精简了元数据。见[配置](configuration.md)和[页面示例](../start/web.md)。
 
-[HTTP 实现](https://github.com/agentscope-ai/ReMe/blob/6d4703be8ef1f05bfd2c67c4b2969f0f44afdd30/app/services/http/server.py) · [内置 Job](builtin-jobs.md) · [文档首页](../index.md)
+[HTTP 实现](https://github.com/agentscope-ai/ReMe/blob/main/reme/app/services/http/server.py) · [内置 Job](builtin-jobs.md) · [文档首页](../index.md)

@@ -27,19 +27,16 @@ class GreetStep(BaseStep):
 
 ## Declare the application
 
-The [entry point](../../../flowdemo/flowdemo/__init__.py) selects implementation modules with `backends`. The loader collects the classes declared and decorated in each module. `__all__` controls ordinary Python exports.
+The [entry point](../../../flowdemo/flowdemo/application.py) selects implementation modules with `backends`. The loader collects the classes declared and decorated in each module. `__all__` controls ordinary Python exports. Import `Application` from `reme.app`. Point the console script at `flowdemo:FlowDemo.cli`.
 
 ```python
 class FlowDemo(Application):
     app_name = "flowdemo"
     version = __version__
+    logo = "FlowDemo"
     defaults = "flowdemo:default.yaml"
     web_assets = "flowdemo:static"
     backends = (greetings,)
-
-
-def main():
-    FlowDemo.cli()
 ```
 
 ## Configure jobs
@@ -70,22 +67,22 @@ Set `expose: false` to keep a job available only internally. With `expose: true`
 
 ## Run the app
 
-After changing code or settings, stop the service with `flowdemo daemon stop` and run `flowdemo start` again in terminal A. In terminal B, try the default local service. Set `FLOWLLM_TOKEN` first if you [enabled authentication](../guide/deployment.md).
+After changing code or settings, stop the service with `flowdemo daemon stop` and run `flowdemo start` again in terminal A. In terminal B, try the default local service. Set `FLOWDEMO_TOKEN` first if you [enabled authentication](../guide/deployment.md).
 
 ```sh
 flowdemo help name=greet
 flowdemo greet name=Flow
-curl --json '{"name":"Flow"}' "${FLOWLLM_URL:-http://127.0.0.1:8080}/jobs/greet"
+curl --json '{"name":"Flow"}' "${FLOWDEMO_URL:-http://127.0.0.1:8080}/jobs/greet"
 ```
 
-If authentication is enabled, add `-H "Authorization: Bearer $FLOWLLM_TOKEN"` to `curl`. Both greeting calls return `Hello, Flow!`. Try the [MCP and Python SDK examples](../reference/interfaces.md), then stop the service with `flowdemo daemon stop`.
+If authentication is enabled, add `-H "Authorization: Bearer $FLOWDEMO_TOKEN"` to `curl`. Both greeting calls return `Hello, Flow!`. Try the [MCP and Python SDK examples](../reference/interfaces.md), then stop the service with `flowdemo daemon stop`.
 
 ## Start your own app from FlowDemo
 
-With FlowLLM installed, get your own command running before changing the business logic.
+Use the same `reme-ai` dependency in your own package.
 
 1. Create a project directory called `myapp/`. Copy `pyproject.toml`, `README.md` and the inner `flowdemo/` package from [FlowDemo](../../../flowdemo/) into it. Rename the inner package to `myapp/`.
-2. In `pyproject.toml` and `myapp/__init__.py`, replace every `flowdemo` with `myapp` and rename `FlowDemo` to `MyApp`. The CLI entry point is now `myapp:main` and the configuration path is `myapp:default.yaml`.
+2. Replace `flowdemo` with `myapp` and `FlowDemo` with `MyApp` in `pyproject.toml`, `myapp/application.py` and `myapp/__init__.py`. The CLI entry is `myapp:MyApp.cli`. Set the version in `myapp/_version.py`, the logo on `MyApp` and defaults in `myapp/default.yaml`. The new app name selects `MYAPP_TOKEN`, `MYAPP_URL` and the `myapp.plugins` entry point group.
 3. Run these commands in the new project directory containing `pyproject.toml`.
 
 ```sh

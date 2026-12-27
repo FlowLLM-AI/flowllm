@@ -11,7 +11,7 @@
 把以下模块保存为 `messages.py`。客户端订阅事件时，`emit` 发送一条进度。Step 始终返回最终答案。
 
 ```python
-from flowllm import BaseStep, Request, register
+from reme.app import BaseStep, Request, register
 
 
 class Message(Request):
@@ -33,7 +33,7 @@ class Say(BaseStep):
 ```python
 import asyncio
 
-from flowllm import Application
+from reme.app import Application
 import messages
 
 

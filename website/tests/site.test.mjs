@@ -215,7 +215,7 @@ test('each quickstart step has matching examples in the English and Chinese tabl
   assert.deepEqual(examples('zh'), en)
   assert.ok(en[0].includes('pip install ./flowdemo'))
   assert.ok(en[1].includes('flowdemo start service.port=8090'))
-  assert.ok(en[1].includes('FLOWLLM_URL=http://127.0.0.1:8090 flowdemo greet name=Flow'))
+  assert.ok(en[1].includes('FLOWDEMO_URL=http://127.0.0.1:8090 flowdemo greet name=Flow'))
   assert.ok(en[2].includes('flowdemo greet name=Flow --output greeting.txt'))
 })
 
@@ -243,8 +243,8 @@ test('all four greeting examples use the page language', () => {
     const start = readme.indexOf(`flowdemo greet name=Flow language=${lang}`)
     assert.ok(start >= 0)
     const examples = readme.slice(start, start + 4)
-    assert.ok(examples[1].includes('FLOWLLM_URL'))
-    assert.ok(examples[2].includes('FLOWLLM_URL') && examples[2].includes('FLOWLLM_TOKEN'))
+    assert.ok(examples[1].includes('FLOWDEMO_URL'))
+    assert.ok(examples[2].includes('FLOWDEMO_URL') && examples[2].includes('FLOWDEMO_TOKEN'))
     for (const code of examples.slice(1, 3)) assert.equal(code.match(/"language":\s*"(\w+)"/)?.[1], lang)
     assert.ok(examples[3].includes(`language="${lang}"`))
     assert.ok(examples[1].startsWith('curl --json') && examples[1].includes('/jobs/greet'))
@@ -340,7 +340,9 @@ test('search targets individual examples and returns to the parent after nested 
     }
     const quickstart = prefix + 'start/quickstart/'
     const find = text => index.filter(e => e.url.startsWith(quickstart) && e.text.includes(text)).map(e => e.url)
-    assert.deepEqual(find('DEMO_TOKEN'), [quickstart + '#example-2'])
+    assert.deepEqual(find('service.token_env=DEMO_TOKEN'), [quickstart + '#example-2'])
+    assert.deepEqual(find('FLOWDEMO_TOKEN'), [quickstart + '#example-2', quickstart + '#example-3'])
+    assert.deepEqual(find('FLOWLLM_TOKEN'), [])
     assert.deepEqual(find('service.mcp.path=/tools'), [quickstart + '#example-2'])
     assert.deepEqual(find('flowdemo start config=app.yaml'), [quickstart + '#example-4'])
   }
@@ -351,7 +353,7 @@ test('web walkthrough uses its own workspace and the homepage traces the actual 
     const page = pages.get(prefix + 'start/web/')
     assert.deepEqual(page.blocks, [
       'flowdemo start workspace.root=.flowdemo-web service.port=8091 service.web.enabled=true',
-      'FLOWLLM_URL=http://127.0.0.1:8091 flowdemo greet name=Lin language=zh',
+      'FLOWDEMO_URL=http://127.0.0.1:8091 flowdemo greet name=Lin language=zh',
       'flowdemo daemon stop workspace.root=.flowdemo-web',
     ])
     const form = readFileSync(new URL('../../flowdemo/flowdemo/static/assets/demo.js', import.meta.url), 'utf8')
@@ -370,7 +372,7 @@ test('web walkthrough uses its own workspace and the homepage traces the actual 
 
 test('developer examples match the application and plugin sources in both languages', () => {
   const examples = {
-    'first-app': ['flowdemo/flowdemo/greetings.py', 'flowdemo/flowdemo/__init__.py', 'flowdemo/flowdemo/default.yaml'],
+    'first-app': ['flowdemo/flowdemo/greetings.py', 'flowdemo/flowdemo/application.py', 'flowdemo/flowdemo/default.yaml'],
     plugins: ['examples/news/pyproject.toml', 'examples/news/flowllm_news/steps.py', 'examples/news/flowllm_news/plugin.yaml'],
   }
   for (const prefix of ['', 'zh/']) {

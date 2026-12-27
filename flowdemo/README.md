@@ -2,7 +2,7 @@
 
 [简体中文](README_ZH.md)
 
-FlowDemo is a bilingual greeting app built with FlowLLM. The `languages` and `greet` jobs share a [Greeter](flowdemo/greetings.py) and a single [application configuration](flowdemo/default.yaml).
+FlowDemo is a bilingual greeting app built with `reme.app`. The `languages` and `greet` jobs share a [Greeter](flowdemo/greetings.py) and a single [application configuration](flowdemo/default.yaml).
 
 ## Quickstart
 

@@ -49,6 +49,3 @@ vault/
 *.db
 *.sqlite
 *.sqlite3
-
-# Local copy of the shared application framework
-/flowllm/app

@@ -4,6 +4,8 @@
 
 Task 在独立进程里执行同步 Python 代码。手动运行时终端等待结果。定时执行时由内部 Job 向运行中的守护进程提交。
 
+请在 Linux 或 macOS 上执行 Task。启动方依靠 POSIX 进程组一起停止 Task 和它创建的子进程。
+
 ## 1. 定义计数器
 
 将代码保存到可写目录的 `counter_app.py`。子进程需要能导入此模块。手动执行和定时执行共用一个实现。
@@ -12,7 +14,7 @@ Task 在独立进程里执行同步 Python 代码。手动运行时终端等待�
 import sys
 import time
 
-from flowllm import Application, BaseStep, BaseTask, Request, register
+from reme.app import Application, BaseStep, BaseTask, Request, register
 from pydantic import Field
 
 
@@ -60,7 +62,7 @@ python -c 'from counter_app import CounterApp; CounterApp.cli()' task counter st
 
 ## 3. 通过调度提交
 
-保存为 `counter.yaml`。可选的 `manage_task` 允许客户端查看和停止托管任务。运行本例前请在两个终端设置相同的私有 `FLOWLLM_TOKEN`。
+保存为 `counter.yaml`。可选的 `manage_task` 允许客户端查看和停止托管任务。运行本例前请在两个终端设置相同的私有 `COUNTER_TOKEN`。
 
 ```yaml
 jobs:
@@ -88,8 +90,8 @@ python -c 'from counter_app import CounterApp; CounterApp.cli()' start config=co
 在终端 B 连接运行中的服务。将示例中的 ID 替换为 `list` 返回的值。
 
 ```sh
-flowllm manage_task --url http://127.0.0.1:8080 action=list name=counter
-flowllm manage_task --url http://127.0.0.1:8080 action=get task_id=TASK_ID
+python -c 'from counter_app import CounterApp; CounterApp.cli()' manage_task --url http://127.0.0.1:8080 action=list name=counter
+python -c 'from counter_app import CounterApp; CounterApp.cli()' manage_task --url http://127.0.0.1:8080 action=get task_id=TASK_ID
 ```
 
 `ctx.tasks.submit` 返回任务 ID。缺少守护进程时提交失败。同一时间表、同名任务和相同的校验后参数会复用尚未结束的任务。完成后下次触发获得新的 ID。可通过时间表的 `last_run.task_ids` 跟踪实际提交。

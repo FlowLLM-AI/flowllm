@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="496" viewBox="0 0 1000 496"
      role="img" aria-labelledby="title desc" text-anchor="middle">
-  <title id="title">Four ways a FlowLLM application runs jobs</title>
+  <title id="title">Four ways a reme.app application runs jobs</title>
   <desc id="desc">A JSON job runs on request and returns one answer. A stream emits chunks until done. A background job waits an interval after each successful run. A cron job can initialize once before running on a clock schedule.</desc>
   <defs>
     <style>

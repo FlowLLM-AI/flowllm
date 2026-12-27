@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "flowllm"
 dynamic = ["version"]
-description = "A lightweight Python framework for building agent-ready applications."
+description = "Reference application and machine metrics plugin for the reme.app framework."
 readme = "README.md"
 requires-python = ">=3.11"
 license = "Apache-2.0"
@@ -15,7 +15,7 @@ authors = [
 ]
 keywords = [
     "python",
-    "python-framework",
+    "reme-ai",
     "ai-agents",
     "agent-tools",
     "agent-skills",
@@ -37,26 +37,21 @@ classifiers = [
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
-    "Topic :: Software Development :: Libraries :: Application Frameworks",
+    "Topic :: System :: Monitoring",
     "Typing :: Typed",
 ]
 
 dependencies = [
+    "reme-ai>=0.5.0,<0.6",
     "pydantic>=2.14.4,<3",
-    "PyYAML>=6.0.5",
-    "croniter>=8.0.0",
-    "httpx>=0.29.0",
-    "fastapi>=0.168.1",
-    "starlette>=1.6.0",
-    "uvicorn>=0.57.0",
-    "fastmcp>=4.2.9,<5",
     "psutil>=7.2.2",
 ]
 
 [project.optional-dependencies]
 dev = [
     "packaging>=26.4",
-    "jsonschema>=4.26.0",
+    "httpx>=0.28.1",
+    "fastmcp>=4.1.4,<5",
     "build==1.6.1",
     "pre-commit==4.7.0",
     "pre-commit-hooks==6.0.0",
@@ -71,6 +66,9 @@ dev = [
 
 [project.scripts]
 flowllm = "flowllm.__main__:main"
+
+[project.entry-points."flowllm.plugins"]
+machine = "flowllm.plugins.machine"
 
 [project.urls]
 Homepage = "https://flowllm-ai.github.io/flowllm/"
@@ -87,8 +85,7 @@ include = ["flowllm", "flowllm.*"]
 namespaces = false
 
 [tool.setuptools.package-data]
-flowllm = ["py.typed"]
-"flowllm.app" = ["py.typed", "builtin/config/*.yaml", "SOURCE", "LICENSE"]
+flowllm = ["py.typed", "default.yaml", "plugins/machine/plugin.yaml"]
 
 [tool.setuptools.dynamic]
 version = {attr = "flowllm._version.__version__"}

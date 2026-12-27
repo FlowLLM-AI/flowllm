@@ -51,14 +51,14 @@ jobs:
       - backend: welcome
 ```
 
-Use `ctx.request` for validated input, `ctx.values` for intermediate results and `ctx.metadata` for additional output. FlowLLM wraps the final return value in `answer` and determines `success`. Avoid storing inputs on shared components.
+Use `ctx.request` for validated input, `ctx.values` for intermediate results and `ctx.metadata` for additional output. The framework wraps the final return value in `answer` and determines `success`. Avoid storing inputs on shared components.
 
 ## Configure dependencies
 
 Components can use `Ref` too. Define their own settings model with `Settings`. Validate the complete graph with `flowdemo config check` before serving requests.
 
 ```python
-from flowllm import Settings
+from reme.app import Settings
 
 
 class ReportSettings(Settings):

@@ -2,15 +2,15 @@
 
 [English](../en/index.md)
 
-FlowLLM 能把 Python 代码变成命令行工具、HTTP 接口和 MCP 工具。其他 Python 程序也能直接调用同一份代码。我们用一句问候来看看它是怎么工作的。
+FlowLLM 是 `reme.app` 的参考应用，默认启用按需读取主机指标的 [Machine 插件](developers/plugins.md)。这份手册通过这个插件和另一个独立的问候应用，介绍如何用 `reme-ai` 提供的应用框架开发与部署服务。
 
-[FlowDemo](../../flowdemo/README_ZH.md) 是用 FlowLLM 写的示例应用。应用提供的每个操作叫作一个 **Job**。这里有两个业务 Job，`languages` 列出可用语言，`greet` 按姓名和语言生成问候。它们共用一个 [Python 组件](../../flowdemo/flowdemo/greetings.py)。
+[FlowDemo](../../flowdemo/README_ZH.md) 是用 `reme.app` 写的示例应用。应用提供的每个操作叫作一个 **Job**。这里有两个业务 Job，`languages` 列出可用语言，`greet` 按姓名和语言生成问候。它们共用一个 [Python 组件](../../flowdemo/flowdemo/greetings.py)。
 
 ![同一问候任务的四种调用方式](../figure/flowllm-design-animated.svg)
 
 ## 快速开始
 
-[安装与启动](start/quickstart.md) · 在终端 A 执行 `flowdemo start`，终端 B 执行 `flowdemo greet name=Flow`，就能看到 `Hello, Flow!`。另一个命令 `flowllm start` 启动的是框架内置应用。
+[安装与启动](start/quickstart.md) · 在终端 A 执行 `flowdemo start`，终端 B 执行 `flowdemo greet name=Flow`，就能看到 `Hello, Flow!`。要启动参考应用，在仓库根目录执行 `pip install -e .` 和 `flowllm start`。
 
 - [FlowDemo 示例](../../flowdemo/README_ZH.md) · 换一种语言，比较四种调用方式。
 - [体验 Web 页面](start/web.md) · 在浏览器提交表单，再从终端核对结果。

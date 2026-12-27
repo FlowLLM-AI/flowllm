@@ -16,14 +16,14 @@ news = "flowllm_news"
 "flowllm_news" = ["plugin.yaml"]
 ```
 
-FlowLLM 插件从 `flowllm` 导入公开类型。ReMe 插件使用自己的原生类和入口组。两套框架共享协议，独立打包框架代码。
+插件从 `reme.app` 导入类型，直接依赖 `reme-ai`。本例只登记 FlowLLM 入口。用 `FlowLLM.plugin_group()` 可以查看入口组名。框架会把应用名中的连字符换成下划线，例如 `finance-mcp` 从 `finance_mcp.plugins` 发现插件。
 
 ## 2. 实现组件和 Step
 
 ```python
 from collections import Counter
 
-from flowllm import BaseComponent, BaseStep, Ref, Request, register
+from reme.app import BaseComponent, BaseStep, Ref, Request, register
 
 
 class Report(Request):
@@ -77,7 +77,7 @@ flowllm config check 'plugins=["news"]'
 flowllm run 'plugins=["news"]' news_report 'sources=["A","B","A"]'
 ```
 
-预期输出 `{"A": 2, "B": 1}`。安装后需显式启用。要在服务中运行，终端 A 执行 `flowllm start 'plugins=["news"]'`，终端 B 执行 `flowllm news_report 'sources=["A","B","A"]'`。
+预期输出 `{"A": 2, "B": 1}`。安装后需显式启用。要在服务中运行，终端 A 执行 `flowllm start 'plugins=["news"]'`，终端 B 执行 `flowllm news_report 'sources=["A","B","A"]'`。尝试 Machine 示例前，在启动目录执行 `flowllm daemon stop` 停止新闻服务。
 
 ## 4. 依赖和覆盖
 
@@ -90,5 +90,29 @@ jobs:
   news.news_report:
     expose: false
 ```
+
+## 用 Machine 看插件如何工作
+
+[参考应用](../../../flowllm/application.py)从 `reme.app` 导入 `Application`。[default.yaml](../../../flowllm/default.yaml) 在 `flowllm.plugins` 入口组中选择 `machine`。可以对照[入口声明](../../../pyproject.toml)和[插件清单](../../../flowllm/plugins/machine/plugin.yaml)看加载过程。
+
+1. 加载器导入 `component` 和 `step`。[Machine 组件](../../../flowllm/plugins/machine/component.py)使用 `@register("local")` 注册，清单为它配置一个默认实例。
+2. [Step](../../../flowllm/plugins/machine/step.py) 使用 `@register("machine_status_step")` 注册，`machine = Ref(Machine)` 注入已启动的实例。`input_model` 校验请求的指标列表。共享组件按需采样，每类结果缓存五秒。
+3. `execute(self, ctx)` 的返回值进入 `answer`。分别查看 `answer.sections` 中每项的状态。例如，GPU 探测失败时仍可读取内存数据。
+
+在仓库根目录执行 `pip install -e .`。启动 `flowllm start` 后，从另一终端运行 `flowllm help`，此时 Job 已启用，但对外不可见。执行 `flowllm daemon stop` 停服。若要在本地开放查询，在两个终端中设置相同的私密 `FLOWLLM_TOKEN`，再重启服务。
+
+```sh
+flowllm start jobs.machine.machine_status.expose=true
+```
+
+在另一个终端查看参数并调用。
+
+```sh
+flowllm help name=machine_status
+flowllm machine_status 'sections=["memory","gpu"]' --json
+flowllm daemon stop
+```
+
+有效令牌可以调用所有公开 Job。`flowllm start 'plugins=[]'` 会完全停用 Machine。CLI 指定的插件列表替换默认列表。要同时启用两个示例，执行 `flowllm start 'plugins=["machine","news"]'`。
 
 [配置](../reference/configuration.md) · [组件](../concepts/steps.md)

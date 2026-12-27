@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="492" viewBox="0 0 1000 492"
      role="img" aria-labelledby="title desc" text-anchor="middle">
   <title id="title">One Python application, four interfaces and one agent guide</title>
-  <desc id="desc">FlowDemo uses FlowLLM to publish greet and languages. Use flowdemo help to check the commands in a hand-written agent guide. The same greet job returns Hello, Flow! over CLI, MCP, HTTP or the Python SDK.</desc>
+  <desc id="desc">FlowDemo uses reme.app to publish greet and languages. Use flowdemo help to check the commands in a hand-written agent guide. The same greet job returns Hello, Flow! over CLI, MCP, HTTP or the Python SDK.</desc>
   <defs>
     <style>
       :root {
@@ -109,7 +109,7 @@
     <path class="rule" d="M841 251H957M841 335H957"/>
     <text x="899" y="284" class="mono">greet</text>
     <text x="899" y="314" class="mono">languages</text>
-    <text x="899" y="370" class="note">on FlowLLM</text>
+    <text x="899" y="370" class="note">on reme.app</text>
   </g>
 
   <g class="lane" style="--offset:0s">

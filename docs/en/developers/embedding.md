@@ -1,8 +1,8 @@
-# Embed FlowLLM in an existing application
+# Embed a reme.app application
 
 [中文](../../zh/developers/embedding.md)
 
-Import [FlowDemo](../../../flowdemo/flowdemo/__init__.py) to run the same application inside a Python service or agent. The host controls startup and shutdown. The daemon and scheduler stay off by default.
+Import [FlowDemo](../../../flowdemo/flowdemo/application.py) to run the same application inside a Python service or agent. The host controls startup and shutdown. The daemon and scheduler stay off by default.
 
 ## Call a job directly
 
@@ -25,18 +25,18 @@ The output is `Hello, Flow!`. A long-running host can call `await app.start()` o
 
 ## Reuse resources opened by the host
 
-`borrowed` matches components by type and instance name. The host owns the component’s lifecycle.
+Install FlowLLM with `pip install -e .` in the repository root. `borrowed` matches components by type and instance name. The host manages their lifecycle.
 
 ```python
 import asyncio
-from flowllm import Application
-from flowllm.app.components.machine import LocalMachineComponent
+from flowllm import FlowLLM
+from flowllm.plugins.machine.component import Machine
 
 async def main():
-    machine = LocalMachineComponent()
+    machine = Machine()
     await machine.start()
     try:
-        async with Application(
+        async with FlowLLM(
             borrowed={"machine": {"default": machine}},
         ) as app:
             result = await app.call("machine_status", sections=["memory"])
@@ -55,16 +55,16 @@ Pass the job name positionally to `call` or `stream` so that `job_name` remains 
 
 ## Connect to a running application
 
-Use an HTTP or MCP client to call a running service from Python. Run `flowdemo start` in terminal A and the script in terminal B. The default local service needs no token. For authenticated access set `FLOWLLM_TOKEN` in terminal B.
+Use an HTTP or MCP client to call a running service from Python. Run `flowdemo start` in terminal A and the script in terminal B. The default local service needs no token. For authenticated access set `FLOWDEMO_TOKEN` in terminal B.
 
 ```python
 import asyncio
 import os
-from flowllm.app.components.client import ClientSettings, HttpClient, MCPClient
+from reme.app.components.client import ClientSettings, HttpClient, MCPClient
 
 async def main():
-    root = (os.getenv("FLOWLLM_URL") or "http://127.0.0.1:8080").rstrip("/")
-    for client in (HttpClient(settings=ClientSettings(url=root)), MCPClient(settings=ClientSettings(url=root + "/mcp"))):
+    root = (os.getenv("FLOWDEMO_URL") or "http://127.0.0.1:8080").rstrip("/")
+    for client in (HttpClient(settings=ClientSettings(url=root, token_env="FLOWDEMO_TOKEN")), MCPClient(settings=ClientSettings(url=root + "/mcp", token_env="FLOWDEMO_TOKEN"))):
         await client.start()
         try:
             print(await client.list_actions())
@@ -80,6 +80,6 @@ asyncio.run(main())
 | `HttpClient` | `list[dict]` of job summaries. A failed `help` raises `FlowError`. | Use the job name. Check `Response.success` and `metadata["error"]` for a job failure. |
 | `MCPClient` | `list[str]` with published tool names, including any prefix | Use the listed name. Returns structured content (`dict` or `None`). Tool errors raise exceptions. |
 
-Both clients read `FLOWLLM_TOKEN` by default. Connection failures raise exceptions. If you started FlowDemo for this example, stop it with `flowdemo daemon stop`.
+Both clients explicitly select the remote service’s token variable. By default, they send no token. Connection failures raise exceptions. Stop the service with `flowdemo daemon stop`.
 
-[Develop plugins](plugins.md) · [Application source](https://github.com/agentscope-ai/ReMe/blob/6d4703be8ef1f05bfd2c67c4b2969f0f44afdd30/app/core/application.py) · [Documentation](../index.md)
+[Develop plugins](plugins.md) · [Application source](https://github.com/agentscope-ai/ReMe/blob/main/reme/app/core/application.py) · [Documentation](../index.md)

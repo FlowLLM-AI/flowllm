@@ -2,9 +2,9 @@
 
 [English](../../en/reference/builtin-jobs.md)
 
-内置应用和 FlowDemo 默认使用同一端口。若 FlowDemo 正在运行，先在它的启动目录执行 `flowdemo daemon stop`，或[选择其他端口](../guide/deployment.md)。
+FlowLLM 和 FlowDemo 默认使用同一端口。若 FlowDemo 正在运行，先在它的启动目录执行 `flowdemo daemon stop`，或[选择其他端口](../guide/deployment.md)。
 
-在终端 A 运行 `flowllm start`，在终端 B 查询服务。
+在仓库根目录运行 `pip install -e .` 安装参考应用。终端 A 执行 `flowllm start`，终端 B 检查服务。
 
 ```sh
 flowllm health_check
@@ -17,30 +17,32 @@ CLI、HTTP 和 MCP 返回服务端版本，进程内 SDK 返回本机安装的�
 
 ## 内置 Job 一览
 
-`flowllm run` 和普通 Python 嵌入从框架的 `default.yaml` 加载 7 个内置 Job，详见[生成的默认配置](../../defaults.yaml)。`flowllm start` 自动叠加 `managed.yaml`，通过守护进程提供的 `daemon_client` 增加 `manage_service` 和 `manage_task`，共 9 个。应用配置和插件选择不影响这两份框架配置的加载条件。
+每个应用从[框架默认配置](https://github.com/agentscope-ai/ReMe/blob/main/reme/app/builtin/config/default.yaml)加载 6 个内置 Job。启动托管服务时，[managed.yaml](https://github.com/agentscope-ai/ReMe/blob/main/reme/app/builtin/config/managed.yaml)再加入 `manage_service` 和 `manage_task`。这 8 个 Job 与插件选择无关。
 
 默认只开放 `version`、`help` 和 `health_check`。开放管理 Job 前请阅读[部署指南](../guide/deployment.md)。
 
 | Job | Step | 默认远程可用 | 用途 |
 | --- | --- | --- | --- |
-| `version` | [VersionStep](https://github.com/agentscope-ai/ReMe/blob/6d4703be8ef1f05bfd2c67c4b2969f0f44afdd30/app/steps/system/version.py) | 是 | 查看应用版本 |
-| `help` | [HelpStep](https://github.com/agentscope-ai/ReMe/blob/6d4703be8ef1f05bfd2c67c4b2969f0f44afdd30/app/steps/system/help.py) | 是 | 发现工具和输入参数 |
-| `health_check` | [HealthCheckStep](https://github.com/agentscope-ai/ReMe/blob/6d4703be8ef1f05bfd2c67c4b2969f0f44afdd30/app/steps/system/health_check.py) | 是 | 检查 Worker 就绪状态 |
-| `machine_status` | [MachineStatusStep](https://github.com/agentscope-ai/ReMe/blob/6d4703be8ef1f05bfd2c67c4b2969f0f44afdd30/app/steps/management/machine_status.py) | 否 | 查询主机资源 |
-| `manage_jobs` | [ManageJobsStep](https://github.com/agentscope-ai/ReMe/blob/6d4703be8ef1f05bfd2c67c4b2969f0f44afdd30/app/steps/management/manage_jobs.py) | 否 | 管理执行和调度 |
-| `manage_components` | [ManageComponentsStep](https://github.com/agentscope-ai/ReMe/blob/6d4703be8ef1f05bfd2c67c4b2969f0f44afdd30/app/steps/management/manage_components.py) | 否 | 查看组件与依赖 |
-| `manage_plugins` | [ManagePluginsStep](https://github.com/agentscope-ai/ReMe/blob/6d4703be8ef1f05bfd2c67c4b2969f0f44afdd30/app/steps/management/manage_plugins.py) | 否 | 查看已启用插件 |
-| `manage_service` | [ManageServiceStep](https://github.com/agentscope-ai/ReMe/blob/6d4703be8ef1f05bfd2c67c4b2969f0f44afdd30/app/steps/management/manage_service.py) | 否 | 管理当前服务的 Worker |
-| `manage_task` | [ManageTaskStep](https://github.com/agentscope-ai/ReMe/blob/6d4703be8ef1f05bfd2c67c4b2969f0f44afdd30/app/steps/management/manage_task.py) | 否 | 管理独立任务 |
+| `version` | [VersionStep](https://github.com/agentscope-ai/ReMe/blob/main/reme/app/steps/system/version.py) | 是 | 查看应用版本 |
+| `help` | [HelpStep](https://github.com/agentscope-ai/ReMe/blob/main/reme/app/steps/system/help.py) | 是 | 发现工具和输入参数 |
+| `health_check` | [HealthCheckStep](https://github.com/agentscope-ai/ReMe/blob/main/reme/app/steps/system/health_check.py) | 是 | 检查 Worker 就绪状态 |
+| `manage_jobs` | [ManageJobsStep](https://github.com/agentscope-ai/ReMe/blob/main/reme/app/steps/management/manage_jobs.py) | 否 | 管理执行和调度 |
+| `manage_components` | [ManageComponentsStep](https://github.com/agentscope-ai/ReMe/blob/main/reme/app/steps/management/manage_components.py) | 否 | 查看组件与依赖 |
+| `manage_plugins` | [ManagePluginsStep](https://github.com/agentscope-ai/ReMe/blob/main/reme/app/steps/management/manage_plugins.py) | 否 | 查看已启用插件 |
+| `manage_service` | [ManageServiceStep](https://github.com/agentscope-ai/ReMe/blob/main/reme/app/steps/management/manage_service.py) | 否 | 管理当前服务的 Worker |
+| `manage_task` | [ManageTaskStep](https://github.com/agentscope-ai/ReMe/blob/main/reme/app/steps/management/manage_task.py) | 否 | 管理独立任务 |
 
-## 基础查询和机器状态
+## 基础查询
 
 | Job | 参数 | 例子 | 读哪里 |
 | --- | --- | --- | --- |
 | `version` | 无 | `flowllm version` | `answer` 为应用版本，`metadata.framework_version` 为框架版本 |
 | `help` | 可选 `name` | `flowllm help name=version` | 无参时列出摘要，传参后返回完整名称 `name`、描述 `description` 和参数 `parameters` |
 | `health_check` | 无 | `flowllm health_check` | `answer.ready`、`alive` 和 `worker_id` |
-| `machine_status` | `sections` 可选，非空且无重复的字符串数组 | `flowllm machine_status 'sections=["memory"]'` | `answer.sections.memory` 下的 `status`、`data`、`reason` 和 `sampled_at` |
+
+## FlowLLM 的 Machine 插件
+
+[Machine 插件](../developers/plugins.md)提供 `machine.machine_status`。执行 `flowllm start jobs.machine.machine_status.expose=true` 开放此 Job，再调用 `flowllm machine_status 'sections=["memory"]' --json`，查看 `answer.sections.memory` 下的 `status`、`data`、`reason` 和 `sampled_at`。`sections` 需传一个或多个不重复的名称。
 
 `machine_status` 支持 `system`、`cpu`、`memory`、`swap`、`gpu`、`disk` 和 `network`。省略 `sections` 以请求全部。CLI 加 `--json` 可获取含元数据的完整响应。
 
@@ -130,4 +132,4 @@ HTTP 和 MCP 都先发出重启回执，再通知守护进程切换 Worker。回
 | `cleanup` | `retention_days` | `name`、`limit=100`、`dry_run=true` | 按正整数天数筛选，默认仅预览 |
 | `stats` | — | `name` | 按状态统计任务数 |
 
-参数定义见 [Job、组件和插件](https://github.com/agentscope-ai/ReMe/blob/6d4703be8ef1f05bfd2c67c4b2969f0f44afdd30/app/schema/management.py)、[服务](https://github.com/agentscope-ai/ReMe/blob/6d4703be8ef1f05bfd2c67c4b2969f0f44afdd30/app/schema/daemon.py)、[独立任务](https://github.com/agentscope-ai/ReMe/blob/6d4703be8ef1f05bfd2c67c4b2969f0f44afdd30/app/schema/task.py)。[返回文档首页](../index.md)
+参数定义见 [Job、组件和插件](https://github.com/agentscope-ai/ReMe/blob/main/reme/app/schema/management.py)、[服务](https://github.com/agentscope-ai/ReMe/blob/main/reme/app/schema/daemon.py)、[独立任务](https://github.com/agentscope-ai/ReMe/blob/main/reme/app/schema/task.py)。[返回文档首页](../index.md)

@@ -8,41 +8,40 @@ In a pull request, describe the user-visible change and how you tested it. When 
 
 ## Set up your environment
 
-Use Python 3.11+ on Linux or macOS. Keep a ReMe checkout containing the shared `app/` at `../ReMe2` or adjust `--source`. The development command links that directory into the local checkout. A released FlowLLM wheel includes its own copy and needs no ReMe installation.
+Use Python 3.11+ on Linux or macOS. Both applications depend on `reme-ai` 0.5.x. Install the reference app and the greeting demo together.
 
 ```sh
-python scripts/sync_framework.py --source ../ReMe2
 python -m pip install -e '.[dev]' -e ./flowdemo
 python -m pip check
 ```
 
-Read the [development conventions](AGENTS.md). The local framework link points into the ReMe checkout. Changes made through that link edit the source there.
+Read the [development conventions](AGENTS.md). Framework changes and general regression tests live in the ReMe repository. Use a local `reme-ai` wheel to try an unreleased change.
 
 ## Source tree
 
 | Directory | Responsibilities |
 | --- | --- |
 | [FlowLLM](flowllm/) | Public imports, package metadata and CLI entry points |
-| [Shared application framework](https://github.com/agentscope-ai/ReMe/tree/6d4703be8ef1f05bfd2c67c4b2969f0f44afdd30/app) | Registry, requests, configuration, components, jobs, services, plugins and tasks |
-| [Synchronization](scripts/sync_framework.py) | Link development source or stage a recorded commit for release |
+| [Shared application framework](https://github.com/agentscope-ai/ReMe/tree/main/reme/app) | Registry, requests, configuration, components, jobs, services, plugins and tasks |
+| [Machine plugin](flowllm/plugins/machine/) | Optional host metrics, input validation and probes |
 | [News plugin](examples/news/) | Installable example with its own entry point and manifest |
 | [Example](flowdemo/) / [Tests](tests/) | Installable FlowDemo package, unit tests, and cross-process checks |
 
-## Add a built-in job
+## Add an application job
 
-1. Consider [registering a step](docs/en/developers/first-app.md) in your application first. Reserve built-ins for functionality shared across applications.
-2. Develop reusable framework logic in ReMe’s `app/`. Keep application behavior in its application or plugin. Declare model fields in a `Request` subclass and return the result from `execute(self, ctx)`.
+1. [Register a step](docs/en/developers/first-app.md) in your application or plugin.
+2. Develop reusable framework logic in ReMe’s `reme/app/`. Keep application behavior in its application or plugin. Declare model fields in a `Request` subclass and return the result from `execute(self, ctx)`.
 3. Use `Ref` to request components. Validate dependencies and operational settings before startup.
 4. Register each implementation with `@register("name")` and add its defining module to `backends`. Mark internal jobs with `expose: false`.
-5. Test success, denied access, and invalid inputs. Compare actual results with the [built-in jobs reference](docs/en/reference/builtin-jobs.md).
+5. Cover success, denied access and invalid inputs. Check the [job documentation](docs/en/reference/builtin-jobs.md) against a live service.
 
 ## Checks and tests
 
-When a framework default changes, regenerate the reference with `python -m flowllm.app.config > docs/defaults.yaml` and review the diff.
+Validate the default plan and the app without any plugin.
 
 ```sh
-python -m pytest tests/integration/test_flowdemo.py -q
-python -m flowllm.app.config | diff -u docs/defaults.yaml -
+flowllm config check
+flowllm config check 'plugins=[]'
 pre-commit run --all-files
 python -m pyright
 python -m pytest tests -q --cov
@@ -60,7 +59,7 @@ python -m pip install -c "$constraints" -e '.[dev]' -e ./flowdemo
 python -m pytest tests/integration/test_flowdemo.py -q
 ```
 
-Use isolated workspaces and test credentials. When changing service or task lifecycles, run the [restart test](tests/integration/test_restart.py). Verify that the worker changes while the task keeps its PID and continues reporting progress.
+Use isolated workspaces and test credentials. [FlowLLM integration tests](tests/integration/test_flowllm.py) check CLI, HTTP and MCP access to host metrics. [FlowDemo tests](tests/integration/test_flowdemo.py) cover greetings and credentials. Test daemon, CLI and scheduler lifecycle changes in ReMe.
 
 ## Documentation and examples
 
@@ -89,7 +88,7 @@ Open `http://127.0.0.1:4178/`. Rebuild after editing. Keep `website/dist/` out o
 
 ## Build and release
 
-Prepare the release in a clean checkout. Resolve uncommitted changes under ReMe’s `app/` and `LICENSE` before pinning. Select the intended ReMe main revision once, then run `python scripts/sync_framework.py --source ../ReMe2 --pin` and record `framework.lock` with the release. Reproduce the same source with `--locked`. Check the bundled `flowllm/app/SOURCE`, license and YAML resources. Use an empty `dist/` directory and run the [archive check](scripts/check_distributions.py).
+Build from a clean checkout and empty `dist/` directory. The [archive check](scripts/check_distributions.py) compares the packaged application, Machine plugin and YAML resources with their sources. The framework is installed separately through the `reme-ai` dependency.
 
 ```sh
 python -m build
@@ -97,7 +96,7 @@ python -m twine check --strict dist/*
 python scripts/check_distributions.py
 ```
 
-Set the three-part framework version (`major.minor.patch`) only in [flowllm/_version.py](flowllm/_version.py). Packaging and the runtime share this value. To display it, use `flowllm.__version__` or run `flowllm run version`.
+Set the three-part application version (`major.minor.patch`) only in [flowllm/_version.py](flowllm/_version.py). Packaging and the runtime share this value. To display it, use `flowllm.__version__` or run `flowllm run version`.
 
 Run the full suite with `--cov` to check the 70% threshold in [pyproject.toml](pyproject.toml). Before releasing, install the built wheel in a clean environment, then test the CLI, packaged defaults, plugin manifests, and all four interfaces outside the checkout.
 

@@ -1,13 +1,12 @@
 """Exercise FlowDemo through the SDK, CLI, HTTP and MCP."""
 
 import asyncio
-from importlib import import_module
-from pathlib import Path
 
 import pytest
 from fastmcp import Client
 
-DEMO = Path(__file__).parents[2] / "flowdemo"
+from flowdemo import FlowDemo
+
 ARGS = {"name": "Flow"}
 
 
@@ -17,9 +16,8 @@ def check_greeting(response):
     assert response["metadata"]["job"] == "greet"
 
 
-async def test_embedded_demo(tmp_path, monkeypatch):
-    monkeypatch.syspath_prepend(str(DEMO))
-    async with import_module("flowdemo").FlowDemo(launch=tmp_path) as app:
+async def test_embedded_demo(tmp_path):
+    async with FlowDemo(launch=tmp_path) as app:
         check_greeting((await app.call("greet", **ARGS)).model_dump())
         assert (await app.call("greet")).answer == "Hello, flowllm!"
         assert not (await app.call("greet", name="")).success
@@ -43,16 +41,15 @@ async def check_mcp(url, token):
         assert languages.structured_content["answer"] == ["en", "zh"]
 
 
-@pytest.mark.parametrize("token_env", ["FLOWLLM_TOKEN", "DEMO_TOKEN"])
-def test_demo_across_interfaces(serve, tmp_path, token_env):
+@pytest.mark.parametrize("options", [(), ("service.token_env=DEMO_TOKEN",)])
+def test_demo_across_interfaces(serve, tmp_path, options):
     token = "demo-token"
     with serve(
-        DEMO,
-        "from flowdemo import main; main()",
-        extends=["default"],
+        "flowdemo",
+        *options,
+        "service.web.enabled=true",
         token=token,
-        service={"token_env": token_env, "web": {"enabled": True}, "mcp": {"enabled": True}},
-    ) as (http, cli, _):
+    ) as (http, cli):
         assert http.get("/", auth=("studio", token)).status_code == 200
         assert http.post("/jobs/health_check").status_code == 200
         check_greeting(cli("run", "greet", "name=Flow"))

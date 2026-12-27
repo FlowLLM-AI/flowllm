@@ -51,14 +51,14 @@ jobs:
       - backend: welcome
 ```
 
-`ctx.request` 接收校验后的输入，`ctx.values` 存中间结果，`ctx.metadata` 存补充输出。FlowLLM 把最后一步的返回值放进 `answer` 并确定 `success`。请求数据不要存入共享组件。
+`ctx.request` 接收校验后的输入，`ctx.values` 存中间结果，`ctx.metadata` 存补充输出。框架把最后一步的返回值放进 `answer` 并确定 `success`。请求数据不要存入共享组件。
 
 ## 配置依赖
 
 组件也可以使用 `Ref`。使用 `Settings` 定义组件自身的设置模型。启动前用 `flowdemo config check` 检查依赖关系。
 
 ```python
-from flowllm import Settings
+from reme.app import Settings
 
 
 class ReportSettings(Settings):

@@ -2,7 +2,7 @@
 
 [中文](../../zh/reference/configuration.md)
 
-Save as `app.yaml`. See the [generated defaults](../../defaults.yaml).
+Save as `app.yaml`. This file extends [FlowDemo defaults](../../../flowdemo/flowdemo/default.yaml). The [FlowLLM defaults](../../../flowllm/default.yaml) select the Machine plugin. Both apps share [framework defaults](https://github.com/agentscope-ai/ReMe/blob/main/reme/app/builtin/config/default.yaml).
 
 ```yaml
 extends:
@@ -22,7 +22,7 @@ jobs:
 language: en
 ```
 
-Set the same `FLOWLLM_TOKEN` in both terminals. Sign in to the browser as `studio` with that token.
+Set the same `FLOWDEMO_TOKEN` in both terminals. Sign in to the browser as `studio` with that token.
 
 ```sh
 flowdemo config check config=app.yaml
@@ -34,10 +34,10 @@ Open `http://127.0.0.1:8090/`. Run `flowdemo greet --url http://127.0.0.1:8090 n
 
 ## Configuration sources
 
-`Application.backends` lists Python modules that declare implementations with `@register`. `Application.defaults` points to a packaged YAML resource such as `flowdemo:default.yaml`. The [FlowDemo application](../../../flowdemo/flowdemo/__init__.py) selects its static files with `web_assets`.
+`Application.backends` lists Python modules that declare implementations with `@register`. `Application.defaults` points to a packaged YAML resource such as `flowdemo:default.yaml`. The [FlowDemo application](../../../flowdemo/flowdemo/application.py) selects its static files with `web_assets`.
 
-1. Without `config`, FlowLLM reads the application default when present. A named file selects that file. Use `extends: [default]` inside it, or `config=default,app.yaml` on the command line, to build on the packaged default.
-2. Configuration files combine plugin selections in order. A CLI list such as `plugins='["news"]'` replaces the selection. `plugins='[]'` selects no plugins. FlowLLM resolves `requires` and loads each dependency once.
+1. Without `config`, the framework reads the application default when present. A named file selects that file. Use `extends: [default]` inside it, or `config=default,app.yaml` on the command line, to build on the packaged default.
+2. Configuration files combine plugin selections in order. A CLI list such as `plugins='["news"]'` replaces the selection. `plugins='[]'` selects no plugins. The framework resolves `requires` and loads each dependency once.
 3. Framework defaults, plugin defaults, application files and CLI overrides apply in order. Mappings merge recursively. Lists replace previous lists. Duplicate YAML keys fail validation. Use full names such as `app.languages`, `builtin.manage_service` or `news.news_report` when overriding an existing declaration.
 4. `config check` validates wiring, credentials and selected resources without starting the service. `config explain` reports exposed jobs, schedules and the origin of a requested path.
 
@@ -101,4 +101,4 @@ The daemon retains the original launch environment and CLI arguments. Restart ca
 | `logging.max_file_mb` / `logging.backup_count` | 50 / 5 | Per-file size limit and number of rotated application logs |
 | `logging.total_limit_mb` / `logging.task_retention_days` | 1024 / 7 | Total log size threshold for cleanup and retention in days for task logs |
 
-[Configuration models and validation](https://github.com/agentscope-ai/ReMe/blob/6d4703be8ef1f05bfd2c67c4b2969f0f44afdd30/app/schema/config.py) · [Built-in jobs and parameters](builtin-jobs.md) · [Documentation](../index.md)
+[Configuration models and validation](https://github.com/agentscope-ai/ReMe/blob/main/reme/app/schema/config.py) · [Built-in jobs and parameters](builtin-jobs.md) · [Documentation](../index.md)

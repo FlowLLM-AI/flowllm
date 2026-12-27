@@ -2,7 +2,7 @@
 
 [English](../../en/concepts/architecture.md)
 
-[FlowDemo](../../../flowdemo/flowdemo/__init__.py) 用一个 `Greeter` 组件完成两件事。`languages` 列出支持的语言，`greet` 按指定语言返回问候语。这两个操作都是 [Application](https://github.com/agentscope-ai/ReMe/blob/6d4703be8ef1f05bfd2c67c4b2969f0f44afdd30/app/core/application.py) 里的 Job。
+[FlowDemo](../../../flowdemo/flowdemo/application.py) 用一个 `Greeter` 组件完成两件事。`languages` 列出支持的语言，`greet` 按指定语言返回问候语。这两个操作都是 [Application](https://github.com/agentscope-ai/ReMe/blob/main/reme/app/core/application.py) 里的 Job。
 
 CLI 和 HTTP 通过 `/jobs/greet` 调用问候功能，MCP 通过 `/mcp` 访问同一个服务。Python SDK 可以在进程内直接调用应用。
 
@@ -25,7 +25,7 @@ CLI 和 HTTP 通过 `/jobs/greet` 调用问候功能，MCP 通过 `/mcp` 访问�
 
 ## 应用从哪里获得能力
 
-1. **注册。** `@register` 标记具体实现。应用从 `backends` 指定的模块和已启用的[插件](../developers/plugins.md)中收集直接定义的类。每个应用有独立的注册表。
+1. **注册。** 创建或恢复运行计划时，框架加载 `builtin.backends` 和已启用[插件](../developers/plugins.md)清单的 `backends` 指定的模块。应用通过 `Application.backends` 提供模块对象。每个应用的注册表只收集选中模块直接定义且标有 `@register` 的类。
 2. **装配**。框架合并配置并冻结注册表，解析组件依赖和 Step 引用。组件依赖成环或类型不匹配会提前报错。
 3. **启动**。先启动被依赖的组件。开启调度器的实例还会启动间隔和 Cron 定时器。
 4. **退出**。停止调度循环，关闭事件分发，再按启动的相反顺序释放组件。借用的资源由宿主负责关闭。

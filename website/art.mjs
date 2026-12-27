@@ -22,7 +22,14 @@ function plate(index) {
   </g>`
 }
 
-export function chip(mark) {
+// Both languages use the same wordmark, icon and illustration.
+export function brand(logo) {
+  const mark = logo.slice(0, logo.indexOf('</g>') + 4)
+    .replace('width="624"', 'width="136"').replace('624 128', '136 128') + '</svg>'
+  return { mark, illustration: chip(mark) }
+}
+
+function chip(mark) {
   const symbol = mark.match(/<g id="mark">[\s\S]*?<\/g>/)[0].replaceAll(/ fill="[^"]+"/g, '')
   const leads = [
     'M186 76H266Q331 76 331 141V195', 'M554 76H474Q409 76 409 141V195',

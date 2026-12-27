@@ -11,7 +11,7 @@ A Job executes an ordered list of Steps. It accepts one request and returns one 
 Save this module as `messages.py`. `emit` sends a progress item when the client listens for events. The Step always returns a final answer.
 
 ```python
-from flowllm import BaseStep, Request, register
+from reme.app import BaseStep, Request, register
 
 
 class Message(Request):
@@ -33,7 +33,7 @@ Save the following as `chat.py` next to it and run `python chat.py`.
 ```python
 import asyncio
 
-from flowllm import Application
+from reme.app import Application
 import messages
 
 

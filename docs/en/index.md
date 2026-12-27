@@ -2,7 +2,7 @@
 
 [中文](../zh/index.md)
 
-FlowLLM turns Python code into commands, HTTP endpoints and MCP tools. Python programs can also call the same code in process. We’ll use a greeting to show how it works.
+FlowLLM is the reference app for `reme.app`, the application framework distributed in `reme-ai`. Its [Machine plugin](developers/plugins.md) collects host metrics on demand. This guide teaches the framework through that plugin and a separate greeting app.
 
 [FlowDemo](../../flowdemo/README.md) is a small app built with the framework. It has two operations, called **jobs**. `languages` lists the languages you can use and `greet` returns a greeting. Both jobs use the same [Python component](../../flowdemo/flowdemo/greetings.py).
 
@@ -10,7 +10,7 @@ FlowLLM turns Python code into commands, HTTP endpoints and MCP tools. Python pr
 
 ## Get started
 
-[Install and run](start/quickstart.md) · Start `flowdemo start` in one terminal and run `flowdemo greet name=Flow` in another. Look for `Hello, Flow!`. The separate `flowllm start` command runs the framework’s built-in jobs.
+[Install and run](start/quickstart.md) · Start `flowdemo start` in one terminal and run `flowdemo greet name=Flow` in another. Look for `Hello, Flow!`. The separate `flowllm start` command runs the reference app after you install it with `pip install -e .`.
 
 - [FlowDemo example](../../flowdemo/README.md) · Change the language and compare four ways to call the same job.
 - [Try the web page](start/web.md) · Submit a form and check the same result from your terminal.
@@ -32,7 +32,7 @@ FlowLLM turns Python code into commands, HTTP endpoints and MCP tools. Python pr
 ## Developers
 
 - [Build your first app](developers/first-app.md) · Start with the greeting example and publish your own jobs.
-- [Embed FlowLLM](developers/embedding.md) · Reuse resources and logging in the host process.
+- [Embed an app](developers/embedding.md) · Reuse resources and logging in the host process.
 - [Develop plugins](developers/plugins.md) · Package functionality for other apps to enable.
 - [Project README](../../README.md) · Explore the project and related applications.
 - [Contributing](../../CONTRIBUTING.md) · Prepare your environment and run checks.

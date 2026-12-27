@@ -1,0 +1,17 @@
+backends:
+  - component
+  - step
+
+defaults:
+  components:
+    machine:
+      default:
+        backend: local
+
+  jobs:
+    machine_status:
+      description: Read host metrics for the selected sections.
+      description_zh: 查询指定类别的主机资源使用情况。
+      expose: false
+      steps:
+        - backend: machine_status_step

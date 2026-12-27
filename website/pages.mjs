@@ -78,7 +78,7 @@ export function renderPage(page, site, other) {
     if (!target) throw Error('Missing page ' + key)
     return root + (target.url || './')
   }
-  const title = file ? escape(page.title) + ' · FlowLLM' : 'FlowLLM — ' + t('Build agent-ready Python applications', '面向 AI Agent 的 Python 应用开发框架')
+  const title = file ? escape(page.title) + ' · FlowLLM' : 'FlowLLM — ' + t('Reference app and developer guide for reme.app', 'reme.app 参考应用与开发手册')
   const description = page.search?.[0].text.trim().slice(0, 175) || pages.get('readme').tagline
   return `<!doctype html>
 <html lang="${lang === 'zh' ? 'zh-CN' : 'en'}" data-root="${root}" data-tab="${page.tab}" data-theme="light">

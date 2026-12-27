@@ -8,7 +8,7 @@ FlowDemo includes a greeting form. Change the name in your browser, then send th
 
 [Install FlowDemo](quickstart.md). In terminal A, run this command from the repository root. A separate workspace and port let you keep the first demo running.
 
-Set the same `FLOWLLM_TOKEN` in both terminals. Sign in to the browser as `studio` with the token as the password.
+Set the same `FLOWDEMO_TOKEN` in both terminals. Sign in to the browser as `studio` with the token as the password.
 
 ```sh
 flowdemo start workspace.root=.flowdemo-web service.port=8091 service.web.enabled=true
@@ -23,7 +23,7 @@ Open `http://127.0.0.1:8091/`, change the name to `Lin`, select **中文** and c
 ## Check the same job in terminal B
 
 ```sh
-FLOWLLM_URL=http://127.0.0.1:8091 flowdemo greet name=Lin language=zh
+FLOWDEMO_URL=http://127.0.0.1:8091 flowdemo greet name=Lin language=zh
 ```
 
 The CLI prints `你好，Lin！`. Both clients run `GreetStep` with the same token permissions.
@@ -31,11 +31,11 @@ The CLI prints `你好，Lin！`. Both clients run `GreetStep` with the same tok
 | Client | Request | Access |
 | --- | --- | --- |
 | [Web form](../../../flowdemo/flowdemo/static/assets/demo.js) | `POST /jobs/greet` | The browser uses the service token as the password. |
-| CLI | `POST /jobs/greet` | The CLI reads the same token from `FLOWLLM_TOKEN`. |
+| CLI | `POST /jobs/greet` | The CLI reads the same token from `FLOWDEMO_TOKEN`. |
 
 ## Inspect the code and stop the service
 
-The [application](../../../flowdemo/flowdemo/__init__.py) declares its static assets. The [configuration](../../../flowdemo/flowdemo/default.yaml) lists the jobs available to the page. In terminal B, return to the launch directory and stop this instance.
+The [application](../../../flowdemo/flowdemo/application.py) declares its static assets. The [configuration](../../../flowdemo/flowdemo/default.yaml) lists the jobs available to the page. In terminal B, return to the launch directory and stop this instance.
 
 ```sh
 flowdemo daemon stop workspace.root=.flowdemo-web

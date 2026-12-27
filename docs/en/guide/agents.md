@@ -12,7 +12,7 @@ Follow the [quickstart](../start/quickstart.md) to run `flowdemo start` in termi
 flowdemo help name=greet
 ```
 
-Confirm that `language` accepts `en`. For protected services set `FLOWLLM_TOKEN` in the agent’s environment or configure a bearer token for MCP. To describe the workflow, install the [hand-written Skill](skill.md) and reload it.
+Confirm that `language` accepts `en`. For protected services set `FLOWDEMO_TOKEN` in the agent’s environment or configure a bearer token for MCP. To describe the workflow, install the [hand-written Skill](skill.md) and reload it.
 
 ## 2. Choose an interface
 
@@ -27,7 +27,7 @@ flowdemo languages
 flowdemo greet name=Flow language=en
 ```
 
-If the command is missing, check `command -v flowdemo`. For a remote service, set `FLOWLLM_URL` in the agent’s environment to the service root URL. The CLI appends the job name.
+If the command is missing, check `command -v flowdemo`. For a remote service, set `FLOWDEMO_URL` in the agent’s environment to the service root URL. The CLI appends the job name.
 
 ### MCP
 

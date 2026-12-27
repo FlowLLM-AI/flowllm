@@ -4,7 +4,7 @@
 
 产品首页独立于文档，顶栏有 **5 个 Tab，10 个分组，20 篇文档**。中英文结构相同。每种语言有 17 篇独立文档，另外 3 页复用项目 README、FlowDemo README 和贡献指南。首页由左上角 FlowLLM Logo 打开，单独计算。
 
-首页只用一个例子讲清楚 FlowLLM。开发者写好一次 `greet`，终端、HTTP 客户端、MCP 工具和 Python 程序都能调用。再根据同一个应用的帮助编写 `SKILL.md`，让 Agent 知道自己可以调用哪些命令、需要传什么参数。
+首页先说明 FlowLLM 是 `reme.app` 的参考应用与开发手册，再用独立应用 FlowDemo 介绍四种入口。Machine 插件的设计和授权放在[插件教程](../docs/zh/developers/plugins.md)。开发者写好一次 `greet`，终端、HTTP 客户端、MCP 工具和 Python 程序都能调用。再根据同一个应用的帮助编写 `SKILL.md`，让 Agent 知道自己可以调用哪些命令、需要传什么参数。
 
 | 顶栏顺序 | 用户打开它想解决什么问题 | 左侧分组 | 篇数 | 默认打开 |
 | --- | --- | --- | ---: | --- |
@@ -45,13 +45,13 @@
 ```text
 [渐变 F  FlowLLM]   [搜索文档   ⌘ K]       快速开始   工作原理   使用手册   开发者   API 参考    语言   主题   GitHub
 ─────────────────────────────────────────────────────────────────────────────────────────────────────
-       FlowLLM   v0.4.7                                        CLI             HTTP
+       FlowLLM   v0.5.0                                        CLI             HTTP
                                                                  ╲             ╱
        一套 Python 代码
        四种调用方式                                 MCP ────── [分层的 F] ────── Python SDK
 
-       CLI、HTTP、MCP 和 Python SDK 共用一套实现。            ╱             ╲
-       编写 Skill，让 AI Agent 知道怎么调用。      Agent Skill       Job 与 Step
+       FlowLLM 是 reme.app 的参考应用和开发手册。           ╱             ╲
+       跟着示例开发插件，四个入口共用一份代码。        Agent Skill       Job 与 Step
 
        [ 查看示例 ↓ ]   快速开始 ›
        Python 3.11+   ·   Linux / macOS
@@ -64,7 +64,7 @@
 | --- | --- | --- | --- |
 | 产品名 | FlowLLM + 当前版本 | FlowLLM + 当前版本 | 版本号取自[版本文件](../flowllm/_version.py)，Python 要求取自[包元数据](../pyproject.toml) |
 | 两行标题 | 一套 Python 代码 / 四种调用方式 | One Python app. / Four ways to call it. | 第一行深色，第二行青蓝渐变。两种语言独立断行 |
-| 副标题 | CLI、HTTP、MCP 和 Python SDK 共用一套实现。编写 Skill，让 AI Agent 知道怎么调用。 | Use the same Python code from the CLI, HTTP, MCP or Python SDK. Write a guide to the commands your AI agent can use. | 到 FlowDemo 示例再引入 Job 这个名称 |
+| 副标题 | FlowLLM 是 reme.app 的参考应用和开发手册。跟着示例开发一个插件，让 CLI、HTTP、MCP 和 Python SDK 共用同一份代码。 | FlowLLM is the reference app and developer guide for reme.app. Build a plugin, then use the same code from CLI, HTTP, MCP or the Python SDK. | 到 FlowDemo 示例再引入 Job 这个名称 |
 | 主按钮 | 查看示例 | See example | 滚到当前语言的 `#examples`，默认选中 CLI |
 | 次按钮 | 快速开始 | Get started | 直达 [安装与启动](../docs/zh/start/quickstart.md)，跳过概览。顶栏的「快速开始」仍从 [认识 FlowLLM](../docs/zh/index.md) 进入 |
 | 右图 | CLI、HTTP、MCP、Python SDK、Agent Skill、Job 与 Step | CLI, HTTP, MCP, Python SDK, Agent Skill, Jobs & steps | 四种入口分别选中对应示例。下方两项直接到 `#skill` 和 `#request`，用不同图标区分功能和接口 |

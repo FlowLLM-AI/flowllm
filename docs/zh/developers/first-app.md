@@ -27,19 +27,16 @@ class GreetStep(BaseStep):
 
 ## 声明应用
 
-[应用入口](../../../flowdemo/flowdemo/__init__.py)通过 `backends` 选择实现模块。框架收集模块里直接定义并使用装饰器的类。`__all__` 控制普通 Python 导出。
+[应用入口](../../../flowdemo/flowdemo/application.py)通过 `backends` 选择实现模块。框架收集模块里直接定义并使用装饰器的类。`__all__` 控制普通 Python 导出。从 `reme.app` 导入 `Application`。命令行入口直接指向 `flowdemo:FlowDemo.cli`。
 
 ```python
 class FlowDemo(Application):
     app_name = "flowdemo"
     version = __version__
+    logo = "FlowDemo"
     defaults = "flowdemo:default.yaml"
     web_assets = "flowdemo:static"
     backends = (greetings,)
-
-
-def main():
-    FlowDemo.cli()
 ```
 
 ## 配置任务
@@ -70,22 +67,22 @@ jobs:
 
 ## 运行应用
 
-修改代码或配置后，先运行 `flowdemo daemon stop`，再在终端 A 执行 `flowdemo start`。终端 B 验证参数和调用结果。若[启用了鉴权](../guide/deployment.md)，先在终端 B 设置 `FLOWLLM_TOKEN`。
+修改代码或配置后，先运行 `flowdemo daemon stop`，再在终端 A 执行 `flowdemo start`。终端 B 验证参数和调用结果。若[启用了鉴权](../guide/deployment.md)，先在终端 B 设置 `FLOWDEMO_TOKEN`。
 
 ```sh
 flowdemo help name=greet
 flowdemo greet name=Flow
-curl --json '{"name":"Flow"}' "${FLOWLLM_URL:-http://127.0.0.1:8080}/jobs/greet"
+curl --json '{"name":"Flow"}' "${FLOWDEMO_URL:-http://127.0.0.1:8080}/jobs/greet"
 ```
 
-启用鉴权时，给 `curl` 加上 `-H "Authorization: Bearer $FLOWLLM_TOKEN"`。两次问候都返回 `Hello, Flow!`。还可以试试 [MCP 和 Python SDK](../reference/interfaces.md)，结束后执行 `flowdemo daemon stop`。
+启用鉴权时，给 `curl` 加上 `-H "Authorization: Bearer $FLOWDEMO_TOKEN"`。两次问候都返回 `Hello, Flow!`。还可以试试 [MCP 和 Python SDK](../reference/interfaces.md)，结束后执行 `flowdemo daemon stop`。
 
 ## 用 FlowDemo 创建自己的应用
 
-在已安装 FlowLLM 的环境中，先让自己的命令跑起来，再替换业务代码。
+新应用直接依赖 `reme-ai`。
 
 1. 新建项目目录 `myapp/`，把 [FlowDemo](../../../flowdemo/) 的 `pyproject.toml`、`README.md` 和内层 `flowdemo/` 包复制进去。把内层包改名为 `myapp/`。
-2. 在 `pyproject.toml` 和 `myapp/__init__.py` 中将 `flowdemo` 全部替换为 `myapp`，把类名 `FlowDemo` 改为 `MyApp`。这样 CLI 入口是 `myapp:main`，配置路径是 `myapp:default.yaml`。
+2. 在 `pyproject.toml`、`myapp/application.py` 和 `myapp/__init__.py` 中把 `flowdemo` 改为 `myapp`，`FlowDemo` 改为 `MyApp`。命令行入口为 `myapp:MyApp.cli`。在 `myapp/_version.py` 设置版本号，在 `MyApp` 设置 Logo，在 `myapp/default.yaml` 设置默认配置。应用名决定了 `MYAPP_TOKEN`、`MYAPP_URL` 和 `myapp.plugins` 入口组。
 3. 在含有 `pyproject.toml` 的新项目目录中运行以下命令。
 
 ```sh
