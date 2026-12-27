@@ -93,7 +93,7 @@ jobs:
 
 ## How the Machine plugin works
 
-The [reference app](../../../flowllm/application.py) imports `Application` from `reme.app`. Its [default.yaml](../../../flowllm/default.yaml) selects `machine` in the `flowllm.plugins` group. Inspect the [entry point](../../../pyproject.toml) and [manifest](../../../flowllm/plugins/machine/plugin.yaml).
+The [reference app](../../../flowllm/core/application.py) imports `Application` from `reme.app`. Its [default.yaml](../../../flowllm/default.yaml) selects `machine` in the `flowllm.plugins` group. Inspect the [entry point](../../../pyproject.toml) and [manifest](../../../flowllm/plugins/machine/plugin.yaml).
 
 1. The loader imports `component` and `step`. The [Machine component](../../../flowllm/plugins/machine/component.py) uses `@register("local")`. The manifest configures one default instance.
 2. The [step](../../../flowllm/plugins/machine/step.py) uses `@register("machine_status_step")` and `machine = Ref(Machine)`. Its `input_model` validates the requested sections. The shared component samples only those sections, caching each for five seconds.

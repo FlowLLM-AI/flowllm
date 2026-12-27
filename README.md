@@ -208,8 +208,8 @@ Run `pip install -e .` in the repository root. FlowLLM loads the Machine plugin 
 
 ## Related projects
 
-- **[Finance MCP](https://github.com/FlowLLM-AI/finance-mcp)** [uses `reme.app`](https://github.com/FlowLLM-AI/finance-mcp/blob/main/finance_mcp/app.py) to download CLS news and Binance spot candles to local files.
-- **[AxonX](https://github.com/FlowLLM-AI/AxonX)** [uses `reme.app`](https://github.com/FlowLLM-AI/AxonX/blob/main/axonx/app.py) to launch quantitative research tasks and lets you compare backtest results in Studio.
+- **[Finance MCP](https://github.com/FlowLLM-AI/finance-mcp)** [uses `reme.app`](https://github.com/FlowLLM-AI/finance-mcp/blob/main/finance_mcp/core/application.py) to download CLS news and Binance spot candles to local files.
+- **[AxonX](https://github.com/FlowLLM-AI/AxonX)** [uses `reme.app`](https://github.com/FlowLLM-AI/AxonX/blob/main/axonx/core/application.py) to launch quantitative research tasks and lets you compare backtest results in Studio.
 
 ## Contributing
 

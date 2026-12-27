@@ -93,7 +93,7 @@ jobs:
 
 ## 用 Machine 看插件如何工作
 
-[参考应用](../../../flowllm/application.py)从 `reme.app` 导入 `Application`。[default.yaml](../../../flowllm/default.yaml) 在 `flowllm.plugins` 入口组中选择 `machine`。可以对照[入口声明](../../../pyproject.toml)和[插件清单](../../../flowllm/plugins/machine/plugin.yaml)看加载过程。
+[参考应用](../../../flowllm/core/application.py)从 `reme.app` 导入 `Application`。[default.yaml](../../../flowllm/default.yaml) 在 `flowllm.plugins` 入口组中选择 `machine`。可以对照[入口声明](../../../pyproject.toml)和[插件清单](../../../flowllm/plugins/machine/plugin.yaml)看加载过程。
 
 1. 加载器导入 `component` 和 `step`。[Machine 组件](../../../flowllm/plugins/machine/component.py)使用 `@register("local")` 注册，清单为它配置一个默认实例。
 2. [Step](../../../flowllm/plugins/machine/step.py) 使用 `@register("machine_status_step")` 注册，`machine = Ref(Machine)` 注入已启动的实例。`input_model` 校验请求的指标列表。共享组件按需采样，每类结果缓存五秒。

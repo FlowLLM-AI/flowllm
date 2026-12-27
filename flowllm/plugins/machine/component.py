@@ -56,7 +56,7 @@ class Machine(BaseComponent):
             if key == "disk":
                 if self.app is None:
                     raise RuntimeError("disk probe requires an application workspace")
-                path = self.app.paths.workspace
+                path = self.paths.workspace
                 while not path.exists() and path != path.parent:
                     path = path.parent
                 disk = psutil.disk_usage(str(path))

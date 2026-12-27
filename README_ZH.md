@@ -208,8 +208,8 @@ FlowDemo 和 FlowLLM 默认都使用 8080 端口。如果 FlowDemo 仍在运行�
 
 ## 相关项目
 
-- **[Finance MCP](https://github.com/FlowLLM-AI/finance-mcp)** [基于 `reme.app` 构建](https://github.com/FlowLLM-AI/finance-mcp/blob/main/finance_mcp/app.py)，可将财联社快讯和 Binance 现货分钟线下载到本地。
-- **[AxonX](https://github.com/FlowLLM-AI/AxonX)** [通过 `reme.app` 启动量化研究任务](https://github.com/FlowLLM-AI/AxonX/blob/main/axonx/app.py)，支持在 Studio 中比较回测结果。
+- **[Finance MCP](https://github.com/FlowLLM-AI/finance-mcp)** [基于 `reme.app` 构建](https://github.com/FlowLLM-AI/finance-mcp/blob/main/finance_mcp/core/application.py)，可将财联社快讯和 Binance 现货分钟线下载到本地。
+- **[AxonX](https://github.com/FlowLLM-AI/AxonX)** [通过 `reme.app` 启动量化研究任务](https://github.com/FlowLLM-AI/AxonX/blob/main/axonx/core/application.py)，支持在 Studio 中比较回测结果。
 
 ## 参与贡献
 

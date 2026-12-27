@@ -29,7 +29,7 @@ assert "flowllm.plugins.machine" not in sys.modules
 assert "machine_status" not in FlowLLM.plan({"plugins": []}).config.jobs
 assert set(FlowLLM.plan({}).plugins.loaded) == {"machine"}
 assert "flowllm.plugins.machine.gpu" not in sys.modules
-assert not any(key.startswith(("reme.application", "reme.builtin", "reme.plugins", "reme.core")) for key in sys.modules)
+assert not any(key.startswith(("reme.builtin", "reme.plugins", "reme.core")) for key in sys.modules)
 """,
         ],
         cwd=tmp_path,

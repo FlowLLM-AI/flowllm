@@ -2,7 +2,7 @@
 
 from reme.app import Application
 
-from ._version import __version__
+from .._version import __version__
 
 
 class FlowLLM(Application):
