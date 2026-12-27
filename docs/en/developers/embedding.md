@@ -49,7 +49,7 @@ async def main():
 asyncio.run(main())
 ```
 
-Borrowed instances must be started by the host and match the declared type. The host closes them. Keep `scheduler=False` for a single query. Only one instance should run schedules for a shared archive.
+Borrowed instances must be started by the host and match the declared type. The host closes them. A borrowed Machine checks the disk containing its own workspace. For a standalone `Machine()`, this defaults to the host’s working directory. Keep `scheduler=False` for a single query. Only one instance should run schedules for a shared archive.
 
 Pass the job name positionally to `call` or `stream` so that `job_name` remains available as a request field. Treat in-process calls as trusted. A public service applies its own exposure and authentication checks.
 

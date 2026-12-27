@@ -96,6 +96,25 @@ async def test_cancelled_request_leaves_the_shared_probe_running():
         read.assert_called_once_with("cpu")
 
 
+async def test_borrowed_machine_probes_the_host_disk(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    workspace = tmp_path / "consumer"
+    workspace.mkdir()
+    async with Machine() as machine:
+        with (
+            patch("psutil.disk_usage", return_value=SimpleNamespace(total=100, free=40)) as usage,
+            patch("psutil.disk_io_counters", return_value=None),
+        ):
+            async with FlowLLM(
+                workspace={"root": str(workspace)}, borrowed={"machine": {"default": machine}}
+            ) as app:
+                result = await app.call("machine_status", sections=["disk"])
+                assert result.answer["sections"]["disk"]["data"]["total_bytes"] == 100
+                usage.assert_called_once_with(str(tmp_path.resolve()))
+        assert machine.app is None
+        assert machine.is_started
+
+
 async def test_missing_counters_keep_disk_capacity_and_report_the_gap(tmp_path):
     disk = SimpleNamespace(total=100, free=40)
     with (

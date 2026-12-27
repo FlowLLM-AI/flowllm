@@ -54,8 +54,6 @@ class Machine(BaseComponent):
         else:
             data = {}
             if key == "disk":
-                if self.app is None:
-                    raise RuntimeError("disk probe requires an application workspace")
                 path = self.paths.workspace
                 while not path.exists() and path != path.parent:
                     path = path.parent
