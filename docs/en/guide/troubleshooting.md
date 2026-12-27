@@ -2,6 +2,8 @@
 
 [中文](../../zh/guide/troubleshooting.md)
 
+**`flowdemo: command not found` after installing FlowLLM?** The published package supplies `flowllm`. Install the [source example](../start/quickstart.md#install-from-source-and-try-flowdemo) for `flowdemo` and News. For missing metrics, [inspect the Machine job](machine.md) before enabling it.
+
 Use the command for the application you started. The examples below use `flowllm`. For FlowDemo, try `flowdemo health_check` and `flowdemo help name=greet`. [Enable management jobs and configure credentials](deployment.md) for the administrative commands.
 
 ## Start with three checks
@@ -87,4 +89,4 @@ asyncio.run(main())
 
 Events include `job.started`, `job.succeeded`, `job.failed`, and `job.cancelled`. The `subscribe` method returns an unsubscribe function. Handlers may miss events if they time out or the bounded queue fills up. Check the task record to confirm the final result.
 
-[Event dispatch source](https://github.com/agentscope-ai/ReMe/blob/main/reme/app/core/events.py) · [Error codes](../reference/interfaces.md) · [Documentation](../index.md)
+[Event dispatch source](https://github.com/agentscope-ai/ReMe/blob/ad7c0ddab389fd13e61849c92f5099cfaf4e6bb3/reme/app/core/events.py) · [Error codes](../reference/interfaces.md) · [Documentation](../index.md)

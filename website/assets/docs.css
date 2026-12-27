@@ -68,7 +68,7 @@ tr:hover { background:var(--hover) }
 .pager a:last-child { text-align:right }
 .pager small { display:block; color:var(--muted); margin-bottom:5px; font-weight:400 }
 @media(min-width:1151px) {
-  article>.source,.outline { display:none }
+  .outline { display:none }
 }
 @media(max-width:1150px) {
   .docs { grid-template-columns:236px minmax(0,1fr) }
@@ -86,3 +86,18 @@ tr:hover { background:var(--hover) }
   th,td { padding:10px; min-width:90px }
   .table-wrap table:has(th:nth-child(3)) { min-width:480px }
 }
+
+.sources { display:flex; flex-wrap:wrap; align-items:center; gap:10px 20px; margin-top:32px; padding-top:18px; border-top:1px solid var(--border) }
+.sources .source { margin:0 }
+.implementation { display:inline-flex; align-items:center; gap:6px; font:13px/1.5 var(--mono); overflow-wrap:anywhere; min-width:0 }
+.implementation svg { flex:none }
+.diagram { display:block; width:100%; cursor:zoom-in }
+.diagram:focus-visible,.diagram:hover { outline:2px solid var(--link); outline-offset:4px; border-radius:12px }
+.diagram img { margin:0 }
+.viewer { width:min(96vw,1380px); margin:auto; max-height:94dvh; padding:0 }
+.viewer .controls { display:flex; align-items:center; justify-content:space-between; padding:8px 14px; gap:8px; border-bottom:1px solid var(--border) }
+.viewer button { padding:8px 12px; font-weight:550; font-size:14px; color:var(--link); border-radius:8px }
+.viewer button:hover { background:var(--hover) }
+.viewer .canvas { max-height:calc(94dvh - 70px); overflow:auto; overscroll-behavior:contain }
+.viewer img { width:100%; height:auto; display:block }
+.viewer .expanded img { min-width:max(960px,150%) }

@@ -129,6 +129,7 @@ document.addEventListener('keydown', event => {
     setMenu(false)
   }
   if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+    select('.viewer[open]')?.close()
     event.preventDefault()
     openSearch()
   }
@@ -170,3 +171,43 @@ function syncSection() {
 }
 window.addEventListener('hashchange', syncSection)
 syncSection()
+
+// Keep diagrams in the reading context, including when viewed on a narrow screen.
+for (const image of all('article img')) {
+  if (image.closest('a')) continue
+  const open = document.createElement('button')
+  open.type = 'button'
+  open.className = 'diagram'
+  open.title = translate('Expand diagram', '放大图示')
+  open.setAttribute('aria-label', open.title + ' · ' + image.alt)
+  open.setAttribute('aria-haspopup', 'dialog')
+  image.replaceWith(open)
+  open.append(image)
+  open.onclick = () => {
+    const viewer = document.createElement('dialog')
+    viewer.className = 'viewer'
+    viewer.setAttribute('aria-label', image.alt)
+    const controls = document.createElement('div')
+    controls.className = 'controls'
+    const canvas = document.createElement('div')
+    canvas.className = 'canvas'
+    canvas.tabIndex = 0
+    canvas.append(image.cloneNode())
+    const zoom = document.createElement('button')
+    const close = document.createElement('button')
+    const setZoom = expanded => {
+      canvas.classList.toggle('expanded', expanded)
+      zoom.textContent = expanded ? translate('Fit to screen', '适应屏幕') : translate('Zoom in', '放大')
+    }
+    setZoom(window.innerWidth < 800)
+    zoom.onclick = () => setZoom(!canvas.classList.contains('expanded'))
+    close.textContent = translate('Close', '关闭')
+    close.onclick = () => viewer.close()
+    viewer.onclick = event => { if (event.target === viewer) viewer.close() }
+    viewer.onclose = () => viewer.remove()
+    controls.append(zoom, close)
+    viewer.append(controls, canvas)
+    document.body.append(viewer)
+    viewer.showModal()
+  }
+}

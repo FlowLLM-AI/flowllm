@@ -2,24 +2,61 @@
 
 [中文](../../zh/start/quickstart.md)
 
-Use two terminals on Linux or macOS with the same Python 3.11+ environment. You’ll start a local service and send it a greeting request. No model or API key is required.
+Choose one route. Use two terminals in the same Python 3.11+ environment on Linux or macOS. Neither service needs a model or API key for these examples.
 
-## 1. Install FlowDemo
+## Run FlowLLM from PyPI
 
-Run these commands in terminal A. FlowDemo depends directly on `reme-ai[core]>=0.5.0,<0.6`. To work on FlowLLM itself, see the [contributor setup](../../../CONTRIBUTING.md).
+Use this route to run the reference application. You get the Machine plugin and the built-in jobs. FlowDemo and News are separate examples from the source tree.
+
+In terminal A, install the package and leave the service running.
+
+<!-- example release -->
+
+```sh
+pip install flowllm
+flowllm start
+```
+
+In terminal B, use the same directory and Python environment. The default address is `http://127.0.0.1:8080`.
+
+<!-- example verify -->
+
+```sh
+flowllm health_check --json
+flowllm version
+flowllm help
+```
+
+Check `answer.ready` for `true`, then check the version and the list of public jobs. The default service publishes `health_check`, `version` and `help`. Host metrics stay private.
+
+Stop the service in terminal B before reusing port 8080.
+
+<!-- example stop -->
+
+```sh
+flowllm daemon stop
+```
+
+To inspect local memory usage, follow [Read host metrics](../guide/machine.md). If you installed from PyPI, you can skip the remaining FlowDemo steps.
+
+## Install from source and try FlowDemo
+
+Choose this route to edit the app or try the examples. It is independent of the PyPI route. In terminal A, install both the reference app (`.`) and the example project (`./examples`) in a fresh environment. The example adds the `flowdemo` command and the optional News plugin.
+
+Both packages require `reme-ai[core]>=0.5.0,<0.6`. See the [development setup](../../../CONTRIBUTING.md) for local ReMe builds.
 
 <!-- example setup -->
 
 ```sh
 git clone https://github.com/FlowLLM-AI/flowllm.git
 cd flowllm
-pip install -e ./examples
+pip install -e . -e ./examples
 ```
 
 <details>
 <summary>Virtual environments, uv and installation options</summary>
 
-Once you’re in the repository root, you can replace the last line with any one of these commands.
+Once you’re in the repository root, the following alternatives let you work on the example alone or include the development tools.
 
 | Goal | Install command | What changes |
 | --- | --- | --- |
@@ -31,7 +68,7 @@ Once you’re in the repository root, you can replace the last line with any one
 
 </details>
 
-## 2. Start FlowDemo in terminal A
+## Start FlowDemo in terminal A
 
 <!-- example start -->
 
@@ -125,7 +162,9 @@ The CLI overrides YAML during startup. For remote calls `--url` takes priority o
 
 </details>
 
-## 3. Call `greet` in terminal B
+## Call `greet` in terminal B
+
+Open terminal B in the cloned `flowllm/` directory. Use the environment from terminal A.
 
 <!-- example run -->
 

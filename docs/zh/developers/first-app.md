@@ -2,7 +2,7 @@
 
 [English](../../en/developers/first-app.md)
 
-以 [FlowDemo](../../../examples/) 为例。[安装](../start/quickstart.md)后先跑通问候，再沿着下面几个文件构建自己的应用。
+以 [FlowDemo](../../../examples/) 为例。[安装](../start/quickstart.md#从源码安装并体验-flowdemo)后先跑通问候，再沿着下面几个文件构建自己的应用。
 
 ## 定义输入和行为
 

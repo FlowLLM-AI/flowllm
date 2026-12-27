@@ -26,9 +26,9 @@ function hero(page, t, link) {
     <div class="headline">
       <p class="product">FlowLLM <span>v${page.version}</span></p>
       <h1>${t('One Python app.', '一套 Python 代码')} <span>${t('Four ways to call it.', '四种调用方式')}</span></h1>
-      <p class="lead">${t('FlowLLM is the reference app and developer guide for reme.app. Build a plugin, then use the same code from CLI, HTTP, MCP or the Python SDK.', 'FlowLLM 是 reme.app 的参考应用和开发手册。跟着示例开发一个插件，让 CLI、HTTP、MCP 和 Python SDK 共用同一份代码。')}</p>
-      <div class="actions"><a class="primary" href="#examples">${t('See example', '查看示例')}${icon('arrow')}</a>
-        ${more(link('quickstart'), t('Get started', '快速开始'))}</div>
+      <p class="lead">${t('Start FlowLLM to check host metrics. Build your own service with the FlowDemo example and call one job from the CLI, HTTP, MCP or Python.', '运行 FlowLLM，按需查询主机指标。跟着源码示例 FlowDemo 开发自己的服务，用 CLI、HTTP、MCP 或 Python 调用同一个 Job。')}</p>
+      <div class="actions"><a class="primary" href="#install">${t('Install FlowLLM', '安装 FlowLLM')}${icon('arrow')}</a>
+        ${more('#examples', t('Try the source demo', '体验源码示例'))}</div>
       <p class="platform">${icon('sdk')} Python ${escape(page.python)} <span>·</span> Linux / macOS</p>
     </div>
     <figure class="visual" aria-label="${t('Explore FlowLLM', '探索 FlowLLM')}">
@@ -36,6 +36,28 @@ function hero(page, t, link) {
       ${ports.map(([id, name, href]) => `<a href="${href}" class="port ${id}"${id in clients ? ` data-client="${id}"` : ''}>${icon(id)}${name}</a>`).join('')}
       <button type="button" class="motion" aria-label="${t('Pause animation', '暂停动画')}">${icon('pause')}${icon('play')}</button>
     </figure>
+  </div></section>`
+}
+
+function install(t, link, demo) {
+  return `<section class="band" id="install"><div class="wrap block">
+    <p class="kicker">PyPI · FlowLLM</p>
+    <h2>${t('Start the reference service', '启动参考服务')}</h2>
+    <p class="lead">${t('Use two terminals in the same directory and Python environment. The release includes Machine. FlowDemo and News come from the source example below.', '两个终端使用相同目录和 Python 环境。发布包自带 Machine 插件。下面的源码示例另行提供 FlowDemo 和 News。')}</p>
+    <div class="workbench release">
+      <div class="setup">
+        ${codeBlock(demo.release, 'sh', t, t('Terminal A · Install and start', '终端 A · 安装并启动'))}
+        <small>${t('Leave this running at', '保持服务运行，默认地址为')} <code>http://127.0.0.1:8080</code></small>
+      </div>
+      <div class="console">
+        ${codeBlock(demo.verify, 'sh', t, t('Terminal B · Check readiness', '终端 B · 检查服务'))}
+        <div class="result"><small>${t('Expected health check', '健康检查预期值')}</small><code>answer.ready = true</code></div>
+      </div>
+    </div>
+    <div class="shutdown">${codeBlock(demo.stop, 'sh', t, t('Terminal B · Free port 8080 before switching apps', '终端 B · 切换应用前停止服务，释放 8080 端口'))}</div>
+    <div class="links">${more(link('machine'), t('Enable host metrics', '查询主机指标'))}
+      ${more(link('quickstart'), t('Installation guide', '安装与启动'))}
+      ${more(link('troubleshooting'), t('Check a failed call', '排查调用失败'))}</div>
   </div></section>`
 }
 
@@ -52,10 +74,10 @@ function examples(t, link, demo) {
     const label = id === 'sdk' ? name : t('Terminal B · ', '终端 B · ') + name
     return [id, icon(id) + name, `${codeBlock(source, lang, t, label)}<small>${hint}</small>`]
   })
-  return `<section id="examples" class="band"><div class="wrap block">
-    <p class="kicker">FlowDemo</p>
+  return `<section id="examples"><div class="wrap block">
+    <p class="kicker">${t('From source', '从源码安装')} · FlowDemo</p>
     <h2>${t('Say hello with FlowDemo', '让 FlowDemo 说声你好')}</h2>
-    <p class="lead">${t('Each operation in an app is a job. Switch clients to see how they call the same greet job.', 'FlowDemo 用一个名为 greet 的 Job 返回问候语。选一种方式试试。')}</p>
+    <p class="lead">${t('Start here in a fresh environment to edit the code. Install both projects from the checkout and use the same directory in both terminals. Switch clients to call the greet job.', '从这里开始也可以。用独立环境安装仓库里的两个项目，在同一目录打开两个终端，换个客户端调用问候 Job。')}</p>
     ${choices('client', t('Interface', '调用方式'), items)}
     <div class="workbench">
       <div class="setup">
@@ -161,7 +183,25 @@ export function landing(page, site, link) {
   const { t } = site
   return `<main id="main">
     ${hero(page, t, link)}
+    ${install(t, link, page.demo)}
     ${examples(t, link, page.demo)}
+    <section class="band" id="news"><div class="wrap block">
+      <p class="kicker">FlowDemo · News</p>
+      <h2>${t('Count three items with a plugin', '启用插件，统计三条消息')}</h2>
+      <p class="lead">${t('Use the source installation above. Stop the previous demo with', '使用上面的源码安装环境。先在启动目录停掉原示例服务，运行')} <code>flowdemo daemon stop</code>${t(' before selecting News. This example only counts the labels you send.', '。News 只统计输入的来源标签。')}</p>
+      <div class="workbench release">
+        <div class="setup">
+          ${codeBlock(page.demo.newsStart, 'sh', t, t('Terminal A · Select the plugin', '终端 A · 选择插件'))}
+          <small>${t('The greeting jobs remain available.', '仍然可以调用原有的问候 Job。')}</small>
+        </div>
+        <div class="console">
+          ${codeBlock(page.demo.newsCall, 'sh', t, t('Terminal B · Count by source', '终端 B · 按来源统计'))}
+          <div class="result"><small>${t('Expected counts', '预期计数')}</small><code>${escape(page.demo.newsResult)}</code></div>
+        </div>
+      </div>
+      <div class="links">${more(link('news'), t('Share News with FlowLLM', '在 FlowLLM 中复用 News'))}
+        ${more(link('plugins'), t('Build a plugin', '开发插件'))}${more(link('testing'), t('Test your plugin', '验证插件'))}</div>
+    </div></section>
     ${skill(t, link, page.demo)}
     ${request(t, link, page.demo)}
     ${directory(site, link)}

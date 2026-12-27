@@ -6,7 +6,7 @@
 
 ## 1. 验证服务
 
-按照[快速开始](../start/quickstart.md)在终端 A 启动 `flowdemo start`。先在终端 B 核实服务对外提供的参数。
+按照[快速开始](../start/quickstart.md#从源码安装并体验-flowdemo)在终端 A 启动 `flowdemo start`。先在终端 B 核实服务对外提供的参数。
 
 ```sh
 flowdemo help name=greet

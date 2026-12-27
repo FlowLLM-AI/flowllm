@@ -2,24 +2,61 @@
 
 [English](../../en/start/quickstart.md)
 
-在 Linux 或 macOS 上打开两个终端，共用同一个 Python 3.11+ 环境。你将启动一个本地服务，再从另一个终端发起问候请求。这个示例无需模型或 API Key。
+两条路线任选一条。在 Linux 或 macOS 上打开两个终端，使用同一个 Python 3.11+ 环境。下面的示例无需模型或 API Key。
 
-## 1. 安装 FlowDemo
+## 用 pip 安装并运行 FlowLLM
 
-在终端 A 安装可编辑的 FlowDemo，安装时会引入 `reme-ai[core]>=0.5.0,<0.6`。开发 FlowLLM 参考应用时，按[贡献指南](../../../CONTRIBUTING_ZH.md)安装。
+如果只想运行参考应用，选择这条路线。发布包包含 Machine 插件和内置 Job。FlowDemo 和 News 随仓库里的示例项目提供，需要按下面的源码路线另行安装。
+
+在终端 A 安装发布包并启动服务，保持终端运行。
+
+<!-- example release -->
+
+```sh
+pip install flowllm
+flowllm start
+```
+
+在终端 B 进入相同目录，使用同一个 Python 环境。服务默认监听 `http://127.0.0.1:8080`。
+
+<!-- example verify -->
+
+```sh
+flowllm health_check --json
+flowllm version
+flowllm help
+```
+
+先确认 `answer.ready` 为 `true`，再核对版本和公开 Job 列表。默认开放 `health_check`、`version` 和 `help`，主机指标仍为内部可用。
+
+在终端 B 停止服务，释放 8080 端口。
+
+<!-- example stop -->
+
+```sh
+flowllm daemon stop
+```
+
+要查询本机内存使用情况，参见[查询主机指标](../guide/machine.md)。只运行发布包时可以跳过后续示例。
+
+## 从源码安装并体验 FlowDemo
+
+要修改应用或运行示例，直接走这条路线，无需先安装发布包。在终端 A 的独立环境里同时安装参考应用（`.`）和示例项目（`./examples`）。后者提供 `flowdemo` 命令和可选的 News 插件。
+
+两个包都依赖 `reme-ai[core]>=0.5.0,<0.6`。使用本地构建的 ReMe 时，参见[开发环境](../../../CONTRIBUTING_ZH.md)。
 
 <!-- example setup -->
 
 ```sh
 git clone https://github.com/FlowLLM-AI/flowllm.git
 cd flowllm
-pip install -e ./examples
+pip install -e . -e ./examples
 ```
 
 <details>
 <summary>虚拟环境、uv 和其他安装方式</summary>
 
-如果已经进入仓库根目录，可以用下表中的一条命令替换最后一行。
+如果已经进入仓库根目录，可以按需只安装示例，或额外安装开发工具。
 
 | 场景 | 安装命令 | 说明 |
 | --- | --- | --- |
@@ -31,7 +68,7 @@ pip install -e ./examples
 
 </details>
 
-## 2. 在终端 A 启动 FlowDemo
+## 在终端 A 启动 FlowDemo
 
 <!-- example start -->
 
@@ -125,7 +162,9 @@ jobs:
 
 </details>
 
-## 3. 在终端 B 调用 `greet`
+## 在终端 B 调用 `greet`
+
+在终端 B 进入刚克隆的 `flowllm/` 目录，使用终端 A 的 Python 环境。
 
 <!-- example run -->
 

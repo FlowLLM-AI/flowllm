@@ -2,7 +2,9 @@
 
 [English](../../en/guide/deployment.md)
 
-`flowdemo start` 启动示例应用。`flowllm start` 启动参考应用。工作区里每个实例都有一个 Daemon，负责管理服务 Worker 和托管任务。切换应用前先释放 8080 端口。
+部署 FlowLLM 可以使用[发布包](../start/quickstart.md)。以 `flowdemo` 开头的命令需要单独安装[源码示例](../start/quickstart.md#从源码安装并体验-flowdemo)。两个应用默认共用 8080 端口，切换前在原启动目录停止当前实例。
+
+每个工作区实例有一个守护进程，负责管理提供服务的 Worker 和独立任务。
 
 请在 Linux 或 macOS 上启动守护进程。Windows 客户端可以通过 `--url` 连接服务。
 
@@ -14,8 +16,8 @@
 
 | 终端 A | 终端 B | 默认工作区 | MCP 工具 |
 | --- | --- | --- | --- |
-| `flowdemo start` | `flowdemo greet name=Flow` | `.flowdemo/` | `greet`, `languages`, `version`, `help`, `health_check` |
 | `flowllm start` | `flowllm version` | `.flowllm/` | `version`、`health_check`、`help` |
+| `flowdemo start` | `flowdemo greet name=Flow` | `.flowdemo/` | `greet`, `languages`, `version`, `help`, `health_check` |
 
 ## 启动参数和客户端地址
 
@@ -75,7 +77,7 @@ MCP 连接 `http://127.0.0.1:8080/mcp` 时提供 Bearer 令牌。缺少令牌或
 
 ## 管理 FlowLLM 服务
 
-在仓库根目录运行 `pip install -e .` 安装 FlowLLM。应用名决定了 `FLOWLLM_TOKEN` 和 `FLOWLLM_URL`，请为每个服务单独设置凭据。
+用 `pip install flowllm` 安装，或复用[源码环境](../start/quickstart.md)中的参考应用。应用名决定了 `FLOWLLM_TOKEN` 和 `FLOWLLM_URL`，请为每个服务单独设置凭据。
 
 ### 1. 选择工作区和端口
 

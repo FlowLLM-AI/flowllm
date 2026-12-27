@@ -6,7 +6,7 @@ Let an agent call FlowDemo from its terminal or an MCP client. Verify both the t
 
 ## 1. Check the running service
 
-Follow the [quickstart](../start/quickstart.md) to run `flowdemo start` in terminal A. Inspect the live command in terminal B.
+Follow the [quickstart](../start/quickstart.md#install-from-source-and-try-flowdemo) to run `flowdemo start` in terminal A. Inspect the live command in terminal B.
 
 ```sh
 flowdemo help name=greet

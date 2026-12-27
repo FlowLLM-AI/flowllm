@@ -89,10 +89,10 @@ defaults:
 
 ## 3. 安装和试用
 
-在仓库根目录安装一次示例项目。已安装 FlowDemo 可跳过第一条命令。在终端 A 停止之前的 FlowDemo 服务，再启动启用了 News 的服务。
+先按[源码路线](../start/quickstart.md)获取仓库，在根目录安装两个包。若已有服务占用 8080 端口，先到对应启动目录停服，然后在终端 A 启动 FlowDemo。
 
 ```sh
-python -m pip install -e ./examples
+python -m pip install -e . -e ./examples
 flowdemo plugin list name=news
 flowdemo config check 'plugins=["news"]'
 flowdemo start 'plugins=["news"]'
@@ -106,7 +106,7 @@ flowdemo news_report 'sources=["A","B","A"]'
 flowdemo daemon stop
 ```
 
-预期得到 `Hello, Flow!` 和 `{"A": 2, "B": 1}`。要在[参考应用](../../../flowllm/core/application.py)中复用这个插件，先用 `pip install -e .` 安装参考应用，再在终端 A 运行 `flowllm start 'plugins=["news"]'`。终端 B 运行 `flowllm news_report 'sources=["A","B","A"]'`，用 `flowllm daemon stop` 停服。
+预期得到 `Hello, Flow!` 和 `{"A": 2, "B": 1}`。使用相同的环境[在 FlowLLM 中重复计数](../start/news.md)，再[验证插件发现和权限](testing.md)。
 
 ## 4. 依赖和覆盖
 
@@ -130,7 +130,7 @@ jobs:
 2. [Step](../../../flowllm/plugins/machine/steps/status.py) 使用 `@register("machine_status_step")` 注册，`machine = Ref(Machine)` 注入已启动的实例。`input_model` 校验请求的指标列表。共享组件按需采样，每类结果缓存五秒。
 3. `execute(self, ctx)` 的返回值进入 `answer`。分别查看 `answer.sections` 中每项的状态。例如，GPU 探测失败时仍可读取内存数据。
 
-在仓库根目录执行 `pip install -e .`。启动 `flowllm start` 后，从另一终端运行 `flowllm help`，此时 Job 已启用，但对外不可见。执行 `flowllm daemon stop` 停服。若要在本地开放查询，在两个终端中设置相同的私密 `FLOWLLM_TOKEN`，再重启服务。
+只安装发布包 `pip install flowllm` 也能使用 Machine。启动 `flowllm start` 后，从另一终端运行 `flowllm help`，此时 Job 已启用，但对外不可见。执行 `flowllm daemon stop` 停服。若要在本地开放查询，在两个终端中设置相同的私密 `FLOWLLM_TOKEN`，再重启服务。
 
 ```sh
 flowllm start jobs.machine.machine_status.expose=true

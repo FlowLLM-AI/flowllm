@@ -49,6 +49,9 @@ function reader(page, site, link, other) {
   const i = peers.indexOf(page)
   const adjacent = (p, label) => p ? `<a href="${link(p.key)}"><small>${label}</small>${escape(p.label)}</a>` : '<span></span>'
   const source = `<a class="source" href="${repo}/blob/main/${file}">${t('View source', '查看源码')}${icon('external')}</a>`
+  const implementation = page.implementation
+    ? `<a class="implementation" href="${page.implementation.url}">${icon('steps')}${page.implementation.label}</a>`
+    : ''
   const outline = t('On this page', '本页目录')
   const parallel = toc.length === other.toc.length && toc.every((h, i) => h.tag === other.toc[i].tag)
   const links = toc.map((h, i) => {
@@ -62,7 +65,8 @@ function reader(page, site, link, other) {
       <div class="breadcrumb"><a href="${link(peers[0].key)}">${page.section}</a>${icon('next')}${page.group}</div>
       <h1>${escape(title)}</h1>
       <details class="outline"><summary>${outline}</summary>${links}</details>
-      ${page.article}${source}
+      ${page.article}
+      <div class="sources">${source}${implementation}</div>
       <nav class="pager">${adjacent(peers[i - 1], t('Previous', '上一篇'))}${adjacent(peers[i + 1], t('Next', '下一篇'))}</nav>
     </article>
     <aside><strong>${outline}</strong>${links}${source}</aside>

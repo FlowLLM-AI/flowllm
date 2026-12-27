@@ -126,11 +126,29 @@ test('site keywords and the English tagline match the Python package', () => {
 test('SVG assets and README badges use English labels in both languages', () => {
   for (const path of files) {
     if (path.endsWith('.svg')) assert.doesNotMatch(read(path), /\p{Script=Han}/u, path)
+    if (path.endsWith('.html')) {
+      for (const [svg] of read(path).matchAll(/<svg\b[^>]*>[\s\S]*?<\/svg>/g)) {
+        assert.doesNotMatch(svg, /\p{Script=Han}/u, path)
+      }
+    }
   }
   for (const file of ['README.md', 'README_ZH.md']) {
     const markdown = readFileSync(new URL('../../' + file, import.meta.url), 'utf8')
     for (const [, src] of markdown.matchAll(/<img src="(https:\/\/img\.shields\.io\/[^"]+)"/g)) {
       assert.doesNotMatch(decodeURIComponent(src), /\p{Script=Han}/u, file)
+    }
+  }
+})
+
+test('figures and generated artwork leave the canvas transparent', () => {
+  const diagrams = [...files].filter(path => path.endsWith('.svg')).map(read)
+  const inline = read('index.html').match(/<svg\b[^>]*>[\s\S]*?<\/svg>/g)
+  for (const svg of [...diagrams, ...inline]) {
+    const [, width, height] = svg.match(/viewBox="0 0 (\d+) (\d+)"/)
+    for (const [rect] of svg.matchAll(/<rect\b[^>]*>/g)) {
+      const w = rect.match(/\bwidth="(.*?)"/)?.[1]
+      const h = rect.match(/\bheight="(.*?)"/)?.[1]
+      assert.ok(!([width, '100%'].includes(w) && [height, '100%'].includes(h)), rect)
     }
   }
 })
@@ -170,16 +188,21 @@ test('contribution links use the root guide in the current language', () => {
   }
 })
 
-test('quickstarts install FlowDemo, start it with defaults and call greet', () => {
+test('PyPI starts the reference app before the independent source tutorial', () => {
   const install = 'pip install -e ./examples'
-  const setup = 'git clone https://github.com/FlowLLM-AI/flowllm.git\ncd flowllm\n' + install
+  const setup = 'git clone https://github.com/FlowLLM-AI/flowllm.git\ncd flowllm\npip install -e . -e ./examples'
+  const release = ['pip install flowllm\nflowllm start', 'flowllm health_check --json\nflowllm version\nflowllm help', 'flowllm daemon stop']
   const calls = ['flowdemo start', 'flowdemo greet name=Flow']
   for (const [lang, prefix] of [['en', ''], ['zh', 'zh/']]) {
     const guide = prefix + 'start/quickstart/'
     for (const path of [prefix, prefix + 'developers/readme/', prefix + 'start/flowdemo/', guide]) {
       const { blocks, refs, sections } = pages.get(path)
+      if (path !== prefix + 'start/flowdemo/') {
+        assert.deepEqual(blocks.slice(0, 3), release, path)
+        assert.ok(blocks.indexOf(setup) > 2)
+      }
       if (path === guide) {
-        assert.deepEqual(sections.map(s => blocks[s.firstBlock]), [setup, ...calls], path)
+        assert.deepEqual(sections.map(s => blocks[s.firstBlock]), [release[0], setup, ...calls], path)
         assert.ok(refs.some(([to, id]) => to === prefix + 'reference/interfaces/' && id), path)
       } else {
         const first = path === prefix + 'start/flowdemo/' ? install : setup
@@ -203,7 +226,7 @@ test('quickstarts install FlowDemo, start it with defaults and call greet', () =
 
 test('each quickstart step has matching examples in the English and Chinese tables', () => {
   function examples(lang) {
-    const tables = pages.get((lang === 'zh' ? 'zh/' : '') + 'start/quickstart/').sections.map(s => [...s.examples])
+    const tables = pages.get((lang === 'zh' ? 'zh/' : '') + 'start/quickstart/').sections.slice(1).map(s => [...s.examples])
     const command = `flowdemo run greet name=Flow language=${lang}`
     const index = tables[2].indexOf(command)
     assert.ok(index >= 0, command)
@@ -272,10 +295,10 @@ test('language switches are reciprocal and stay in the same tab', () => {
 
 test('five tabs own every page, sidebar group, directory link and adjacent pair', () => {
   const groups = {
-    start: [['overview','quickstart'], ['flowdemo','web']],
+    start: [['overview','quickstart'], ['flowdemo','news','web']],
     concepts: [['architecture','steps'], ['jobs','tasks']],
-    guide: [['skill','agents'], ['deployment','troubleshooting']],
-    developers: [['first-app','embedding','plugins'], ['readme','contributing']],
+    guide: [['machine'], ['agents','skill'], ['deployment','troubleshooting']],
+    developers: [['first-app','embedding'], ['plugins','testing'], ['readme','contributing']],
     reference: [['interfaces'], ['configuration','builtin-jobs']],
   }
   const expected = new Set()
@@ -399,5 +422,45 @@ test('the troubleshooting guide enables machine_status before sampling and stops
     assert.ok(start >= 0)
     assert.ok(inline.has('FLOWLLM_TOKEN'))
     assert.match(blocks[start + 1], /^flowllm machine_status .*\nflowllm daemon stop$/)
+  }
+})
+
+test('both editions share runnable News commands and keep Machine private by default', () => {
+  for (const prefix of ['', 'zh/']) {
+    const news = pages.get(prefix + 'start/news/')
+    const machine = pages.get(prefix + 'guide/machine/')
+    assert.deepEqual(JSON.parse(news.blocks.find(code => code.startsWith('{'))), { A: 2, B: 1 })
+    for (const command of ['flowdemo start \'plugins=["news"]\'', 'flowdemo news_report \'sources=["A","B","A"]\'']) {
+      assert.ok(news.blocks.includes(command))
+      assert.ok(pages.get(prefix).blocks.includes(command))
+    }
+    assert.ok(news.blocks.includes('flowllm start \'plugins=["machine","news"]\''))
+    assert.ok(machine.blocks.includes('flowllm start jobs.machine.machine_status.expose=true'))
+    assert.ok(machine.blocks.at(-1).endsWith('flowllm daemon stop'))
+  }
+})
+
+test('each guide links its Markdown and an implementation, config or test', () => {
+  for (const page of pages.values()) {
+    if (page.tab === 'home') continue
+    const html = read(page.path + 'index.html')
+    assert.match(html, /class="implementation" href="https:\/\/github.com\//, page.path)
+    assert.match(page.source, /\.md$/, page.path)
+  }
+})
+
+test('the overview remains usable without animation and never calls out to other files', () => {
+  const figure = read('figure/flowllm-design-animated.svg')
+  assert.match(figure, /aria-labelledby="title desc"/)
+  assert.match(figure, /prefers-reduced-motion:no-preference/)
+  assert.match(figure, /prefers-color-scheme:dark/)
+  assert.doesNotMatch(figure, /<(script|image|foreignObject)\b|href="(?!#)/)
+  for (const name of ['FlowDemo', 'GreetStep', 'Greeter', 'Hello, Flow!', '/jobs/greet', '/mcp']) {
+    assert.ok(figure.includes(name), name)
+  }
+  for (const prefix of ['', 'zh/']) {
+    for (const path of ['developers/readme/', 'start/flowdemo/', 'start/overview/']) {
+      assert.ok(pages.get(prefix + path).refs.some(([file]) => file === 'figure/flowllm-design-animated.svg'))
+    }
   }
 })

@@ -6,7 +6,7 @@ Import [FlowDemo](../../../examples/flowdemo/core/application.py) to run the sam
 
 ## Call a job directly
 
-[Install FlowDemo](../start/quickstart.md).
+[Install FlowDemo](../start/quickstart.md#install-from-source-and-try-flowdemo).
 
 ```python
 import asyncio
@@ -25,7 +25,7 @@ The output is `Hello, Flow!`. A long-running host can call `await app.start()` o
 
 ## Reuse resources opened by the host
 
-Install FlowLLM with `pip install -e .` in the repository root. `borrowed` matches components by type and instance name. The host manages their lifecycle.
+Use `pip install flowllm` or the reference app from the same source checkout. `borrowed` matches components by type and instance name. The host manages their lifecycle.
 
 ```python
 import asyncio
@@ -94,4 +94,4 @@ For a [Step](../concepts/steps.md) that calls another service, declare `Ref(Base
 
 The worker uses `daemon_client` for its private connection to the daemon. It supplies a running `LocalDaemonClient` to management steps through `Ref(BaseDaemonClient)`. This connection needs no separate port or token configuration.
 
-[Develop plugins](plugins.md) · [Application source](https://github.com/agentscope-ai/ReMe/blob/main/reme/app/core/application.py) · [Documentation](../index.md)
+[Develop plugins](plugins.md) · [Application source](https://github.com/agentscope-ai/ReMe/blob/ad7c0ddab389fd13e61849c92f5099cfaf4e6bb3/reme/app/core/application.py) · [Documentation](../index.md)

@@ -2,6 +2,8 @@
 
 [中文](../../zh/concepts/steps.md)
 
+Compare a greeting with a [source count](../start/news.md). Each step gets a request. The greeting uses a shared [Greeter](../../../examples/flowdemo/core/components/greeter.py), and the report uses a shared [SourceCounter](../../../examples/flowdemo/plugins/news/components/counter.py). The counter creates a new tally for each call, so one client’s counts never enter the next request.
+
 [FlowDemo](../developers/first-app.md) creates a new Step for each invocation. Its two jobs share the same Greeter component.
 
 ## Share a component

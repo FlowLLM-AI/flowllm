@@ -6,7 +6,7 @@
 
 ## 直接调用
 
-[安装 FlowDemo](../start/quickstart.md)。
+[安装 FlowDemo](../start/quickstart.md#从源码安装并体验-flowdemo)。
 
 ```python
 import asyncio
@@ -25,7 +25,7 @@ asyncio.run(main())
 
 ## 复用宿主已经打开的资源
 
-在仓库根目录执行 `pip install -e .` 安装 FlowLLM。`borrowed` 按组件类型与实例名匹配，由宿主管理生命周期。
+可用 `pip install flowllm` 安装参考应用，也可复用源码环境里的 FlowLLM。`borrowed` 按组件类型与实例名匹配，由宿主管理生命周期。
 
 ```python
 import asyncio
@@ -94,4 +94,4 @@ asyncio.run(main())
 
 `daemon_client` 是 Worker 到 Daemon 的内部通道。管理 Step 声明 `Ref(BaseDaemonClient)`，由 Worker 提供已启动的 `LocalDaemonClient`，无需为这条连接单独配置端口或令牌。
 
-[插件开发](plugins.md) · [应用源码](https://github.com/agentscope-ai/ReMe/blob/main/reme/app/core/application.py) · [文档首页](../index.md)
+[插件开发](plugins.md) · [应用源码](https://github.com/agentscope-ai/ReMe/blob/ad7c0ddab389fd13e61849c92f5099cfaf4e6bb3/reme/app/core/application.py) · [文档首页](../index.md)

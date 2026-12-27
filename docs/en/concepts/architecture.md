@@ -2,7 +2,9 @@
 
 [中文](../../zh/concepts/architecture.md)
 
-[FlowDemo](../../../examples/flowdemo/core/application.py) uses one `Greeter` component for two jobs. `languages` lists supported languages and `greet` returns a greeting in the chosen language. Both jobs belong to the same [Application](https://github.com/agentscope-ai/ReMe/blob/main/reme/app/core/application.py).
+Follow the [source example](../start/quickstart.md#install-from-source-and-try-flowdemo) below, or use [Machine](../guide/machine.md) to trace a job in the published application. Both rely on the same application framework.
+
+[FlowDemo](../../../examples/flowdemo/core/application.py) uses one `Greeter` component for two jobs. `languages` lists supported languages and `greet` returns a greeting in the chosen language. Both jobs belong to the same [Application](https://github.com/agentscope-ai/ReMe/blob/ad7c0ddab389fd13e61849c92f5099cfaf4e6bb3/reme/app/core/application.py).
 
 The CLI and HTTP clients call `/jobs/greet`. MCP clients reach the same service at `/mcp`. The Python SDK can call the application directly in the current process.
 

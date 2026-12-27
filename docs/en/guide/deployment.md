@@ -2,7 +2,9 @@
 
 [中文](../../zh/guide/deployment.md)
 
-Run `flowdemo start` to serve FlowDemo, or `flowllm start` for the reference app. Each workspace instance has one daemon supervising the service worker and managed tasks. Stop any app already using port 8080 before starting another.
+Use [the published package](../start/quickstart.md) to deploy FlowLLM. The commands beginning with `flowdemo` require the separate [source example](../start/quickstart.md#install-from-source-and-try-flowdemo). Both apps default to port 8080. Stop the active instance from its launch directory before switching.
+
+Each workspace instance has one daemon supervising the service worker and managed tasks.
 
 Start the daemon on Linux or macOS. A Windows CLI can connect to the service using `--url`.
 
@@ -14,8 +16,8 @@ Choose one row for the default port. Start in terminal A and call from terminal 
 
 | Terminal A | Terminal B | Default workspace | MCP tools |
 | --- | --- | --- | --- |
-| `flowdemo start` | `flowdemo greet name=Flow` | `.flowdemo/` | `greet`, `languages`, `version`, `help`, `health_check` |
 | `flowllm start` | `flowllm version` | `.flowllm/` | `version`, `health_check`, `help` |
+| `flowdemo start` | `flowdemo greet name=Flow` | `.flowdemo/` | `greet`, `languages`, `version`, `help`, `health_check` |
 
 ## Startup options and client addresses
 
@@ -75,7 +77,7 @@ For a remote server set `service.host=0.0.0.0` after configuring authentication.
 
 ## Manage the FlowLLM service
 
-Install FlowLLM with `pip install -e .` in the repository root. The app name selects `FLOWLLM_TOKEN` and `FLOWLLM_URL`. Set credentials separately for each service.
+Use `pip install flowllm` or the reference app from the [source installation](../start/quickstart.md). The app name selects `FLOWLLM_TOKEN` and `FLOWLLM_URL`. Set credentials separately for each service.
 
 ### 1. Choose a workspace and port
 

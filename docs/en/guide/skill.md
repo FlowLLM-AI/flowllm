@@ -8,7 +8,7 @@ Use a short hand-written guide for the workflow. The service describes the comma
 
 ## Check the service
 
-[Start FlowDemo](../start/quickstart.md) in terminal A. In terminal B, run `flowdemo help` to list the jobs, then inspect the greeting parameters.
+[Start FlowDemo](../start/quickstart.md#install-from-source-and-try-flowdemo) in terminal A. In terminal B, run `flowdemo help` to list the jobs, then inspect the greeting parameters.
 
 <!-- example inspect -->
 

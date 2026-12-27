@@ -6,7 +6,7 @@ FlowDemo includes a greeting form. Change the name in your browser, then send th
 
 ## Start the local page
 
-[Install FlowDemo](quickstart.md). In terminal A, run this command from the repository root. A separate workspace and port let you keep the first demo running.
+[Install FlowDemo](quickstart.md#install-from-source-and-try-flowdemo). In terminal A, run this command from the repository root. A separate workspace and port let you keep the first demo running.
 
 Set the same `FLOWDEMO_TOKEN` in both terminals. Sign in to the browser as `studio` with the token as the password.
 

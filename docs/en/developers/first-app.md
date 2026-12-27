@@ -2,7 +2,7 @@
 
 [中文](../../zh/developers/first-app.md)
 
-Use [FlowDemo](../../../examples/) as a working project. [Install it](../start/quickstart.md), run a greeting, then follow these files to build your own application.
+Use [FlowDemo](../../../examples/) as a working project. [Install it](../start/quickstart.md#install-from-source-and-try-flowdemo), run a greeting, then follow these files to build your own application.
 
 ## Define the request and behavior
 

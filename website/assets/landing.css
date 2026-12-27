@@ -56,8 +56,12 @@ h2:lang(zh) { line-height:1.22; letter-spacing:-.035em }
 .choices button[aria-pressed=true] { background:var(--ink); color:var(--bg) }
 .choices button:hover:not([aria-pressed=true]) { color:var(--link); background:var(--hover) }
 .workbench,.split { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); text-align:left }
-.workbench { max-width:1080px; border-radius:24px; background:var(--bg); margin-inline:auto; box-shadow:0 16px 55px -26px #16396730 }
+.workbench { max-width:1080px; border-radius:24px; background:var(--bg); margin-inline:auto; border:1px solid var(--border); box-shadow:0 16px 55px -26px #16396730 }
 .workbench>div { display:flex; flex-direction:column; padding:clamp(20px,2.2vw,36px) }
+.release { margin-top:32px }
+.shutdown { max-width:720px; margin:28px auto 0; text-align:left }
+.shutdown .code-block { background:var(--bg) }
+.shutdown .code-head { line-height:1.45 }
 .workbench .code-block { border:0; background:none; border-radius:0 }
 .workbench .code-head { padding:0 0 12px; border:0; font-size:13px; font-family:Geist,sans-serif; font-weight:540 }
 .workbench pre { padding:0; font-size:clamp(12px,1.03vw,14px) }

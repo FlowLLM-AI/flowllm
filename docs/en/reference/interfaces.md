@@ -2,7 +2,7 @@
 
 [中文](../../zh/reference/interfaces.md)
 
-Follow the [quickstart](../start/quickstart.md) to run `flowdemo start` in terminal A. Use terminal B for the CLI, HTTP and MCP examples below. The default service URL is `http://127.0.0.1:8080`. The SDK runs directly in a Python process.
+Follow the [quickstart](../start/quickstart.md#install-from-source-and-try-flowdemo) to run `flowdemo start` in terminal A. Use terminal B for the CLI, HTTP and MCP examples below. The default service URL is `http://127.0.0.1:8080`. The SDK runs directly in a Python process.
 
 See [deployment](../guide/deployment.md) to change the address or enable authentication. HTTP and MCP use a bearer token. The CLI reads `FLOWDEMO_TOKEN` from the environment.
 
@@ -163,4 +163,4 @@ A cancelled job reports `metadata.error.code=cancelled`. A cancellation leaves f
 
 Set `web_assets = "flowdemo:static"` in Python. The package must include `index.html` and its assets. If the earlier service is still running, stop it with `flowdemo daemon stop`. Set `FLOWDEMO_TOKEN`, run `flowdemo start service.web.enabled=true` and open `http://127.0.0.1:8080/`. Sign in as `studio` with the service token. The browser and CLI both use `/jobs/greet` and the same service token. Browser responses include less metadata. See [configuration](configuration.md) and the [web walkthrough](../start/web.md).
 
-[HTTP implementation](https://github.com/agentscope-ai/ReMe/blob/main/reme/app/services/http/server.py) · [Built-in jobs](builtin-jobs.md) · [Documentation](../index.md)
+[HTTP implementation](https://github.com/agentscope-ai/ReMe/blob/ad7c0ddab389fd13e61849c92f5099cfaf4e6bb3/reme/app/services/http/server.py) · [Built-in jobs](builtin-jobs.md) · [Documentation](../index.md)

@@ -2,6 +2,8 @@
 
 [English](../../en/concepts/steps.md)
 
+比较一句问候和一次[来源统计](../start/news.md)。每次调用都有一份独立请求。问候复用 [Greeter](../../../examples/flowdemo/core/components/greeter.py)，统计复用 [SourceCounter](../../../examples/flowdemo/plugins/news/components/counter.py)。后者每次调用都重新计数，前一位用户的结果不会进入下一次请求。
+
 [FlowDemo](../developers/first-app.md) 每次调用都创建新的 Step。两个任务共用同一个 Greeter 组件。
 
 ## 共享组件

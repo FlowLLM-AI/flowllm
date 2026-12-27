@@ -5,12 +5,12 @@
   <defs>
     <style>
       :root {
-        --edge:#d1dbe8; --track:#94a6bf;
+        --edge:#d1dbe8; --track:#6a829e;
         --ink:#1e2c41; --code:#394b64; --muted:#526681; --blue:#4275da; --teal:#087d71;
       }
       @media (prefers-color-scheme:dark) {
         :root {
-          --edge:#405067; --track:#7386a0;
+          --edge:#405067; --track:#839cbc;
           --ink:#eef3fb; --code:#d0daeb; --muted:#a9bdd4; --blue:#85b4ff; --teal:#62d7c1;
         }
       }

@@ -2,6 +2,8 @@
 
 [English](../../en/guide/troubleshooting.md)
 
+**安装 FlowLLM 后提示 `flowdemo: command not found`？** 发布包提供 `flowllm`。要用 `flowdemo` 或 News，需要安装[源码示例](../start/quickstart.md#从源码安装并体验-flowdemo)。如果找不到主机指标，先[检查 Machine 的可见性](machine.md)。
+
 使用启动应用时的命令名。下文以 `flowllm` 为例。排查 FlowDemo 时，先运行 `flowdemo health_check` 和 `flowdemo help name=greet`。管理命令需要[开启管理功能并配置凭证](deployment.md)。
 
 ## 先做三项检查
@@ -87,4 +89,4 @@ asyncio.run(main())
 
 可订阅 `job.started`、`job.succeeded`、`job.failed`、`job.cancelled` 等事件。`subscribe` 返回取消订阅的函数。事件队列有容量限制，处理超时和队列满都可能造成漏报。要确认任务最终结果，回查任务记录。
 
-[事件分发实现](https://github.com/agentscope-ai/ReMe/blob/main/reme/app/core/events.py) · [错误码](../reference/interfaces.md) · [文档首页](../index.md)
+[事件分发实现](https://github.com/agentscope-ai/ReMe/blob/ad7c0ddab389fd13e61849c92f5099cfaf4e6bb3/reme/app/core/events.py) · [错误码](../reference/interfaces.md) · [文档首页](../index.md)

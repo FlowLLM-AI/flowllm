@@ -8,7 +8,7 @@
 
 ## 检查服务
 
-在终端 A [启动 FlowDemo](../start/quickstart.md)。终端 B 先运行 `flowdemo help` 列出任务，再查看问候任务的参数。
+在终端 A [启动 FlowDemo](../start/quickstart.md#从源码安装并体验-flowdemo)。终端 B 先运行 `flowdemo help` 列出任务，再查看问候任务的参数。
 
 <!-- example inspect -->
 

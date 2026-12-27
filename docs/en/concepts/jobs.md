@@ -2,6 +2,8 @@
 
 [中文](../../zh/concepts/jobs.md)
 
+Use the [reference app](../guide/machine.md) for a single metrics snapshot. For a scheduled sample, the scheduler needs an enabled job. External visibility is a separate choice. A schedule can invoke an internal job without publishing the host’s metrics.
+
 A Job executes an ordered list of Steps. It accepts one request and returns one response. A client that wants progress can stream the same job.
 
 ![One job supports direct calls, streaming, intervals and cron](../../figure/jobs.svg)

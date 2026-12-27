@@ -89,10 +89,10 @@ defaults:
 
 ## 3. Install and try it
 
-From the repository root, install the example project once. If you already installed FlowDemo, skip the first command. In terminal A, stop any previous FlowDemo service and start a new one with News enabled.
+Use the [source checkout](../start/quickstart.md). In the repository root, install both packages if needed. Stop any service using port 8080 in its launch directory, then start FlowDemo in terminal A.
 
 ```sh
-python -m pip install -e ./examples
+python -m pip install -e . -e ./examples
 flowdemo plugin list name=news
 flowdemo config check 'plugins=["news"]'
 flowdemo start 'plugins=["news"]'
@@ -106,7 +106,7 @@ flowdemo news_report 'sources=["A","B","A"]'
 flowdemo daemon stop
 ```
 
-Expect `Hello, Flow!` and `{"A": 2, "B": 1}`. To try the same plugin with the [reference app](../../../flowllm/core/application.py), install the reference app with `pip install -e .` and run `flowllm start 'plugins=["news"]'` in terminal A. Call `flowllm news_report 'sources=["A","B","A"]'` in terminal B and stop it with `flowllm daemon stop`.
+Expect `Hello, Flow!` and `{"A": 2, "B": 1}`. [Repeat the count in FlowLLM](../start/news.md) using the same installation. Then [verify discovery and permissions](testing.md).
 
 ## 4. Dependencies and overrides
 
@@ -130,7 +130,7 @@ The [reference app](../../../flowllm/core/application.py) imports `Application` 
 2. The [step](../../../flowllm/plugins/machine/steps/status.py) uses `@register("machine_status_step")` and `machine = Ref(Machine)`. Its `input_model` validates the requested sections. The shared component samples only those sections, caching each for five seconds.
 3. `execute(self, ctx)` returns the metrics as `answer`. Check each entry in `answer.sections`. For example, if a GPU probe fails, the response can still include memory data.
 
-Install with `pip install -e .`. Run `flowllm start` and inspect `flowllm help` from another terminal. The job is enabled but hidden. Stop the service with `flowllm daemon stop`. To publish it locally, set the same private `FLOWLLM_TOKEN` in both terminals, then start the service again.
+Machine also works with `pip install flowllm` alone. Run `flowllm start` and inspect `flowllm help` from another terminal. The job is enabled but hidden. Stop the service with `flowllm daemon stop`. To publish it locally, set the same private `FLOWLLM_TOKEN` in both terminals, then start the service again.
 
 ```sh
 flowllm start jobs.machine.machine_status.expose=true

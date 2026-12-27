@@ -4,7 +4,7 @@
 
 FlowLLM and FlowDemo share a default port. If FlowDemo is still running, use `flowdemo daemon stop` in its launch directory or [select another port](../guide/deployment.md).
 
-Install the reference app with `pip install -e .` in the repository root. Run `flowllm start` in terminal A and check the service in terminal B.
+Install with `pip install flowllm`, or use the [source installation](../start/quickstart.md). Start `flowllm start` in terminal A and check the service in terminal B.
 
 ```sh
 flowllm health_check
@@ -17,20 +17,20 @@ CLI, HTTP and MCP report the server version. The embedded SDK reports the instal
 
 ## Built-in jobs at a glance
 
-All apps load six jobs from [the framework defaults](https://github.com/agentscope-ai/ReMe/blob/main/reme/app/builtin/config/default.yaml). A managed service adds `manage_service` and `manage_task` from [managed.yaml](https://github.com/agentscope-ai/ReMe/blob/main/reme/app/builtin/config/managed.yaml). These eight jobs are independent of plugin selection.
+All apps load six jobs from [the framework defaults](https://github.com/agentscope-ai/ReMe/blob/ad7c0ddab389fd13e61849c92f5099cfaf4e6bb3/reme/app/builtin/config/default.yaml). A managed service adds `manage_service` and `manage_task` from [managed.yaml](https://github.com/agentscope-ai/ReMe/blob/ad7c0ddab389fd13e61849c92f5099cfaf4e6bb3/reme/app/builtin/config/managed.yaml). These eight jobs are independent of plugin selection.
 
 Only `version`, `help` and `health_check` are public by default. See [deployment](../guide/deployment.md) before publishing any management job.
 
 | Job | Step | Remote by default | Purpose |
 | --- | --- | --- | --- |
-| `version` | [VersionStep](https://github.com/agentscope-ai/ReMe/blob/main/reme/app/steps/system/version.py) | Yes | Read the application version |
-| `help` | [HelpStep](https://github.com/agentscope-ai/ReMe/blob/main/reme/app/steps/system/help.py) | Yes | Discover tools and inputs |
-| `health_check` | [HealthCheckStep](https://github.com/agentscope-ai/ReMe/blob/main/reme/app/steps/system/health_check.py) | Yes | Check worker readiness |
-| `manage_jobs` | [ManageJobsStep](https://github.com/agentscope-ai/ReMe/blob/main/reme/app/steps/management/manage_jobs.py) | No | Manage executions and schedules |
-| `manage_components` | [ManageComponentsStep](https://github.com/agentscope-ai/ReMe/blob/main/reme/app/steps/management/manage_components.py) | No | Inspect components and dependencies |
-| `manage_plugins` | [ManagePluginsStep](https://github.com/agentscope-ai/ReMe/blob/main/reme/app/steps/management/manage_plugins.py) | No | Inspect enabled plugins |
-| `manage_service` | [ManageServiceStep](https://github.com/agentscope-ai/ReMe/blob/main/reme/app/steps/management/manage_service.py) | No | Manage the worker for this service |
-| `manage_task` | [ManageTaskStep](https://github.com/agentscope-ai/ReMe/blob/main/reme/app/steps/management/manage_task.py) | No | Manage independent tasks |
+| `version` | [VersionStep](https://github.com/agentscope-ai/ReMe/blob/ad7c0ddab389fd13e61849c92f5099cfaf4e6bb3/reme/app/steps/system/version.py) | Yes | Read the application version |
+| `help` | [HelpStep](https://github.com/agentscope-ai/ReMe/blob/ad7c0ddab389fd13e61849c92f5099cfaf4e6bb3/reme/app/steps/system/help.py) | Yes | Discover tools and inputs |
+| `health_check` | [HealthCheckStep](https://github.com/agentscope-ai/ReMe/blob/ad7c0ddab389fd13e61849c92f5099cfaf4e6bb3/reme/app/steps/system/health_check.py) | Yes | Check worker readiness |
+| `manage_jobs` | [ManageJobsStep](https://github.com/agentscope-ai/ReMe/blob/ad7c0ddab389fd13e61849c92f5099cfaf4e6bb3/reme/app/steps/management/manage_jobs.py) | No | Manage executions and schedules |
+| `manage_components` | [ManageComponentsStep](https://github.com/agentscope-ai/ReMe/blob/ad7c0ddab389fd13e61849c92f5099cfaf4e6bb3/reme/app/steps/management/manage_components.py) | No | Inspect components and dependencies |
+| `manage_plugins` | [ManagePluginsStep](https://github.com/agentscope-ai/ReMe/blob/ad7c0ddab389fd13e61849c92f5099cfaf4e6bb3/reme/app/steps/management/manage_plugins.py) | No | Inspect enabled plugins |
+| `manage_service` | [ManageServiceStep](https://github.com/agentscope-ai/ReMe/blob/ad7c0ddab389fd13e61849c92f5099cfaf4e6bb3/reme/app/steps/management/manage_service.py) | No | Manage the worker for this service |
+| `manage_task` | [ManageTaskStep](https://github.com/agentscope-ai/ReMe/blob/ad7c0ddab389fd13e61849c92f5099cfaf4e6bb3/reme/app/steps/management/manage_task.py) | No | Manage independent tasks |
 
 ## Basic queries
 
@@ -42,7 +42,7 @@ Only `version`, `help` and `health_check` are public by default. See [deployment
 
 ## FlowLLM Machine plugin
 
-The [Machine plugin](../developers/plugins.md) adds `machine.machine_status`. To publish it locally, set the same private `FLOWLLM_TOKEN` in both terminals and run `flowllm start jobs.machine.machine_status.expose=true`. Then call `flowllm machine_status 'sections=["memory"]' --json` and inspect `answer.sections.memory.status`, `data`, `reason` and `sampled_at`. Choose one or more distinct names in `sections`.
+The [Machine plugin](../guide/machine.md) adds `machine.machine_status`. To publish it locally, set the same private `FLOWLLM_TOKEN` in both terminals and run `flowllm start jobs.machine.machine_status.expose=true`. Then call `flowllm machine_status 'sections=["memory"]' --json` and inspect `answer.sections.memory.status`, `data`, `reason` and `sampled_at`. Choose one or more distinct names in `sections`.
 
 `machine_status` accepts `system`, `cpu`, `memory`, `swap`, `gpu`, `disk` and `network`. Omit `sections` to request all sections. Add `--json` to CLI calls for the complete response including metadata.
 
@@ -132,4 +132,4 @@ To manage tasks, enable `jobs.builtin.manage_task.expose=true` at startup with a
 | `cleanup` | `retention_days` | `name`, `limit=100`, `dry_run=true` | Filter by a positive number of days. Preview only by default. |
 | `stats` | — | `name` | Count tasks by state |
 
-Parameter definitions for [jobs, components, and plugins](https://github.com/agentscope-ai/ReMe/blob/main/reme/app/schema/management.py), [services](https://github.com/agentscope-ai/ReMe/blob/main/reme/app/schema/daemon.py), and [independent tasks](https://github.com/agentscope-ai/ReMe/blob/main/reme/app/schema/task.py). [Documentation](../index.md)
+Parameter definitions for [jobs, components, and plugins](https://github.com/agentscope-ai/ReMe/blob/ad7c0ddab389fd13e61849c92f5099cfaf4e6bb3/reme/app/schema/management.py), [services](https://github.com/agentscope-ai/ReMe/blob/ad7c0ddab389fd13e61849c92f5099cfaf4e6bb3/reme/app/schema/daemon.py), and [independent tasks](https://github.com/agentscope-ai/ReMe/blob/ad7c0ddab389fd13e61849c92f5099cfaf4e6bb3/reme/app/schema/task.py). [Documentation](../index.md)

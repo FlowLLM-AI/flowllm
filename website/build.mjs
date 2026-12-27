@@ -116,6 +116,32 @@ function destination(page, url) {
   return `${repo}/${statSync(file).isDirectory() ? 'tree' : 'blob'}/main/${file}${suffix}`
 }
 
+// Each guide points to the implementation or check a reader can inspect next.
+const implementations = {
+  overview: 'flowllm/core/application.py',
+  quickstart: 'pyproject.toml',
+  flowdemo: 'examples/flowdemo/core/application.py',
+  news: 'examples/flowdemo/plugins/news/steps/report.py',
+  web: 'examples/flowdemo/static/assets/demo.js',
+  architecture: 'examples/flowdemo/builtin/config/default.yaml',
+  steps: 'examples/flowdemo/core/components/greeter.py',
+  jobs: 'examples/flowdemo/core/steps/greetings.py',
+  machine: 'flowllm/plugins/machine/components/local.py',
+  skill: 'examples/flowdemo/core/steps/greetings.py',
+  agents: 'tests/integration/test_flowdemo.py',
+  deployment: 'flowllm/builtin/config/default.yaml',
+  troubleshooting: 'tests/integration/test_flowllm.py',
+  'first-app': 'examples/flowdemo/core/application.py',
+  embedding: 'tests/integration/test_flowdemo.py',
+  plugins: 'examples/flowdemo/plugins/news/plugin.yaml',
+  testing: 'tests/integration/test_flowdemo.py',
+  readme: 'flowllm/core/application.py',
+  contributing: '.github/workflows/ci-python-tests.yml',
+  interfaces: 'tests/integration/test_flowdemo.py',
+  configuration: 'examples/flowdemo/builtin/config/default.yaml',
+  'builtin-jobs': 'flowllm/plugins/machine/plugin.yaml',
+}
+
 const samples = { en: {}, zh: {} }
 const example = /^<!-- example (\w+) -->\s*$/
 const md = new MarkdownIt({ html: true }).disable('html_inline')
@@ -131,6 +157,15 @@ md.renderer.rules.fence = (tokens, i, options, env) => codeBlock(tokens[i].conte
 md.renderer.rules.table_open = () => '<div class="table-wrap"><table>'
 md.renderer.rules.table_close = () => '</table></div>'
 function parse(page) {
+  const implementation = implementations[page.key]
+  if (implementation) {
+    if (!existsSync(implementation)) throw Error('Missing implementation ' + implementation)
+    page.implementation = { label: implementation, url: repo + '/blob/main/' + implementation }
+  } else if (page.key === 'tasks') {
+    const runner = page.body.match(/https:\/\/github\.com\/agentscope-ai\/ReMe\/blob\/[^/]+\/reme\/app\/task\/runner\.py/)
+    if (!runner) throw Error('Missing link to the shared task runner in ' + page.file)
+    page.implementation = { label: 'reme/app/task/runner.py', url: runner[0] }
+  }
   const slugger = new Slugger()
   const tokens = md.parse(page.body, page)
   page.toc = []
@@ -187,7 +222,7 @@ for (const page of sources.values()) parse(page)
 for (const site of sites.values()) {
   const { lang, pages, home } = site
   const demo = samples[lang]
-  for (const name of ['setup', 'start', 'run', 'tool', 'http', 'mcp', 'sdk', 'response', 'inspect', 'excerpt', 'agent']) {
+  for (const name of ['release', 'verify', 'stop', 'newsStart', 'newsCall', 'newsResult', 'setup', 'start', 'run', 'tool', 'http', 'mcp', 'sdk', 'response', 'inspect', 'excerpt', 'agent']) {
     if (!demo[name]) throw Error('Missing ' + lang + ' example ' + name)
   }
   const { answer, metadata } = JSON.parse(demo.response)
