@@ -232,6 +232,15 @@ async def test_daemon_locates_the_launch_workspace(tmp_path, monkeypatch):
     assert await cli(Application, args) == 12345
 
 
+async def test_invalid_service_is_rejected_before_a_request(monkeypatch):
+    config = {"service": ["invalid"]}
+    monkeypatch.setattr("flowllm.app.services.cli.commands.locate", lambda *_: config)
+    with pytest.raises(FlowError, match="service must be a mapping"):
+        Application.plan(config)
+    with pytest.raises(FlowError, match="service must be a mapping"):
+        await cli(Application, ["query", "--url", "http://explicit"])
+
+
 async def test_remote_cli_honors_the_configured_token_name(monkeypatch):
     class Client(Application):
         env_prefix = "CLIENT"

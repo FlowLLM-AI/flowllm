@@ -345,7 +345,8 @@ def test_restart_rejects_oversized_plan_before_worker_replacement(manager, monke
     assert manager.server.plan is plan
 
 
-async def test_spawn_failure_recovers_using_the_last_successful_launch(manager, monkeypatch):
+@pytest.mark.parametrize("source", ["cli", "yaml"])
+async def test_spawn_failure_replays_launch_inputs(manager, tmp_path, monkeypatch, source):
     import asyncio
     from unittest.mock import AsyncMock
 
@@ -355,7 +356,13 @@ async def test_spawn_failure_recovers_using_the_last_successful_launch(manager, 
     service = server.service
     service.state = "running"
     service.wid = "original"
-    request = ManageServiceRequest.validate({"action": "restart", "cli_args": {"service": {"port": 8124}}})
+    config = tmp_path / "service.yaml"
+    config.write_text("service: {port: 8123}")
+    server.activate(server.preflight({}, {"config": str(config)}))
+    if source == "yaml":
+        config.write_text("service: {port: 8124}")
+    overrides = {"service": {"port": 8124}} if source == "cli" else {}
+    request = ManageServiceRequest.validate({"action": "restart", "cli_args": overrides})
     receipt = service.manage(request, local=True)
     start = service.start
     attempts = []
@@ -370,7 +377,7 @@ async def test_spawn_failure_recovers_using_the_last_successful_launch(manager, 
     monkeypatch.setattr(service, "start", try_start)
     monkeypatch.setattr(asyncio, "create_subprocess_exec", AsyncMock(side_effect=OSError("spawn failed")))
     await asyncio.wait_for(service.monitor(), 3)
-    assert attempts == [8124, server.config.service.port]
+    assert attempts == [8124, 8123 if source == "cli" else 8124]
     assert service.restart_status(receipt["restart_id"])["state"] == "failed"
 
 

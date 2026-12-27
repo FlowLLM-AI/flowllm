@@ -163,4 +163,4 @@ asyncio.run(main())
 
 在应用类中声明 `web_assets="flowdemo:static"`，安装包需包含 `index.html` 和静态资源。设置 `FLOWLLM_TOKEN` 后运行 `flowdemo start service.web.enabled=true`，打开 `http://127.0.0.1:8080/`。浏览器用 `studio` 和服务令牌登录。页面和 CLI 共用 `/jobs/greet` 与服务令牌。浏览器响应精简了元数据。见[配置](configuration.md)和[页面示例](../start/web.md)。
 
-[HTTP 实现](https://github.com/agentscope-ai/ReMe/blob/213853648ef6e9f5220af82ce7574246e8df424b/app/services/http/server.py) · [内置 Job](builtin-jobs.md) · [文档首页](../index.md)
+[HTTP 实现](https://github.com/agentscope-ai/ReMe/blob/ab2c2812c42ac2b0e18775c76623613ae7b4f924/app/services/http/server.py) · [内置 Job](builtin-jobs.md) · [文档首页](../index.md)

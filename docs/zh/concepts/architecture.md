@@ -2,7 +2,7 @@
 
 [English](../../en/concepts/architecture.md)
 
-[FlowDemo](../../../flowdemo/flowdemo/__init__.py) 用一个 `Greeter` 组件完成两件事。`languages` 列出支持的语言，`greet` 按指定语言返回问候语。这两个操作都是 [Application](https://github.com/agentscope-ai/ReMe/blob/213853648ef6e9f5220af82ce7574246e8df424b/app/core/application.py) 里的 Job。
+[FlowDemo](../../../flowdemo/flowdemo/__init__.py) 用一个 `Greeter` 组件完成两件事。`languages` 列出支持的语言，`greet` 按指定语言返回问候语。这两个操作都是 [Application](https://github.com/agentscope-ai/ReMe/blob/ab2c2812c42ac2b0e18775c76623613ae7b4f924/app/core/application.py) 里的 Job。
 
 CLI 和 HTTP 通过 `/jobs/greet` 调用问候功能，MCP 通过 `/mcp` 访问同一个服务。Python SDK 可以在进程内直接调用应用。
 

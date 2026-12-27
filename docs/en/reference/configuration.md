@@ -101,4 +101,4 @@ The daemon retains the original launch environment and CLI arguments. Restart ca
 | `logging.max_file_mb` / `logging.backup_count` | 50 / 5 | Per-file size limit and number of rotated application logs |
 | `logging.total_limit_mb` / `logging.task_retention_days` | 1024 / 7 | Total log size threshold for cleanup and retention in days for task logs |
 
-[Configuration models and validation](https://github.com/agentscope-ai/ReMe/blob/213853648ef6e9f5220af82ce7574246e8df424b/app/schema/config.py) · [Built-in jobs and parameters](builtin-jobs.md) · [Documentation](../index.md)
+[Configuration models and validation](https://github.com/agentscope-ai/ReMe/blob/ab2c2812c42ac2b0e18775c76623613ae7b4f924/app/schema/config.py) · [Built-in jobs and parameters](builtin-jobs.md) · [Documentation](../index.md)

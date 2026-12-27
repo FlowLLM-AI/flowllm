@@ -100,7 +100,7 @@ testpaths = ["tests"]
 
 [tool.coverage.run]
 data_file = ".pytest_cache/.coverage"
-source_pkgs = ["flowllm", "flowllm.app"]
+source_pkgs = ["flowllm"]
 patch = ["subprocess"]
 sigterm = true
 

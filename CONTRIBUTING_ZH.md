@@ -23,7 +23,7 @@ python -m pip check
 | 目录 | 主要职责 |
 | --- | --- |
 | [FlowLLM](flowllm/) | 公开导入、包元数据和 CLI 入口 |
-| [共享应用框架](https://github.com/agentscope-ai/ReMe/tree/213853648ef6e9f5220af82ce7574246e8df424b/app) | 注册、请求、配置、组件、任务、服务、插件和调度 |
+| [共享应用框架](https://github.com/agentscope-ai/ReMe/tree/ab2c2812c42ac2b0e18775c76623613ae7b4f924/app) | 注册、请求、配置、组件、任务、服务、插件和调度 |
 | [同步脚本](scripts/sync_framework.py) | 链接开发源码或按锁定提交准备发布 |
 | [新闻插件](examples/news/) | 拥有独立入口和清单的安装示例 |
 | [示例](flowdemo/) / [测试](tests/) | 可安装的 FlowDemo、单元测试与跨进程验证 |

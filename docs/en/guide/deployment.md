@@ -123,9 +123,11 @@ flowllm daemon restart cli_args.logging.level=INFO
 flowllm daemon status
 ```
 
-A normal restart reuses the saved environment and arguments. If a referenced YAML file has changed, the launch settings must still pass validation. Stop and start the daemon when moving workspaces. Wait for `ready` before continuing.
+The daemon reuses the CLI arguments and environment from the last successful launch. The application rereads the selected YAML on every restart and recovery attempt. If preflight fails, the current worker keeps serving.
 
-The daemon fixes the editable variable names at launch. They include the original `service.token_env` and names the application declares in `launch_env`. A restart can select another token variable from that set. Current and previous token values stay masked in `get_launch`. If validation fails, the current worker keeps serving.
+If the new port is busy after the old worker stops, a failed CLI override is discarded. A port set in YAML still applies on each retry. If retries run out, the service stays offline. Free the port or correct the YAML, then run `flowllm daemon restart` in the same workspace. Stop and start the daemon when moving workspaces.
+
+The daemon fixes the editable variable names at launch. They include the original `service.token_env` and names the application declares in `launch_env`. A restart can select another token variable from that set. Current and previous token values stay masked in `get_launch`.
 
 ### 4. Drain and restart
 

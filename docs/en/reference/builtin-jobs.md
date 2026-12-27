@@ -21,15 +21,15 @@ The managed service has nine built-in jobs. Only `version`, `help` and `health_c
 
 | Job | Step | Remote by default | Purpose |
 | --- | --- | --- | --- |
-| `version` | [VersionStep](https://github.com/agentscope-ai/ReMe/blob/213853648ef6e9f5220af82ce7574246e8df424b/app/steps/system/version.py) | Yes | Read the application version |
-| `help` | [HelpStep](https://github.com/agentscope-ai/ReMe/blob/213853648ef6e9f5220af82ce7574246e8df424b/app/steps/system/help.py) | Yes | Discover tools and inputs |
-| `health_check` | [HealthCheckStep](https://github.com/agentscope-ai/ReMe/blob/213853648ef6e9f5220af82ce7574246e8df424b/app/steps/system/health_check.py) | Yes | Check worker readiness |
-| `machine_status` | [MachineStatusStep](https://github.com/agentscope-ai/ReMe/blob/213853648ef6e9f5220af82ce7574246e8df424b/app/steps/management/machine_status.py) | No | Read host resources |
-| `manage_jobs` | [ManageJobsStep](https://github.com/agentscope-ai/ReMe/blob/213853648ef6e9f5220af82ce7574246e8df424b/app/steps/management/manage_jobs.py) | No | Manage executions and schedules |
-| `manage_components` | [ManageComponentsStep](https://github.com/agentscope-ai/ReMe/blob/213853648ef6e9f5220af82ce7574246e8df424b/app/steps/management/manage_components.py) | No | Inspect components and dependencies |
-| `manage_plugins` | [ManagePluginsStep](https://github.com/agentscope-ai/ReMe/blob/213853648ef6e9f5220af82ce7574246e8df424b/app/steps/management/manage_plugins.py) | No | Inspect enabled plugins |
-| `manage_service` | [ManageServiceStep](https://github.com/agentscope-ai/ReMe/blob/213853648ef6e9f5220af82ce7574246e8df424b/app/steps/management/manage_service.py) | No | Manage the worker for this service |
-| `manage_task` | [ManageTaskStep](https://github.com/agentscope-ai/ReMe/blob/213853648ef6e9f5220af82ce7574246e8df424b/app/steps/management/manage_task.py) | No | Manage independent tasks |
+| `version` | [VersionStep](https://github.com/agentscope-ai/ReMe/blob/ab2c2812c42ac2b0e18775c76623613ae7b4f924/app/steps/system/version.py) | Yes | Read the application version |
+| `help` | [HelpStep](https://github.com/agentscope-ai/ReMe/blob/ab2c2812c42ac2b0e18775c76623613ae7b4f924/app/steps/system/help.py) | Yes | Discover tools and inputs |
+| `health_check` | [HealthCheckStep](https://github.com/agentscope-ai/ReMe/blob/ab2c2812c42ac2b0e18775c76623613ae7b4f924/app/steps/system/health_check.py) | Yes | Check worker readiness |
+| `machine_status` | [MachineStatusStep](https://github.com/agentscope-ai/ReMe/blob/ab2c2812c42ac2b0e18775c76623613ae7b4f924/app/steps/management/machine_status.py) | No | Read host resources |
+| `manage_jobs` | [ManageJobsStep](https://github.com/agentscope-ai/ReMe/blob/ab2c2812c42ac2b0e18775c76623613ae7b4f924/app/steps/management/manage_jobs.py) | No | Manage executions and schedules |
+| `manage_components` | [ManageComponentsStep](https://github.com/agentscope-ai/ReMe/blob/ab2c2812c42ac2b0e18775c76623613ae7b4f924/app/steps/management/manage_components.py) | No | Inspect components and dependencies |
+| `manage_plugins` | [ManagePluginsStep](https://github.com/agentscope-ai/ReMe/blob/ab2c2812c42ac2b0e18775c76623613ae7b4f924/app/steps/management/manage_plugins.py) | No | Inspect enabled plugins |
+| `manage_service` | [ManageServiceStep](https://github.com/agentscope-ai/ReMe/blob/ab2c2812c42ac2b0e18775c76623613ae7b4f924/app/steps/management/manage_service.py) | No | Manage the worker for this service |
+| `manage_task` | [ManageTaskStep](https://github.com/agentscope-ai/ReMe/blob/ab2c2812c42ac2b0e18775c76623613ae7b4f924/app/steps/management/manage_task.py) | No | Manage independent tasks |
 
 ## Basic queries and machine status
 
@@ -128,4 +128,4 @@ Repeated `drain` or `resume` calls leave the requested state in place. An overla
 | `cleanup` | `retention_days` | `name`, `limit=100`, `dry_run=true` | Filter by a positive number of days. Preview only by default. |
 | `stats` | — | `name` | Count tasks by state |
 
-Parameter definitions for [jobs, components, and plugins](https://github.com/agentscope-ai/ReMe/blob/213853648ef6e9f5220af82ce7574246e8df424b/app/schema/management.py), [services](https://github.com/agentscope-ai/ReMe/blob/213853648ef6e9f5220af82ce7574246e8df424b/app/schema/daemon.py), and [independent tasks](https://github.com/agentscope-ai/ReMe/blob/213853648ef6e9f5220af82ce7574246e8df424b/app/schema/task.py). [Documentation](../index.md)
+Parameter definitions for [jobs, components, and plugins](https://github.com/agentscope-ai/ReMe/blob/ab2c2812c42ac2b0e18775c76623613ae7b4f924/app/schema/management.py), [services](https://github.com/agentscope-ai/ReMe/blob/ab2c2812c42ac2b0e18775c76623613ae7b4f924/app/schema/daemon.py), and [independent tasks](https://github.com/agentscope-ai/ReMe/blob/ab2c2812c42ac2b0e18775c76623613ae7b4f924/app/schema/task.py). [Documentation](../index.md)
