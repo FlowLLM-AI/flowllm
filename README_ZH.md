@@ -13,28 +13,28 @@
   <a href="https://github.com/FlowLLM-AI/flowllm/graphs/commit-activity"><img src="https://img.shields.io/github/commit-activity/m/FlowLLM-AI/flowllm?style=flat-square&amp;logo=github&amp;logoColor=white" alt="GitHub 每月提交量"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/-Apache--2.0-2577bd?style=flat-square&amp;logo=apache&amp;logoColor=white" alt="Apache 2.0"></a>
   <br>
-  <a href="https://flowllm-ai.github.io/flowllm/zh/guide/skill/"><img src="https://img.shields.io/badge/-Agent_Skill-6753d5?style=flat-square&amp;logo=github&amp;logoColor=white" alt="生成 Agent Skill"></a>
-  <a href="https://flowllm-ai.github.io/flowllm/zh/start/overview/"><img src="https://img.shields.io/badge/-%E4%B8%AD%E6%96%87%E6%96%87%E6%A1%A3-00877d?style=flat-square&amp;logo=readthedocs&amp;logoColor=white" alt="中文文档"></a>
+  <a href="https://flowllm-ai.github.io/flowllm/zh/guide/skill/"><img src="https://img.shields.io/badge/-Agent_Skill-6753d5?style=flat-square&amp;logo=github&amp;logoColor=white" alt="编写 Agent Skill"></a>
+  <a href="https://flowllm-ai.github.io/flowllm/zh/start/overview/"><img src="https://img.shields.io/badge/-Chinese_Docs-00877d?style=flat-square&amp;logo=readthedocs&amp;logoColor=white" alt="中文文档"></a>
   <a href="https://deepwiki.com/FlowLLM-AI/flowllm"><img src="https://img.shields.io/badge/DeepWiki-Ask_Devin-152E57?style=flat-square&amp;logo=readme&amp;logoColor=white" alt="在 DeepWiki 了解 FlowLLM"></a>
   <a href="https://flowllm-ai.github.io/flowllm/developers/readme/"><img src="https://img.shields.io/badge/-English-2577bd?style=flat-square&amp;logo=googletranslate&amp;logoColor=white" alt="English"></a>
-  <a href="https://flowllm-ai.github.io/flowllm/zh/developers/readme/"><img src="https://img.shields.io/badge/-%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-df8014?style=flat-square&amp;logo=googletranslate&amp;logoColor=white" alt="简体中文"></a>
+  <a href="https://flowllm-ai.github.io/flowllm/zh/developers/readme/"><img src="https://img.shields.io/badge/-Simplified_Chinese-df8014?style=flat-square&amp;logo=googletranslate&amp;logoColor=white" alt="简体中文"></a>
 </p>
 
 ## FlowLLM 是什么？
 
 FlowLLM 帮你开发和运行供 AI Agent 使用的 Python 应用。业务逻辑只写一次，你就能在终端里验证，让 Agent 通过 CLI 或 MCP 调用，也能让其他程序通过 HTTP 或 Python SDK 接入。
 
-应用启动后，用 `build_skill` 一条命令就能生成 **`SKILL.md`**。这份指南告诉 Agent 可以使用哪些工具、每个工具能做什么、调用时该传哪些参数。
+通过 `flowdemo help name=greet` 或 MCP 工具列表查看在线服务的参数。手写的 **`SKILL.md`** 可以教 Agent 何时调用这些工具。
 
-<img src="docs/figure/flowllm-design-animated.svg" width="100%" alt="FlowDemo 的问候功能提供 CLI、MCP、HTTP 和 Python SDK 四种入口，生成的 SKILL.md 指导 Agent 使用应用。">
+<img src="docs/figure/flowllm-design-animated.svg" width="100%" alt="FlowDemo 的问候功能提供 CLI、MCP、HTTP 和 Python SDK 四种入口，手写的 SKILL.md 指导 Agent 使用应用。">
 
 ## 为什么用 FlowLLM？
 
 [Finance MCP](https://github.com/FlowLLM-AI/finance-mcp) 是用 FlowLLM 开发的金融数据服务。当你问 Agent「最近 5 条财联社快讯是什么？」时，它可以调用 `news_read` 来查询。
 
 - **在终端复现 Agent 的调用。** Agent 通过 MCP 查快讯时，你可以用 `finance-mcp news_read source=cls limit=5` 复现这次查询。两个入口执行[同一份 Python 代码](https://github.com/FlowLLM-AI/finance-mcp/blob/main/finance_mcp/steps/news/query.py)。
-- **参数只定义一次。** `source` 和 `limit` 的定义同时用于请求校验、MCP 工具描述和 [Skill 生成](https://flowllm-ai.github.io/flowllm/zh/guide/skill/)。参数有变化，重新导出指南即可。
-- **按角色开放工具。** 在[默认配置](https://github.com/FlowLLM-AI/finance-mcp/blob/main/finance_mcp/builtin/config/default.yaml)下，`public` 角色可以读取快讯，不能触发下载。FlowLLM 在生成指南和执行请求时都检查权限。
+- **参数只定义一次。** 请求模型既负责校验 `source` 和 `limit`，也用于生成 CLI 帮助和 MCP 参数说明。
+- **按任务控制开放范围。** [新闻插件](https://github.com/FlowLLM-AI/finance-mcp/blob/main/finance_mcp/plugins/news/plugin.yaml)公开 `news_read` 和 `news_read_changes`。手动下载默认只供内部调用，部署者可用 `expose: true` 开放。
 - **让服务定时采集，Agent 按需查询。** 通过 FlowLLM 的[调度器](https://flowllm-ai.github.io/flowllm/zh/concepts/jobs/#为已有-job-配置调度)，Finance MCP 每 5 分钟采集一次快讯。Agent 随时可以查本地数据，无需等待新一轮下载。
 
 ## 快速开始
@@ -43,12 +43,14 @@ FlowLLM 帮你开发和运行供 AI Agent 使用的 Python 应用。业务逻辑
 
 在 Linux 或 macOS 上打开两个终端，使用同一个 Python 3.11+ 环境。运行示例无需模型或 API Key。
 
+下面的安装命令会安装已发布的 FlowLLM 依赖。若要验证当前工作区里的框架改动，先完成[源码安装](https://flowllm-ai.github.io/flowllm/zh/developers/contributing/)。
+
 **终端 A · 安装并启动 FlowDemo**
 
 ```sh
 git clone https://github.com/FlowLLM-AI/flowllm.git
 cd flowllm
-pip install -e . -e ./flowdemo
+pip install -e ./flowdemo
 ```
 
 ```sh
@@ -63,19 +65,19 @@ flowdemo start
 flowdemo greet name=Flow
 ```
 
-看到 `"answer": "Hello, Flow!"` 就跑通了。把 `Flow` 换成自己的名字，试试结果有什么变化。
+CLI 输出 `Hello, Flow!`。试试换成自己的名字。加 `--json` 可查看完整响应。
 
 [安装选项与端口设置](https://flowllm-ai.github.io/flowllm/zh/start/quickstart/) · [在浏览器里试试](https://flowllm-ai.github.io/flowllm/zh/start/web/) · [查看交互示例](https://flowllm-ai.github.io/flowllm/zh/#examples)
 
 ## 让 Agent 使用 FlowDemo
 
-在终端 B 导出使用指南。FlowDemo 会根据当前调用者的权限列出可用的 CLI 命令、MCP 工具和参数。
+先在终端 B 查看在线服务的输入参数，再接入 Agent。
 
 ```sh
-flowdemo build_skill language=zh --output skills/flowdemo/SKILL.md
+flowdemo help name=greet
 ```
 
-把 `skills/flowdemo/` 放进 Agent 的技能目录并重新加载。确认 Agent 能运行 `flowdemo` 命令，或已连接 `http://127.0.0.1:8080/mcp`。然后发给它一句话。
+让 Agent 可以在终端运行 `flowdemo`，或连接 `http://127.0.0.1:8080/mcp`。也可安装下方手写的 Skill。然后试试这句提示。
 
 > 用 FlowDemo 查一下支持哪些语言，然后用中文问候 Flow。
 
@@ -84,7 +86,7 @@ flowdemo build_skill language=zh --output skills/flowdemo/SKILL.md
 1. `languages` 返回 `["en", "zh"]`。
 2. `greet` 收到 `name=Flow` 和 `language=zh`，返回 **你好，Flow！**
 
-[查看生成的 Skill](https://flowllm-ai.github.io/flowllm/zh/guide/skill/) · [配置 Agent 并核对调用记录](https://flowllm-ai.github.io/flowllm/zh/guide/agents/)
+[查看手写的 Skill](https://flowllm-ai.github.io/flowllm/zh/guide/skill/) · [配置 Agent 并核对调用记录](https://flowllm-ai.github.io/flowllm/zh/guide/agents/)
 
 ## 用不同接口调用同一个 Job
 
@@ -148,7 +150,7 @@ asyncio.run(main())
 
 </details>
 
-CLI 和 HTTP 的返回值在 `answer` 字段里，两个 Python 示例直接打印问候语。[查看请求、响应和错误码](https://flowllm-ai.github.io/flowllm/zh/reference/interfaces/)
+CLI 直接输出问候语，HTTP 的返回值在 `answer` 字段里，两个 Python 示例直接打印问候语。[查看请求、响应和错误码](https://flowllm-ai.github.io/flowllm/zh/reference/interfaces/)
 
 **结束示例**　回到启动服务的目录，查看状态并停止服务。
 
@@ -167,11 +169,10 @@ flowdemo daemon stop
 @register("greet_step")
 class GreetStep(BaseStep):
     input_model = GreetRequest
-    output_model = str
     greeter = Ref(Greeter)
 
     async def execute(self, ctx):
-        ctx.response.answer = self.greeter.greet(ctx.request.name, ctx.request.language)
+        return self.greeter.greet(ctx.request.name, ctx.request.language)
 ```
 
 试着把 [`Greeter.templates`](flowdemo/flowdemo/greetings.py) 中的中文模板改成 `欢迎你，{name}！`。重新启动服务，在终端 B 运行 `flowdemo greet name=Flow language=zh`，就能看到 **欢迎你，Flow！**。HTTP 和 MCP 调用也会得到新的问候语。
@@ -195,7 +196,7 @@ class GreetStep(BaseStep):
 | --- | --- |
 | 快速开始 | [认识 FlowLLM](https://flowllm-ai.github.io/flowllm/zh/start/overview/) · [安装与启动](https://flowllm-ai.github.io/flowllm/zh/start/quickstart/) · [FlowDemo 示例](https://flowllm-ai.github.io/flowllm/zh/start/flowdemo/) · [体验 Web 页面](https://flowllm-ai.github.io/flowllm/zh/start/web/) |
 | 工作原理 | [核心架构](https://flowllm-ai.github.io/flowllm/zh/concepts/architecture/) · [Step 与组件](https://flowllm-ai.github.io/flowllm/zh/concepts/steps/) · [Job 与调度](https://flowllm-ai.github.io/flowllm/zh/concepts/jobs/) · [独立任务](https://flowllm-ai.github.io/flowllm/zh/concepts/tasks/) |
-| 使用手册 | [自动生成 Skill](https://flowllm-ai.github.io/flowllm/zh/guide/skill/) · [接入 Agent](https://flowllm-ai.github.io/flowllm/zh/guide/agents/) · [部署与服务管理](https://flowllm-ai.github.io/flowllm/zh/guide/deployment/) · [监控与问题排查](https://flowllm-ai.github.io/flowllm/zh/guide/troubleshooting/) |
+| 使用手册 | [编写 Skill](https://flowllm-ai.github.io/flowllm/zh/guide/skill/) · [接入 Agent](https://flowllm-ai.github.io/flowllm/zh/guide/agents/) · [部署与服务管理](https://flowllm-ai.github.io/flowllm/zh/guide/deployment/) · [监控与问题排查](https://flowllm-ai.github.io/flowllm/zh/guide/troubleshooting/) |
 | 开发者 | [开发第一个应用](https://flowllm-ai.github.io/flowllm/zh/developers/first-app/) · [嵌入已有应用](https://flowllm-ai.github.io/flowllm/zh/developers/embedding/) · [插件开发](https://flowllm-ai.github.io/flowllm/zh/developers/plugins/) · [开发与贡献](https://flowllm-ai.github.io/flowllm/zh/developers/contributing/) |
 | API 参考 | [调用接口](https://flowllm-ai.github.io/flowllm/zh/reference/interfaces/) · [配置参考](https://flowllm-ai.github.io/flowllm/zh/reference/configuration/) · [内置 Job 与参数](https://flowllm-ai.github.io/flowllm/zh/reference/builtin-jobs/) |
 

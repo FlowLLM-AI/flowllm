@@ -1,30 +1,18 @@
-# Generated with python -m flowllm.config > docs/defaults.yaml
+# Generated with python -m flowllm.app.config > docs/defaults.yaml
 workspace:
   root: null
   instance: null
   state_root: null
   resource_dir: resource
-profile: null
+language: en
 app: {}
 schedules: {}
-presets: []
 plugins: []
 job_history_limit: 100
-skill:
-  language: en
-  description: ''
-  examples: {}
-  templates: {}
 service:
   web:
     enabled: false
-    role: studio
-    read_only: true
     max_body_bytes: 1048576
-    auth:
-      type: basic
-      username: studio
-      password_env: FLOWLLM_WEB_PASSWORD
     static_dir: null
   host: 127.0.0.1
   port: 8080
@@ -34,14 +22,9 @@ service:
     prefix: ''
   token_env: FLOWLLM_TOKEN
 daemon:
-  cpu: null
-  gpu: null
-  max_running: 8
-  max_queued: 100
   history_limit: 1000
   retention_days: 7
   failure_days: 30
-  dedup_days: 30
   cleanup_interval: 21600.0
   drain_timeout: 15.0
   startup_timeout: 45.0
@@ -51,64 +34,30 @@ logging:
   backup_count: 5
   total_limit_mb: 1024
   task_retention_days: 7
-access:
-  anonymous: public
-  roles:
-    public:
-      jobs:
-        version: {}
-        help: {}
-        health_check: {}
-        build_skill: {}
-  tokens: {}
 components: {}
 jobs:
   version:
-    mode: json
-    effect: read
-    tasks: []
     description: Return the application version.
     description_zh: ''
-    parameters: null
+    defaults: {}
     steps:
     - backend: version_step
-      settings: {}
-      refs: {}
-    cancellable: false
+    lock_group: null
+    cancel_on_disconnect: true
   help:
-    mode: json
-    effect: read
-    tasks: []
     description: Inspect job input schemas. Set name to inspect one job.
     description_zh: ''
-    parameters: null
+    defaults: {}
     steps:
     - backend: help_step
-      settings: {}
-      refs: {}
-    cancellable: false
+    lock_group: null
+    cancel_on_disconnect: true
   health_check:
-    mode: json
-    effect: read
-    tasks: []
     description: Check answer.ready on the running service. Compare answer.worker_id
       before and after a restart.
     description_zh: ''
-    parameters: null
+    defaults: {}
     steps:
     - backend: health_check_step
-      settings: {}
-      refs: {}
-    cancellable: false
-  build_skill:
-    mode: json
-    effect: read
-    tasks: []
-    description: Generate the agent guide for the current configuration.
-    description_zh: ''
-    parameters: null
-    steps:
-    - backend: build_skill_step
-      settings: {}
-      refs: {}
-    cancellable: false
+    lock_group: null
+    cancel_on_disconnect: true

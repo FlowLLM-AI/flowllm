@@ -1,55 +1,79 @@
-"""Exercise local jobs, authenticated CLI calls and two real worker replacements."""
+"""Exercise launch snapshots, invalid plans and authenticated worker replacement."""
 
-from pathlib import Path
+import os
+import signal
+
+import yaml
 
 
 def test_refresh_environment(serve, tmp_path, monkeypatch):
     monkeypatch.delenv("SAMPLE_SETTING", raising=False)
     env = tmp_path / ".env"
     env.write_text("SAMPLE_SETTING=first\n")
-    entrypoint = "from sample_app import Sample; from flowllm import run_cli; run_cli(Sample)"
-    jobs = {"setting": {"steps": [{"backend": "read_setting"}]}}
-    with serve(
-        Path(__file__).parent,
-        entrypoint,
-        jobs=jobs,
-        access={"roles": {"public": {"jobs": {"health_check": {}, "setting": {}}}}},
-        start_args=("jobs.manage_service.expose=true",),
-    ) as (http, cli, wait_for):
+    jobs = {"setting": {"steps": [{"backend": "read_setting"}]}, "builtin.manage_service": {"expose": True}}
+    with serve(jobs=jobs, token="first-secret") as (http, cli, wait_for):
+
+        def manage(action, **kwargs):
+            return http.post("/jobs/manage_service", json={"action": action, **kwargs}).json()
+
+        def read(name="setting"):
+            response = http.post("/jobs/" + name, json={})
+            return response.is_success and response.json()["answer"]
+
         assert cli("run", "setting")["answer"] == "first"
         assert cli("setting")["answer"] == "first"
-        extra = tmp_path / "extra.env"
-        extra.write_text("SAMPLE_SETTING=local\n")
+        (tmp_path / "extra.env").write_text("SAMPLE_SETTING=local\n")
         assert cli("run", "setting", "--env-file", "extra.env")["answer"] == "local"
-
-        def ready(token, expected):
-            response = http.post("/jobs/setting", headers={"Authorization": f"Bearer {token}"})
-            return response.is_success and response.json()["answer"] == expected
-
-        env.write_text("FLOWLLM_TOKEN=first-secret\nSAMPLE_SETTING=second\n")
-        cli("daemon", "restart", "request_key=first")
-        wait_for(lambda: ready("first-secret", "second"))
-        assert http.post("/jobs/setting").status_code == 401
-        assert cli("setting")["answer"] == "second"
-        headers = {"Authorization": "Bearer first-secret"}
-        request = {"action": "restart", "request_key": "second"}
-        for bad in ("INVALID LINE=secret-value", "SAMPLE_SETTING=removed-auth"):
-            env.write_text(bad)
-            reply = http.post("/jobs/manage_service", headers=headers, json=request)
-            assert not reply.json()["success"]
-            assert "secret-value" not in reply.text
-            assert ready("first-secret", "second")
-        env.write_text("FLOWLLM_TOKEN=second-secret\n")
-        result = http.post("/jobs/manage_service", headers=headers, json=request)
-        assert result.status_code == 202
-        assert result.json()["success"]
-        wait_for(lambda: ready("second-secret", "missing"))
-        assert http.post("/jobs/setting", headers=headers).status_code == 401
-        assert cli("setting")["answer"] == "missing"
-        status = cli("daemon", "status")
+        original = manage("get_launch")["answer"]
+        assert original["env"] == {"FLOWLLM_TOKEN": {"keep": True}, "SAMPLE_SETTING": "first"}
+        env.write_text("SAMPLE_SETTING=other\n")
+        config = tmp_path / "app.yaml"
+        cfg = yaml.safe_load(config.read_text())
+        cfg["jobs"]["other"] = jobs["setting"]
+        config.write_text(yaml.safe_dump(cfg))
+        first = cli("daemon", "restart")
+        wait_for(lambda: read("other") == "first")
+        config.write_text("broken: [\n")
+        assert not manage("restart")["success"]
+        assert read() == "first"
+        config.write_text(yaml.safe_dump(cfg))
+        assert not manage("restart", cli_args={"workspace": {"root": "elsewhere"}})["success"]
+        assert not manage("restart", env={"PYTHONPATH": "bad"})["success"]
+        assert not manage("restart", expected_worker_id=original["worker_id"])["success"]
+        reply = manage(
+            "restart",
+            env={**original["env"], "SAMPLE_SETTING": "second"},
+            cli_args={"service": {"host": "127.0.0.1"}},
+        )
+        assert reply["success"], reply
+        wait_for(lambda: read() == "second")
+        launch = manage("get_launch")["answer"]
+        assert launch["cli_args"] == {"config": "app.yaml", "service": {"host": "127.0.0.1"}}
+        assert launch["env"]["SAMPLE_SETTING"] == "second"
+        status = cli("daemon", "status", "restart_id=" + first["restart_id"])
+        assert status["restart"]["state"] == "ready"
         assert status["restart_count"] == 2
-        assert "second-secret" not in str(status)
+        receipt = cli("manage_service", "--stream", "action=restart")["answer"]
+
+        def restarted():
+            latest = manage("status")
+            return (
+                latest["success"]
+                and latest["answer"]["worker_id"] == receipt["worker_id"]
+                and latest["answer"]["ready"]
+            )
+
+        wait_for(restarted)
+        status = cli("daemon", "status")
+        os.kill(status["pid"], signal.SIGKILL)
+        wait_for(lambda: read() == "second")
+        status = cli("daemon", "status")
+        config.write_text("broken: [\n")
+        os.kill(status["pid"], signal.SIGKILL)
+        wait_for(lambda: cli("daemon", "status")["state"] == "failed")
+        config.write_text(yaml.safe_dump(cfg))
+        cli("daemon", "restart")
+        wait_for(lambda: read() == "second")
     for path in tmp_path.rglob("*"):
         if path.suffix in {".log", ".db", ".json"}:
             assert b"first-secret" not in path.read_bytes()
-            assert b"second-secret" not in path.read_bytes()

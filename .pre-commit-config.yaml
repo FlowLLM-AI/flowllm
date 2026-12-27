@@ -16,6 +16,10 @@ repos:
         entry: check-toml
         language: system
         types: [toml]
+      - id: check-case-conflict
+        name: Check filename case on Linux and macOS
+        entry: check-case-conflict
+        language: system
       - id: check-merge-conflict
         name: Check for merge conflicts
         entry: check-merge-conflict --assume-in-merge

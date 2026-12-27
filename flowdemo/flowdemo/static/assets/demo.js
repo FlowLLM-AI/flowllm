@@ -4,7 +4,7 @@ document.querySelector("form").addEventListener("submit", async event => {
   const name = document.querySelector("input").value;
   const language = document.querySelector("select").value;
   try {
-    const response = await fetch("/api/greet", {
+    const response = await fetch("/jobs/greet", {
       method: "POST", headers: {"Content-Type": "application/json"},
       body: JSON.stringify({name, language})
     });

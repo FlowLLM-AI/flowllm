@@ -1,181 +1,213 @@
-"""Registration is explicit and local to each application."""
+"""Registration is opt-in and local to a module, plugin and application."""
 
+import sys
 from types import ModuleType, SimpleNamespace
-from unittest.mock import Mock
 
 import pytest
 import yaml
 
-from flowllm import Application, BaseComponent, BaseJob, BaseStep, BaseTask, register
-from flowllm.core.registry import Registry
-from flowllm.plugin import manager
-from flowllm.steps.management import ManageJobsStep
+from flowllm import Application, BaseStep, FlowError, register
+from flowllm.app.core import Caller
+from flowllm.app.core.registry import Registry
+from flowllm.app.plugin import PluginManager
+from flowllm.app.services.cli import cli
 
 
-def module(*classes: type) -> ModuleType:
-    result = ModuleType("example")
-    vars(result)["__all__"] = [cls.__name__ for cls in classes]
-    vars(result).update({cls.__name__: cls for cls in classes})
-    return result
+@register("query")
+class Query(BaseStep):
+    async def execute(self, ctx):
+        return self.__module__
 
 
-@register("shared")
-class Read(BaseStep):
-    pass
+def module(name):
+    obj = ModuleType(name)
+    cls = type("Local", (Query,), {"__module__": name})
+    obj.__dict__["Local"] = register("query")(cls)
+    obj.__dict__["Alias"] = cls
+    obj.__dict__["Unregistered"] = type("Plain", (Query,), {"__module__": name})
+    obj.__dict__["Foreign"] = Query
+    return obj
 
 
-def test_only_explicitly_decorated_exports_are_collected():
-    @register("shared", "second")
-    class Client(BaseComponent):
-        component_type = "client"
-
-    class Derived(Read):
-        pass
-
-    @register("private")
-    class Hidden(BaseStep):
-        pass
-
-    selected = module(Client, Read, Derived)
-    vars(selected)["Hidden"] = Hidden
-    registry = Registry(selected)
-    assert registry.get("client", "shared") is registry.get("client", "second") is Client
-    assert registry.backends("step") == {"shared": Read}
-
-
-def test_each_application_assembles_a_frozen_registry():
-    @register("worker")
-    class Worker(BaseTask):
-        pass
-
-    @register("custom")
-    class CustomJob(BaseJob):
-        pass
-
-    @register("shared")
-    class Other(BaseStep):
-        pass
-
-    class First(Application):
-        modules = (module(Read, Worker), module(CustomJob))
-
-    class Second(Application):
-        modules = (module(Other),)
-
-    first, second = First().registry, Second().registry
-    assert first.get("step", "shared") is Read
-    assert second.get("step", "shared") is Other
-    assert first.get("job", "custom") is CustomJob
-    assert first.get("task", "worker") is Worker
-    assert not second.backends("task")
+def test_native_registration():
+    own = module("first")
+    registry = Registry(own, own)
+    assert registry.get("step", "query") is own.Local
+    assert registry.get("step", "app.query") is own.Local
+    assert len(registry.backends("step")) == 1
+    with pytest.raises(ValueError, match="duplicate"):
+        registry.collect(module("second"), "app")
+    registry.freeze()
     with pytest.raises(RuntimeError, match="frozen"):
-        first.add("late", Other)
-    with pytest.raises(ValueError, match="duplicate step:shared"):
-        Registry(*First.modules, *Second.modules)
-
-
-def test_invalid_registrations_are_rejected():
-    with pytest.raises(ValueError, match="duplicate backend"):
-        register("one", "one")
-    with pytest.raises(ValueError, match="non-empty"):
-        register(" ")
-    with pytest.raises(ValueError, match="already has a registration"):
-        register("second")(Read)
-    with pytest.raises(ValueError, match="must declare __all__"):
-        Registry(ModuleType("empty"))
-    broken = module(Read)
-    del vars(broken)["Read"]
-    with pytest.raises(ValueError, match="missing name"):
-        Registry(broken)
-    with pytest.raises(ValueError, match="modules"):
-        Application(modules=["foreign.steps"])
-
-    @register("fake")
-    class Fake(BaseComponent):
-        component_type = "step"
-
-    with pytest.raises(TypeError, match="invalid component_type"):
-        Registry(module(Fake))
-    with pytest.raises(TypeError, match="must be a FlowLLM"):
-        Registry().add("invalid", object)
-
-
-@pytest.mark.parametrize("kind", ["step", "job", "task"])
-def test_config_cannot_use_a_non_component_backend_as_a_component(kind):
-    with pytest.raises(ValueError, match=f"invalid component: {kind}"):
-        Application(components={kind: {"default": {"backend": "base"}}})
-
-
-def test_registered_subclass_keeps_management_job_restrictions():
-    @register("custom_admin")
-    class CustomAdmin(ManageJobsStep):
-        pass
-
-    class Demo(Application):
-        modules = (module(CustomAdmin),)
-
-    with pytest.raises(ValueError, match="requires job manage_jobs"):
-        Demo(jobs={"public": {"steps": [{"backend": "custom_admin"}]}})
+        registry.add("more", Query)
+    reexport = ModuleType("reexport")
+    reexport.__dict__["Query"] = Query
+    for item in (ModuleType("empty"), reexport):
+        with pytest.raises(ValueError, match="directly"):
+            Registry(item)
+    with pytest.raises(TypeError, match="once"):
+        register("again")(Query)
+    with pytest.raises(ValueError, match="short names"):
+        register("bad.name")
 
 
 @pytest.fixture
-def plugin(tmp_path, monkeypatch):
-    dist = SimpleNamespace(version="1", locate_file=tmp_path.joinpath)
-    entry = SimpleNamespace(module="flowllm", dist=dist)
-    discover = Mock(return_value={"demo": entry})
-    monkeypatch.setattr(manager, "discover", discover)
-    path = tmp_path / "flowllm/plugin.yaml"
-    path.parent.mkdir()
+def plugins(tmp_path, monkeypatch):
+    entries = {}
+    monkeypatch.setattr(PluginManager, "entries", entries)
 
-    def load(**manifest):
-        path.write_text(yaml.safe_dump({"api_version": 1, **manifest}))
-        return Application(plugins=["demo"])
+    def add(name, requires=None, *, job=None, expose=True, extra=None):
+        package = "demo_" + name
+        path = tmp_path / package
+        path.mkdir(exist_ok=True)
+        jobs = {job: {"steps": [{"backend": "query"}], "expose": expose}} if job else {}
+        data = {
+            "backends": ["steps"],
+            "requires": requires or [],
+            "defaults": {"jobs": jobs},
+            **(extra or {}),
+        }
+        (path / "plugin.yaml").write_text(yaml.safe_dump(data))
+        dist = SimpleNamespace(locate_file=lambda filename: tmp_path / filename, version="1.2")
+        entries.setdefault(name, []).append(SimpleNamespace(module=package, dist=dist))
+        backend = package + ".steps"
+        monkeypatch.setitem(sys.modules, backend, module(backend))
 
-    return load, discover
-
-
-async def test_plugin_jobs_and_backends_stay_local(plugin):
-    load, discover = plugin
-    Application()
-    discover.assert_not_called()
-    backends = {"step": {"extra": "flowllm.steps.system:VersionStep"}}
-    job = {"steps": [{"backend": "extra"}]}
-    async with load(backends=backends, application_defaults={"jobs": {"demo": job}}) as enabled:
-        assert (await enabled.call("demo")).answer == enabled.spec.version
-    discover.assert_called_once_with()
-    plain = Application()
-    assert "extra" not in plain.registry.backends("step")
-    assert "demo" not in plain.config.jobs
-    with pytest.raises(ValueError, match="duplicate job"):
-        load(application_defaults={"jobs": {"version": job}})
+    return add
 
 
-def test_plugin_cannot_replace_or_mislabel_backends(plugin):
-    load, _ = plugin
-    with pytest.raises(ValueError, match="duplicate step:version_step"):
-        load(backends={"step": {"version_step": "flowllm.steps.system:VersionStep"}})
-    with pytest.raises(TypeError, match="step:invalid"):
-        load(backends={"step": {"invalid": "flowllm.components.daemon_client:DaemonClient"}})
-    with pytest.raises(ValueError, match="foreign plugin module"):
-        load(backends={"step": {"external": "other.module:Step"}})
-    for kind in (None, "task"):
-        with pytest.raises(ValueError, match="plugin demo"):
-            load(backends={kind: {}})
-
-
-async def test_plugin_rebind_uses_compiled_declarations(plugin, monkeypatch):
-    from flowllm import RuntimePlan
-
-    load, _ = plugin
-    app = load(
-        backends={"step": {"custom": "flowllm.steps.system:VersionStep"}},
-        application_defaults={"jobs": {"sample": {"steps": [{"backend": "custom"}]}}},
+async def test_discovery_is_lazy_and_clashes_are_local(plugins, monkeypatch):
+    plugins("a")
+    plugins("bad")
+    plugins("bad")
+    monkeypatch.setattr(
+        "flowllm.app.plugin.manager.import_module", lambda _: pytest.fail("unexpected import")
     )
+    assert len(await cli(Application, ["plugin", "list"])) == 3
+    info = await cli(Application, ["plugin", "list", "name=a"])
+    assert info["version"] == "1.2"
+    assert not info["selected"]
+    assert Application().config.plugins == []
+    with pytest.raises(ValueError, match=r"duplicate plugin bad.*1\.2"):
+        Application(plugins=["bad"])
 
-    def denied(entry):
-        pytest.fail("worker reopened the manifest")
 
-    monkeypatch.setattr(manager, "manifest", denied)
-    restored = RuntimePlan.restore(Application, app.runtime_plan.payload)
-    async with Application(runtime_plan=restored) as worker:
-        assert (await worker.call("sample")).answer == worker.spec.version
+@pytest.mark.parametrize("reverse", [True, False])
+async def test_namespaces_and_hidden_collisions(plugins, reverse):
+    plugins("shared")
+    plugins("one", ["shared"], job="lookup")
+    plugins("two", ["shared"], job="lookup", expose=False)
+    order = ["one", "two"]
+    if reverse:
+        order.reverse()
+    async with Application(plugins=order) as app:
+        assert app.config.plugins == ["shared", *order]
+        caller = Caller(protocol="http")
+        with pytest.raises(FlowError, match="Ambiguous"):
+            app.job_manager.get_visible("lookup", caller)
+        assert app.job_manager.get_visible("two.lookup", caller) is None
+        for name in order:
+            assert (await app.call(name + ".lookup")).answer == "demo_" + name + ".steps"
+        with pytest.raises(ValueError, match=r"one\.query.*shared\.query.*two\.query"):
+            app.registry.get("step", "query")
+    with pytest.raises(ValueError, match="unknown"):
+        Application(plugins=["one"], jobs={"absent": {"steps": [{"backend": "two.query"}]}})
+
+
+@pytest.mark.parametrize(
+    ("tail", "chain"), [("a", "a -> b -> c -> a"), ("missing", "a -> b -> c -> missing")]
+)
+def test_dependency_chain_precedes_import(plugins, monkeypatch, tail, chain):
+    plugins("a", ["b"])
+    plugins("b", ["c"])
+    plugins("c", [tail])
+    monkeypatch.setattr(
+        "flowllm.app.plugin.manager.import_module", lambda _: pytest.fail("unexpected import")
+    )
+    with pytest.raises(ValueError, match=chain):
+        Application(plugins=["a"])
+
+
+@pytest.mark.parametrize(
+    "bad", [{"defaults": {"service": {}}}, {"plugins": []}, {"requires": "a"}, {"backends": [1]}]
+)
+def test_manifest_rejects_deployment_fields(plugins, bad):
+    plugins("news", extra=bad)
+    with pytest.raises(ValueError, match=r"plugin\.yaml"):
+        Application(plugins=["news"])
+
+
+async def test_plugin_selection_uses_only_effective_environment(plugins, tmp_path, monkeypatch):
+    plugins("market")
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "test.env").write_text("DEMO_PLUGIN=market\n")
+    (tmp_path / "app.yaml").write_text('plugins: ["${DEMO_PLUGIN}"]\n')
+    args = ["config=app.yaml", "--env-file", "test.env"]
+    assert (await cli(Application, ["plugin", "list", "name=market", *args]))["selected"]
+    assert (await cli(Application, ["config", "check", *args]))["valid"]
+    assert Application(config="app.yaml", plugins=[]).config.plugins == []
+
+
+def test_config_layers(plugins, tmp_path):
+    plugins("news", job="news_report")
+    plugins("market", job="prices")
+    (tmp_path / "base.yaml").write_text("plugins: [news]\nservice: {port: 1234}\n")
+    (tmp_path / "extra.yaml").write_text(
+        "extends: base.yaml\nplugins: [market, news]\nservice: {port: 2345}\n"
+    )
+    plan = Application.plan(
+        {"config": "base.yaml,extra.yaml"},
+        launch=tmp_path,
+        overrides={"service": {"port": 3456}, "jobs": {"news.news_report": {"expose": False}}},
+    )
+    assert plan.config.plugins == ["news", "market"]
+    assert not plan.config.jobs["news_report"].expose
+    assert plan.config.service.port == 3456
+    assert plan.explain("service.port")["source"] == "CLI"
+    for selected in ([], ["market"]):
+        assert Application(config="extra.yaml", launch=tmp_path, plugins=selected).config.plugins == selected
+    for bad in ("", ",base.yaml", "base.yaml,", "missing.yaml"):
+        with pytest.raises((ValueError, FlowError)):
+            Application(config=bad, launch=tmp_path)
+    (tmp_path / "base.yaml").write_text("extends: extra.yaml")
+    with pytest.raises(ValueError, match="cycle"):
+        Application(config="extra.yaml", launch=tmp_path)
+
+
+@pytest.mark.parametrize("field", ["job", "on_start"])
+def test_plugins_only_schedule_their_own_jobs(plugins, field):
+    plugins("other", job="query_other")
+    timer = {"job": "poll", "interval_seconds": 60, field: "other.query_other"}
+    defaults = {"jobs": {"poll": {"steps": [{"backend": "query"}]}}, "schedules": {"daily": timer}}
+    plugins("one", ["other"], extra={"defaults": defaults})
+    with pytest.raises(ValueError, match=rf"plugin:one.*schedules.daily.*{field}"):
+        Application.plan({"plugins": ["one"]})
+    app = Application(
+        plugins=["other"], schedules={"daily": {"job": "other.query_other", "interval_seconds": 60}}
+    )
+    assert app.config.schedules["daily"].job == "query_other"
+
+
+async def test_schedule_pause_identity_survives_alias_changes(plugins):
+    from unittest.mock import AsyncMock
+
+    for name in ("one", "two"):
+        defaults = {
+            "jobs": {"poll": {"steps": [{"backend": "query"}]}},
+            "schedules": {"daily": {"job": "poll", "interval_seconds": 60}},
+        }
+        plugins(name, extra={"defaults": defaults})
+
+    app = Application(plugins=["one"])
+    app.daemon = AsyncMock()
+    await app.schedules.set_paused("poll", True)
+    app.daemon.internal.assert_awaited_once_with("schedule", name="one.daily", paused=True)
+    for order in (["two"], ["two", "one"], ["one", "two"]):
+        restored = Application(plugins=order)
+        restored.daemon = AsyncMock()
+        restored.daemon.internal.return_value = {"paused": ["one.daily"], "drained": False}
+        await restored.schedules.restore()
+        timers = restored.schedules.timers
+        if "one" in order:
+            assert timers["one.daily"].describe()["state"] == "paused"
+        assert timers["two.daily" if "one" in order else "daily"].describe()["state"] == "stopped"

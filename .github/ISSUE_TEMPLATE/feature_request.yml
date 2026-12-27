@@ -25,4 +25,4 @@ body:
     id: impact
     attributes:
       label: Impact on existing applications
-      description: Which interfaces, generated skills or existing workflows would change?
+      description: Which interfaces, hand-written Skills or existing workflows would change?

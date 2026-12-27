@@ -4,32 +4,15 @@
 
 Let an agent call FlowDemo from its terminal or an MCP client. Verify both the tools it discovers and the arguments it sends.
 
-## 1. Start the service and generate a skill
+## 1. Check the running service
 
-[Install FlowDemo](../start/quickstart.md). If the service is not running, start it in terminal A.
-
-```sh
-# HTTP  http://127.0.0.1:8080
-# MCP   http://127.0.0.1:8080/mcp
-# Optional on loopback. Uncomment and replace the token to enable authentication.
-# export FLOWLLM_TOKEN="<your-private-token>"
-
-# Host and port are optional. For these defaults, run flowdemo start.
-flowdemo start service.host=127.0.0.1 service.port=8080
-```
-
-In terminal B, use the agent’s credentials to generate the guide.
+Follow the [quickstart](../start/quickstart.md) to run `flowdemo start` in terminal A. Inspect the live command in terminal B.
 
 ```sh
-# Optional. Override the service root if the host or port changed.
-# export FLOWLLM_URL="http://127.0.0.1:8080"
-# Required only for authenticated services. Use a valid token for this server.
-# export FLOWLLM_TOKEN="<your-private-token>"
-
-flowdemo build_skill language=en --output skills/flowdemo/SKILL.md
+flowdemo help name=greet
 ```
 
-Copy `skills/flowdemo/` to the agent’s skills directory and reload it. Local access needs no token by default. When authentication is enabled, set `FLOWLLM_TOKEN` for the CLI or supply the Bearer token in MCP. A restricted role needs access to `build_skill` to generate the guide.
+Confirm that `language` accepts `en`. For protected services set `FLOWLLM_TOKEN` in the agent’s environment or configure a bearer token for MCP. To describe the workflow, install the [hand-written Skill](skill.md) and reload it.
 
 ## 2. Choose an interface
 
@@ -60,7 +43,7 @@ Refresh the tool list. The [example configuration](../../../flowdemo/flowdemo/de
 
 ### Management jobs
 
-Agents can use the management jobs published for their credentials over CLI or MCP. Generate the skill with the same credentials to see permitted actions. For a read-only agent, use `health_check` or grant selected `manage_jobs` actions in a [role](deployment.md). Publishing `manage_service` grants administrators access to worker controls, including restart.
+Management jobs are hidden by default. Publishing `manage_service` grants control of worker restarts to anyone who can call this service.
 
 ## 3. Verify the tool call
 
@@ -70,9 +53,9 @@ Check that `languages` returned `["en", "zh"]` and `greet` returned `Hello, Flow
 
 | Symptom | What to check |
 | --- | --- |
-| The agent sees only `version`, `help`, `health_check`, and `build_skill` | Verify that you ran `flowdemo start` and connected to its port |
+| The agent sees only `version`, `help` and `health_check` | Check the address and confirm you started `flowdemo` |
 | The tool appears as `flowdemo_greet` | Check `service.mcp.prefix` and client aliases. Use the name listed by the connection. |
 | The tool is visible but the call fails | Read `metadata.error` and check the token, argument types, and required fields |
 | Finished testing | Run `flowdemo daemon stop` in the same workspace |
 
-[Generate an agent skill](skill.md) · [Interfaces](../reference/interfaces.md) · [Documentation](../index.md)
+[Write an agent Skill](skill.md) · [Interfaces](../reference/interfaces.md) · [Documentation](../index.md)

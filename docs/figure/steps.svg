@@ -75,7 +75,7 @@
     <text x="300" y="46" class="label">Step 1</text>
     <text x="478" y="46" class="mono note">values["person"]</text>
     <text x="666" y="46" class="label">Step 2</text>
-    <text x="876" y="46" class="mono note">response.answer</text>
+    <text x="876" y="46" class="mono note">return value</text>
 
     <!-- Request A -->
     <rect x="28" y="86" width="44" height="44" rx="22" class="paper"/>

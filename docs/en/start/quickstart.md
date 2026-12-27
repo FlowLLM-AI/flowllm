@@ -6,14 +6,14 @@ Use two terminals on Linux or macOS with the same Python 3.11+ environment. You�
 
 ## 1. Install FlowLLM and FlowDemo
 
-Run these commands in terminal A. The `-e` flag installs both packages in editable mode. Restart the service to pick up changes to the Python source.
+Run these commands in terminal A. This installs FlowDemo in editable mode with FlowLLM as a dependency. For framework development, follow [the contributor setup](../../../CONTRIBUTING.md) first.
 
 <!-- example setup -->
 
 ```sh
 git clone https://github.com/FlowLLM-AI/flowllm.git
 cd flowllm
-pip install -e . -e ./flowdemo
+pip install -e ./flowdemo
 ```
 
 <details>
@@ -23,11 +23,11 @@ Once you’re in the repository root, you can replace the last line with any one
 
 | Goal | Install command | What changes |
 | --- | --- | --- |
-| Choose a Python interpreter | `python -m pip install -e . -e ./flowdemo` | Uses the pip that belongs to the current `python` |
-| Create a virtual environment | `python3 -m venv .venv && source .venv/bin/activate && pip install -e . -e ./flowdemo` | In terminal B, run `source .venv/bin/activate` from the repository root too |
-| Use uv | `uv pip install -e . -e ./flowdemo` | Installs into your active virtual environment with uv |
-| Install a regular copy | `pip install . ./flowdemo` | Reinstall after changing the source |
-| Develop and test | `pip install -e '.[dev]' -e ./flowdemo` | Includes testing, type checking and formatting tools |
+| Choose a Python interpreter | `python -m pip install -e ./flowdemo` | Uses the pip that belongs to the current `python` |
+| Create a virtual environment | `python3 -m venv .venv && source .venv/bin/activate && pip install -e ./flowdemo` | In terminal B, run `source .venv/bin/activate` from the repository root too |
+| Use uv | `uv pip install -e ./flowdemo` | Installs into your active virtual environment with uv |
+| Install a regular copy | `pip install ./flowdemo` | Reinstall after changing the source |
+| Develop and test | `python scripts/sync_framework.py --source ../ReMe2 && pip install -e '.[dev]' -e ./flowdemo` | Includes testing, type checking and formatting tools |
 
 </details>
 
@@ -85,12 +85,12 @@ When finished, run `flowdemo daemon stop workspace.root=.demo2` in the launch di
 
 </details>
 
-**Choose which interfaces expose `greet`**
+**Choose which jobs to publish**
 
 | Goal | Terminal A · Start | Result |
 | --- | --- | --- |
-| Let the local public role call only `greet` | `flowdemo start 'access.roles.public.jobs={"greet":{}}'` | Anonymous callers can only call `greet` |
-| Hide a job | `flowdemo start jobs.languages.expose=false` | Remote CLI, HTTP and MCP omit `languages`. The local SDK can still call it |
+| Preview settings offline | `flowdemo config check` | Validate the configuration without opening a port |
+| Hide a job | `flowdemo start jobs.app.languages.expose=false` | Both CLI modes, HTTP and MCP omit `languages`. The SDK can still call it |
 | Change the MCP path | `flowdemo start service.mcp.path=/tools` | Connect your MCP client to `http://127.0.0.1:8080/tools` |
 | Prefix MCP tool names | `flowdemo start service.mcp.prefix=demo_` | Call `demo_greet` in MCP and `greet` in CLI and HTTP |
 | Disable MCP | `flowdemo start service.mcp.enabled=false` | CLI and HTTP can still call `greet` |
@@ -101,21 +101,25 @@ When finished, run `flowdemo daemon stop workspace.root=.demo2` in the launch di
 Save the following as `app.yaml` in the repository root. Run both terminals from that directory.
 
 ```yaml
-workspace: {root: .demo2}
+extends:
+  - default
+workspace:
+  root: .demo2
 service:
   port: 8090
   mcp:
     prefix: demo_
 jobs:
-  languages: {expose: false}
+  app.languages:
+    expose: false
 ```
 
 | Goal | Terminal A · Start | Terminal B · Call |
 | --- | --- | --- |
-| Share one configuration file | `flowdemo start --config app.yaml` | `flowdemo greet --config app.yaml name=Flow` |
-| Override the port for one run | `flowdemo start --config app.yaml service.port=8091` | `FLOWLLM_URL=http://127.0.0.1:8091 flowdemo greet --config app.yaml name=Flow` |
+| Use a configuration file | `flowdemo start config=app.yaml` | `flowdemo greet --url http://127.0.0.1:8090 name=Flow` |
+| Override the port | `flowdemo start config=app.yaml service.port=8091` | `FLOWLLM_URL=http://127.0.0.1:8091 flowdemo greet name=Flow` |
 
-At startup, command-line options override YAML settings. For client calls, `FLOWLLM_URL` overrides the address in the file. Run `flowdemo daemon stop --config app.yaml` to stop the service in this workspace. [More configuration options](../reference/configuration.md)
+The CLI overrides YAML during startup. For remote calls `--url` takes priority over `FLOWLLM_URL`. Run `flowdemo daemon stop config=app.yaml` from the launch directory. [More options](../reference/configuration.md)
 
 </details>
 
@@ -129,7 +133,7 @@ At startup, command-line options override YAML settings. For client calls, `FLOW
 flowdemo greet name=Flow
 ```
 
-The [`answer` field](../reference/interfaces.md#response-fields) contains `Hello, Flow!`. Both arguments are optional. `name` defaults to `flowllm` and `language` defaults to `en`. Use `zh` for Chinese.
+The CLI prints `Hello, Flow!`. Add `--json` for [all response fields](../reference/interfaces.md#response-fields). Both parameters are optional. `name` defaults to `flowllm` and `language` to `en`. You can also choose `zh`.
 
 <details>
 <summary>Names, languages and saving the result</summary>
@@ -142,7 +146,7 @@ The [`answer` field](../reference/interfaces.md#response-fields) contains `Hello
 | Greet someone in Chinese | `flowdemo greet name=Flow language=zh` | `你好，Flow！` |
 | Pass a name with spaces | `flowdemo greet 'name=Flow User'` | `Hello, Flow User!` |
 | Pass digits as a name | `flowdemo greet 'name="123"'` | `Hello, 123!` |
-| Save the greeting | `flowdemo greet name=Flow --output greeting.txt` | The file contains `Hello, Flow!` and `answer` returns `greeting.txt` |
+| Save the greeting | `flowdemo greet name=Flow --output greeting.txt` | The file contains `Hello, Flow!` |
 | Run once without a service | `flowdemo run greet name=Flow language=en` | `Hello, Flow!` |
 | Run locally and save the result | `flowdemo run greet name=Flow --output greeting.txt` | Writes `greeting.txt` and exits |
 
@@ -152,10 +156,10 @@ The CLI first tries to parse the value after `=` as JSON. Keep the double quotes
 
 ### What to try next
 
-[FlowDemo](../../../flowdemo/README.md) shows the same call over CLI, HTTP, MCP and Python. You can also [try the web page](web.md). To [connect an agent](../guide/agents.md), export the available commands from terminal B.
+[FlowDemo](../../../flowdemo/README.md) shows the same call over CLI, HTTP, MCP and Python. You can also [try the web page](web.md). Before you [connect an agent](../guide/agents.md), inspect the live schema in terminal B.
 
 ```sh
-flowdemo build_skill language=en --output skills/flowdemo/SKILL.md
+flowdemo help name=greet
 ```
 
 ### Check status and stop
@@ -167,4 +171,4 @@ flowdemo daemon status
 flowdemo daemon stop
 ```
 
-[Build your first app](../developers/first-app.md) · [Generate a skill](../guide/skill.md) · [Documentation](../index.md)
+[Build your first app](../developers/first-app.md) · [Write a Skill](../guide/skill.md) · [Documentation](../index.md)

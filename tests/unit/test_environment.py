@@ -5,18 +5,18 @@ import os
 import pytest
 
 from flowllm import Application, FlowError
-from flowllm.config.environment import LaunchEnvironment
-from flowllm.services.cli import cli
+from flowllm.app.config.environment import LaunchEnvironment
+from flowllm.app.services.cli import cli
 
 
-def test_nearest_file_priority_and_refresh(tmp_path, monkeypatch):
+def test_launch_directory_priority_and_snapshot(tmp_path, monkeypatch):
     cwd = tmp_path / "project" / "child"
     cwd.mkdir(parents=True)
     monkeypatch.chdir(cwd)
     monkeypatch.setenv("DEMO_ORIGIN", "shell")
     monkeypatch.delenv("DEMO_NEW", raising=False)
     (tmp_path / ".env").write_text("DEMO_NEW=ancestor\n")
-    selected = cwd.parent / ".env"
+    selected = cwd / ".env"
     selected.write_text("DEMO_ORIGIN=file\nexport DEMO_NEW='a=b # text' # note\n")
     origin = LaunchEnvironment()
     assert origin.resolve()["DEMO_ORIGIN"] == "shell"
@@ -29,9 +29,9 @@ def test_nearest_file_priority_and_refresh(tmp_path, monkeypatch):
     assert os.environ["DEMO_ORIGIN"] == "shell"
     assert "DEMO_NEW" not in os.environ
     selected.write_text("DEMO_NEW=changed\n")
-    assert origin.resolve()["DEMO_NEW"] == "changed"
+    assert LaunchEnvironment().resolve()["DEMO_NEW"] == "changed"
     selected.unlink()
-    assert "DEMO_NEW" not in origin.resolve()
+    assert origin.resolve()["DEMO_NEW"] == "a=b # text"
 
 
 def test_search_depth_and_new_file(tmp_path, monkeypatch):
@@ -43,10 +43,10 @@ def test_search_depth_and_new_file(tmp_path, monkeypatch):
     source = LaunchEnvironment()
     assert "DEMO_NEW" not in source.resolve()
     (cwd / ".env").write_text("DEMO_NEW=child\n")
-    assert source.resolve()["DEMO_NEW"] == "child"
+    assert LaunchEnvironment().resolve()["DEMO_NEW"] == "child"
     (cwd / ".env").unlink()
     monkeypatch.chdir(cwd.parent)
-    assert LaunchEnvironment().resolve()["DEMO_NEW"] == "ancestor"
+    assert "DEMO_NEW" not in LaunchEnvironment().resolve()
 
 
 @pytest.mark.parametrize("bad", ["BAD KEY=secret", "KEY= 'secret", "KEY=secret\0", "secret"])

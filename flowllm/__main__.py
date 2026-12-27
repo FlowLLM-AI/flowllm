@@ -1,9 +1,5 @@
-from . import Application, run_cli
+from . import FlowLLM
 
-
-def main():
-    run_cli(Application)
-
-
+main = FlowLLM.cli
 if __name__ == "__main__":
     main()

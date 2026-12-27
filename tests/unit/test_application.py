@@ -3,10 +3,8 @@ import logging
 import sys
 
 import pytest
-from httpx import ASGITransport, AsyncClient
 
-from flowllm import Application, AppSpec, BaseComponent, BaseStep, FlowError, Ref, Request, Settings, register
-from flowllm.services import HttpService
+from flowllm import Application, BaseComponent, BaseStep, FlowError, Ref, Request, Settings, register
 
 __all__ = ["Echo", "Node"]
 
@@ -53,12 +51,13 @@ class Echo(BaseStep):
         if ctx.queue:
             for i in range(ctx.request.count):
                 await ctx.emit(i)
-        ctx.response.answer = self.node.name
+        return self.node.name
 
 
 class Sample(Application):
-    spec = AppSpec("demo", "1")
-    modules = (sys.modules[__name__],)
+    app_name = "demo"
+    version = "1"
+    backends = (sys.modules[__name__],)
 
     def __init__(self, *, nodes=None, **kw):
         self.trace = []
@@ -69,7 +68,7 @@ class Sample(Application):
             },
             jobs={
                 "say": {"steps": [{"backend": "echo", "refs": {"node": "child"}}]},
-                "stream": {"mode": "stream", "steps": [{"backend": "echo", "refs": {"node": "child"}}]},
+                "stream": {"steps": [{"backend": "echo", "refs": {"node": "child"}}]},
             },
             **kw,
         )
@@ -168,35 +167,16 @@ async def test_stream_backpressure_and_disconnect():
         assert app.job_manager.history.stats("stream")["cancelled"] == 1
 
 
-async def test_visibility_and_scoped_machine_status(monkeypatch):
-    monkeypatch.delenv("FLOWLLM_TOKEN", raising=False)
-    monkeypatch.setenv("READER_TOKEN", "reader")
-    access = {
-        "tokens": {"READER_TOKEN": "reader"},
-        "roles": {
-            "reader": {"jobs": {"machine_status": {"sections": ["memory"]}, "help": {}, "version": {}}}
-        },
-    }
-    app = Application(
-        presets=["operations"],
-        jobs={"machine_status": {"expose": True}, "version": {"expose": False}},
-        service={"mcp": {"enabled": False}},
-        access=access,
+@pytest.mark.parametrize("backend", ["app.node", "${CHOSEN_BACKEND:-node}"])
+def test_redeclaring_the_same_backend_preserves_the_binding(tmp_path, monkeypatch, backend):
+    monkeypatch.delenv("CHOSEN_BACKEND", raising=False)
+    path = tmp_path / "application.yaml"
+    path.write_text(
+        "components:\n  node:\n    root:\n      backend: node\n    child:\n      backend: node\n"
+        "      refs: {parent: root}\n      settings: {fail: true}\n"
     )
-    async with (
-        app,
-        AsyncClient(
-            transport=ASGITransport(app=HttpService(app).api),
-            base_url="http://local",
-            headers={"Authorization": "Bearer reader"},
-        ) as c,
-    ):
-        assert (await c.post("/jobs/version")).status_code == 404
-        jobs = {job["name"]: job for job in (await c.post("/jobs/help")).json()["answer"]}
-        assert jobs.keys() == {"help", "machine_status"}
-        sections = jobs["machine_status"]["parameters"]["properties"]["sections"]
-        assert sections["anyOf"][0]["items"]["enum"] == ["memory"]
-        value = (await c.post("/jobs/machine_status")).json()["answer"]
-        assert set(value["sections"]) == {"memory"}
-        assert value["sections"]["memory"]["data"]["total_bytes"] > 0
-        assert (await c.post("/jobs/machine_status", json={"sections": ["cpu"]})).status_code == 403
+    plan = Sample.plan({"config": str(path), "components": {"node": {"child": {"backend": backend}}}})
+    binding = plan.config.components["node"]["child"]
+    assert binding.backend == "app.node"
+    assert binding.refs == {"parent": "root"}
+    assert binding.settings == {"fail": True}

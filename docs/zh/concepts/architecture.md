@@ -2,7 +2,7 @@
 
 [English](../../en/concepts/architecture.md)
 
-[FlowDemo](../../../flowdemo/flowdemo/__init__.py) 用一个 `Greeter` 组件完成两件事。`languages` 列出支持的语言，`greet` 按指定语言返回问候语。这两个操作都是 [Application](../../../flowllm/core/application.py) 里的 Job。
+[FlowDemo](../../../flowdemo/flowdemo/__init__.py) 用一个 `Greeter` 组件完成两件事。`languages` 列出支持的语言，`greet` 按指定语言返回问候语。这两个操作都是 [Application](https://github.com/agentscope-ai/ReMe/blob/213853648ef6e9f5220af82ce7574246e8df424b/app/core/application.py) 里的 Job。
 
 CLI 和 HTTP 通过 `/jobs/greet` 调用问候功能，MCP 通过 `/mcp` 访问同一个服务。Python SDK 可以在进程内直接调用应用。
 
@@ -21,11 +21,11 @@ CLI 和 HTTP 通过 `/jobs/greet` 调用问候功能，MCP 通过 `/mcp` 访问�
 | Component | `Greeter` 按语言选择问候语。`LanguagesStep` 从同一个组件读取语言列表 |
 | Response | `answer` 保存问候语，`metadata` 包含本次调用的信息 |
 
-同一次调用的 Step 共享上下文。[响应元数据](../reference/interfaces.md)包含执行 ID 和耗时。用 `flowdemo build_skill` 可以查看[当前身份可用的命令清单](../guide/skill.md)。
+一个任务里的 Step 共享校验后的输入和中间值。[响应元数据](../reference/interfaces.md)包含执行 ID 和耗时。用 `flowdemo help` 查看开放的任务。
 
 ## 应用从哪里获得能力
 
-1. **注册**。`@register` 只在类上记录后端名。每个应用实例先收集[内置模块](../../../flowllm/builtin/__init__.py)的实现，再收集 `Application.modules` 中各模块通过 `__all__` 导出的带标记的类，最后加载选定插件。同一类别和名字出现两次会报错并标明来源。
+1. **注册。** `@register` 标记具体实现。应用从 `backends` 指定的模块和已启用的[插件](../developers/plugins.md)中收集直接定义的类。每个应用有独立的注册表。
 2. **装配**。框架合并配置并冻结注册表，解析组件依赖和 Step 引用。组件依赖成环或类型不匹配会提前报错。
 3. **启动**。先启动被依赖的组件。开启调度器的实例还会启动间隔和 Cron 定时器。
 4. **退出**。停止调度循环，关闭事件分发，再按启动的相反顺序释放组件。借用的资源由宿主负责关闭。
@@ -37,6 +37,6 @@ CLI 和 HTTP 通过 `/jobs/greet` 调用问候功能，MCP 通过 `/mcp` 访问�
 | 为多个客户端提供服务 | `flowdemo start` | Daemon 管理 Worker，Worker 提供 HTTP、MCP 并运行调度器 |
 | 在终端验证一次逻辑 | `flowdemo run greet name=Flow` | 创建应用，执行一次后退出 |
 | 在已有程序中调用 | `async with FlowDemo() as app` | 宿主管理，默认不开端口、不启动调度器 |
-| 执行需要独立进程的计算 | 应用注册 `BaseTask` 后提交 | Daemon 单独管理任务进程，重启 Worker 时可继续运行 |
+| 独立进程计算 | `flowdemo task help` 列出可直接执行的任务 | 手动任务跟随 CLI。定时任务由守护进程管理，可跨工作进程重启。|
 
 [Step 与组件](steps.md) · [进程关系](../guide/deployment.md) · [文档首页](../index.md)

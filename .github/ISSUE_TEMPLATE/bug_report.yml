@@ -19,7 +19,7 @@ body:
         - MCP
         - HTTP or streaming
         - Python SDK
-        - Skill generation
+        - Agent Skill guidance
         - Jobs, steps or components
         - Daemon, tasks or scheduling
         - Configuration or plugins

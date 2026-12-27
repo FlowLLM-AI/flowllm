@@ -2,40 +2,20 @@
 
 [中文](../../zh/reference/interfaces.md)
 
-**Terminal A** starts the service. Leave it running. With the defaults you can also run `flowdemo start`.
+Follow the [quickstart](../start/quickstart.md) to run `flowdemo start` in terminal A. Use terminal B for the CLI, HTTP and MCP examples below. The default service URL is `http://127.0.0.1:8080`. The SDK runs directly in a Python process.
 
-```sh
-# HTTP  http://127.0.0.1:8080
-# MCP   http://127.0.0.1:8080/mcp
-# Optional on loopback. Uncomment and replace the token to enable authentication.
-# export FLOWLLM_TOKEN="<your-private-token>"
+See [deployment](../guide/deployment.md) to change the address or enable authentication. HTTP and MCP use a bearer token. The CLI reads `FLOWLLM_TOKEN` from the environment.
 
-# Host and port are optional. For these defaults, run flowdemo start.
-flowdemo start service.host=127.0.0.1 service.port=8080
-```
-
-The default listener is `http://127.0.0.1:8080` on this machine. No token is needed until you set `FLOWLLM_TOKEN` on the server or configure role tokens. Then every remote request, including health checks, needs a valid token. The CLI reads it from the environment. HTTP and MCP use Bearer authentication. Binding to a non-loopback address requires authentication.
-
-If the host or port changes, set `FLOWLLM_URL` in terminal B to the service root without a trailing slash. In a separate MCP client, use the new address with `/mcp` appended. See [startup options and authentication](../guide/deployment.md).
-
-In **terminal B**, set `FLOWLLM_TOKEN` if authentication is enabled, then check readiness with `flowdemo health_check`. Look for `answer.ready=true`. The four examples call `greet`. Skip startup and the health check for the embedded SDK.
-
-| Job type | Remote CLI | HTTP | MCP | Embedded SDK |
+| Result | Remote CLI | HTTP | MCP | Embedded SDK |
 | --- | --- | --- | --- | --- |
-| `json` | Command | JSON | Tool call | `app.call()` |
-| `stream` | Line by line | SSE | Unavailable | `app.stream()` |
-| `manage_service` | Administrator | Administrator | Administrator | Unavailable in a regular embedded app |
+| Final answer | Command | JSON | Tool call | `app.call()` |
+| Progress and final answer | `--stream` | SSE | Final result only | `app.stream()` |
 
-Remote calls require [publication and caller access](configuration.md).
+[Published jobs](configuration.md) are shared by CLI, HTTP and MCP. One job supports both response modes.
 
 ## CLI
 
 ```sh
-# Optional. Override the service root if the host or port changed.
-# export FLOWLLM_URL="http://127.0.0.1:8080"
-# Required only for authenticated services. Use a valid token for this server.
-# export FLOWLLM_TOKEN="<your-private-token>"
-
 flowdemo help name=greet
 flowdemo languages
 flowdemo greet name=Flow
@@ -47,18 +27,18 @@ The CLI parses each `key=value` value as JSON and keeps it as a string if parsin
 | --- | --- |
 | `flowdemo start` | Start a local managed service |
 | `flowdemo run greet name=Flow` | Run one local job in a fresh instance |
-| `flowdemo build_skill --output SKILL.md` | The service returns Markdown and the client writes the file |
-| `flowdemo plugins list`, `flowdemo plugins inspect NAME` | Read plugins in the current Python environment |
-| `flowdemo daemon status`, `restart`, `stop` | Contact the daemon through the local workspace. Restart requires `request_key` |
+| `flowdemo greet name=Flow --output greeting.txt` | Save the answer on the client |
+| `flowdemo plugin list`, `flowdemo plugin list name=news` | Inspect local entry points and manifests |
+| `flowdemo daemon status`, `restart`, `stop` | Contact the daemon through the local workspace |
 | `flowdemo greet name=Flow` | Send the job name and arguments to the HTTP service |
 
-`--config FILE` selects the deployment. Remote clients read the service address and token variable. `run JOB` creates an embedded application and accepts only enabled, exposed jobs. All `key=value` arguments after the job name belong to the job.
+Set `config=app.yaml` before a local job, as in `flowdemo run config=app.yaml greet name=Flow`. Arguments after the job name belong to the job. Both local and remote CLI require `enabled` and `expose`.
 
-Regular calls return JSON. The CLI exits with code 1 on `success=false` or an HTTP error. Streaming calls print the content after each `data: ` prefix.
+The CLI prints the answer by default. Add `--json` for the full response. Failures return a nonzero exit code. With `--stream` progress goes to standard error and the final answer to standard output.
 
-Local and remote jobs share `--output FILE`. For example, `flowdemo greet name=Flow --output greeting.txt` saves the greeting and `flowdemo run languages --output languages.json` saves a JSON array. The CLI writes strings verbatim, other answers as JSON and streams line by line as displayed. For regular calls, the printed JSON contains the file path in `answer`. Only a successful write replaces the target file. An argument such as `output=value` still goes to the job.
+For `--output FILE`, strings are written verbatim and other final answers as JSON. Failed calls leave the destination intact. A parameter like `output=value` still goes to the job.
 
-If you set `FLOWLLM_URL`, the remote CLI contacts that service without requiring a local profile. Choose a profile when starting the service. The local daemon commands use `workspace.root`, `workspace.instance` and the optional `workspace.state_root`.
+The remote CLI uses `--url`, then `FLOWLLM_URL`, local service discovery and finally the default address. It reports failure at the selected address without switching servers.
 
 ## HTTP
 
@@ -72,7 +52,7 @@ curl --json '{"name":"Flow"}' "${FLOWLLM_URL:-http://127.0.0.1:8080}/jobs/greet"
 # curl -H "Authorization: Bearer $FLOWLLM_TOKEN" --json '{"name":"Flow"}' "${FLOWLLM_URL:-http://127.0.0.1:8080}/jobs/greet"
 ```
 
-Send `POST /jobs/<job_name>` with a JSON object. An empty body is equivalent to `{}`. With authentication enabled, add `Authorization: Bearer <token>`. A Python `Request` model trims strings and rejects unknown fields by default. `greet` uses [GreetRequest](../../../flowdemo/flowdemo/greetings.py). Jobs that declare YAML `parameters` use JSON Schema. They preserve whitespace and reject extra fields unless the schema allows them.
+Send `POST /jobs/<job_name>` with a JSON object and include `Authorization: Bearer <token>` if required. Models extending `Request` reject unknown fields. [GreetRequest](../../../flowdemo/flowdemo/greetings.py) supplies defaults and restrictions for the same fields across all clients.
 
 ### Response fields
 
@@ -109,17 +89,15 @@ A successful ordinary request returns HTTP 200. An accepted service restart retu
 
 ### SSE
 
-POST to a published `stream` job to receive `text/event-stream`. [Word stream example](../concepts/jobs.md)
+Send `Accept: text/event-stream` with the same POST body. Steps can emit progress. A simple greeting emits only the final event. [Streaming example](../concepts/jobs.md)
 
 ```text
 data: {"event":"data","data":"Hello"}
 
-data: {"event":"data","data":"Flow"}
-
-data: [DONE]
+data: {"event":"done","data":{"success":true,"answer":"Hello, Flow!","metadata":{}}}
 ```
 
-During idle periods, the server may send `: ping`. Once streaming starts, errors arrive in chunks with `event="error"`. The end marker only signals that the stream ended. The corresponding SDK event is `done`.
+The example omits execution metadata. The final `done` carries a complete response, including errors. A connection may receive `: ping` while waiting. An interrupted stream without `done` has no confirmed outcome.
 
 ## MCP
 
@@ -167,23 +145,22 @@ asyncio.run(main())
 
 ## Common errors
 
-When `manage_jobs` cancels an execution, a regular call returns `metadata.error.code="cancelled"`. A stream sends an error event before `[DONE]`. Future scheduled runs continue.
+A cancelled job reports `metadata.error.code=cancelled`. A cancellation leaves future scheduled runs enabled.
 
 | HTTP status | `metadata.error.code` | What to do |
 | --- | --- | --- |
 | 400 | `unsupported_action` and other errors without a specific mapping | Check the action and target type |
 | 401 / 403 | `unauthenticated` / `forbidden` | Check credentials or permission for this operation |
 | 404 | `not_found` | Check the tool, target, and current caller’s visibility |
-| 409 | `request_conflict`, `stale_worker` | Verify the request key and current worker |
+| 409 | `stale_worker` | Check the current worker ID before trying again |
 | 413 | `too_large` | Reduce the data sent through the daemon channel or the size of one result |
 | 422 | `invalid_request` | Read the error details and check arguments with `help name=...` |
-| 429 | `queue_full` | Inspect the task queue and wait for capacity |
 | 500 | `internal_error` | Find the execution ID in the logs |
 | 503 | `not_started`, `daemon_unavailable`, `draining` | Check the daemon and worker readiness |
 | 504 | `outcome_unknown` | Check the operation’s outcome before retrying |
 
 ## Web on the service port
 
-Set `AppSpec(web_assets="flowdemo:static", ...)` in Python. The package must include `index.html` and its assets. To try FlowDemo on loopback, use `flowdemo start service.web.enabled=true service.web.auth.type=anonymous` and open `http://127.0.0.1:8080/`. The page posts to `/api/greet` as the viewer. `/jobs/greet` uses service authentication. Both paths return the same envelope. Browser metadata is restricted. See [configuration](configuration.md). [Try the web page](../start/web.md).
+Set `web_assets = "flowdemo:static"` in Python. The package must include `index.html` and its assets. Set `FLOWLLM_TOKEN`, run `flowdemo start service.web.enabled=true` and open `http://127.0.0.1:8080/`. Sign in as `studio` with the service token. The browser and CLI both use `/jobs/greet` and the same service token. Browser responses include less metadata. See [configuration](configuration.md) and the [web walkthrough](../start/web.md).
 
-[HTTP implementation](../../../flowllm/services/http/server.py) · [Built-in jobs](builtin-jobs.md) · [Documentation](../index.md)
+[HTTP implementation](https://github.com/agentscope-ai/ReMe/blob/213853648ef6e9f5220af82ce7574246e8df424b/app/services/http/server.py) · [Built-in jobs](builtin-jobs.md) · [Documentation](../index.md)

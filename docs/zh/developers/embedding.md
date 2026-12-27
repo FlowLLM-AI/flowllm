@@ -30,21 +30,18 @@ asyncio.run(main())
 ```python
 import asyncio
 from flowllm import Application
-from flowllm.components.machine import LocalMachineComponent
-from flowllm import Caller
+from flowllm.app.components.machine import LocalMachineComponent
 
 async def main():
     machine = LocalMachineComponent()
     await machine.start()
     try:
         async with Application(
-            presets=["operations"],
             borrowed={"machine": {"default": machine}},
-            scope=Caller("host", {"machine_status": {"sections": ["memory"]}}),
         ) as app:
             result = await app.call("machine_status", sections=["memory"])
             print(result.answer["sections"]["memory"])
-            assert not (await app.call("version")).success
+            assert (await app.call("version")).success
         assert machine.is_started
     finally:
         await machine.close()
@@ -52,9 +49,9 @@ async def main():
 asyncio.run(main())
 ```
 
-借用对象必须已经启动，且符合 Step 声明的组件类型。嵌套调用继承原调用者身份，宿主的 `scope` 只能进一步缩小权限。若只想运行一次查询，保持默认 `scheduler=False`。需要周期任务时，由选定的实例显式设置 `scheduler=True`，避免每个副本重复执行。
+宿主负责启动和关闭借用实例，实例类型必须符合声明。单次查询保留 `scheduler=False`。共享存储时只让一个实例运行定时任务。
 
-宿主设置了 `scope` 时，自动 Job 也必须在允许范围内。默认装配时检查全部组件依赖，指定 `lazy_components=True` 可等到首次执行对应 Job 再加载。按需加载时，`manage_components` 列出已配置的实例，执行 `health` 或 `stats` 时才启动选中的组件及其依赖。调用 `call` 或 `stream` 时把目标名放在第一个位置，业务参数就能使用 `job_name`，例如 `await app.call("lookup", job_name="report")`。
+调用 `call` 或 `stream` 时将任务名作为位置参数，保留 `job_name` 用作业务字段。进程内调用属于可信代码。对外服务另行检查任务开放范围和令牌。
 
 ## 连接已运行的应用
 
@@ -63,7 +60,7 @@ asyncio.run(main())
 ```python
 import asyncio
 import os
-from flowllm.components.client import ClientSettings, HttpClient, MCPClient
+from flowllm.app.components.client import ClientSettings, HttpClient, MCPClient
 
 async def main():
     root = (os.getenv("FLOWLLM_URL") or "http://127.0.0.1:8080").rstrip("/")
@@ -80,9 +77,9 @@ asyncio.run(main())
 
 | 客户端 | `list_actions()` | `call()` |
 | --- | --- | --- |
-| `HttpClient` | `list[dict]`，含名称、说明和参数。`help` 失败时抛出 `FlowError` | 用 Job 原名调用，检查 `Response.success`，失败时读取 `metadata["error"]` |
+| `HttpClient` | `list[dict]`，列出 Job 摘要。`help` 失败时抛出 `FlowError` | 用 Job 原名调用，检查 `Response.success`，失败时读取 `metadata["error"]` |
 | `MCPClient` | `list[str]`，含工具前缀 | 用列表中的工具名调用，返回结构化内容（`dict` 或 `None`），工具报错时抛出异常 |
 
 两个客户端默认读取 `FLOWLLM_TOKEN`。连接失败会抛出异常。如果为此示例启动了服务，用 `flowdemo daemon stop` 关闭。
 
-[插件开发](plugins.md) · [应用源码](../../../flowllm/core/application.py) · [文档首页](../index.md)
+[插件开发](plugins.md) · [应用源码](https://github.com/agentscope-ai/ReMe/blob/213853648ef6e9f5220af82ce7574246e8df424b/app/core/application.py) · [文档首页](../index.md)

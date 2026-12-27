@@ -26,7 +26,7 @@ function hero(page, t, link) {
     <div class="headline">
       <p class="product">FlowLLM <span>v${page.version}</span></p>
       <h1>${t('One Python app.', '一套 Python 代码')} <span>${t('Four ways to call it.', '四种调用方式')}</span></h1>
-      <p class="lead">${t('Use the same Python code from the CLI, HTTP, MCP or Python SDK. Generate a guide to the commands your AI agent can use.', 'CLI、HTTP、MCP 和 Python SDK 共用一套实现。自动生成 Skill，让 AI Agent 知道怎么调用。')}</p>
+      <p class="lead">${t('Use the same Python code from the CLI, HTTP, MCP or Python SDK. Describe the workflow in a short Skill and inspect live inputs with help.', 'CLI、HTTP、MCP 和 Python SDK 共用一套实现。用简短的 Skill 教 Agent 操作，通过帮助查看当前参数。')}</p>
       <div class="actions"><a class="primary" href="#examples">${t('See example', '查看示例')}${icon('arrow')}</a>
         ${more(link('quickstart'), t('Get started', '快速开始'))}</div>
       <p class="platform">${icon('sdk')} Python ${escape(page.python)} <span>·</span> Linux / macOS</p>
@@ -93,10 +93,10 @@ function skill(t, link, demo) {
     <div>
       <p class="kicker">Agent Skill</p>
       <h2>${t('Give your agent a guide', '教 Agent 调用应用')}</h2>
-      <p class="lead">${t('While FlowDemo is running, export the commands and parameters available to the current caller. Load the folder in your agent, then ask it to try them.', '保持 FlowDemo 运行，按当前权限生成命令和参数说明。让 Agent 加载这个技能目录，再试着问它。')}</p>
-      ${codeBlock(demo.build, 'sh', t, t('Terminal B · Export the guide', '终端 B · 导出指南'))}
+      <p class="lead">${t('Inspect the live parameters, then save the sample as SKILL.md in your agent’s flowdemo skill folder. Reload skills before testing.', '先查看服务参数，再将右侧示例保存为 Agent 技能目录下的 flowdemo/SKILL.md。重新加载技能后试试这句提示。')}</p>
+      ${codeBlock(demo.inspect, 'sh', t, t('Terminal B · Check inputs', '终端 B · 核对参数'))}
       <blockquote>${t('Use FlowDemo to list the supported languages, then greet Flow in English.', '用 FlowDemo 查一下支持哪些语言，然后用中文问候 Flow。')}</blockquote>
-      <div class="links">${more(link('skill'), t('Generate a skill', '自动生成 Skill'))}
+      <div class="links">${more(link('skill'), t('Write a Skill', '编写 Skill'))}
         ${more(link('agents'), t('Connect an agent', '接入 Agent'))}</div>
     </div>
     <div class="paper">

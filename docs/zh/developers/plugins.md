@@ -1,104 +1,94 @@
-# 插件开发
+# 开发插件
 
 [English](../../en/developers/plugins.md)
 
-[FlowDemo](../../../flowdemo/flowdemo/greetings.py) 通过 `@register(...)` 注册自己的 Step。多个应用需要共用一组 Step 时，可以把它们打包成插件，由各个应用按需启用。
+[新闻示例](../../../examples/news/)是一个可安装的插件，用请求中的来源名称统计新闻条数。
 
-## 1. 创建插件包
+## 1. 声明入口
 
-```text
-ping-plugin/
-├── pyproject.toml
-└── ping_plugin/
-    ├── __init__.py
-    └── plugin.yaml
-```
-
-`pyproject.toml` 通过 `flowllm.plugins` 入口声明插件名和模块，并把清单放入安装包。
+在 [pyproject.toml](../../../examples/news/pyproject.toml) 中，`news` 是在命令行选择插件时使用的名称，`flowllm_news` 是包含唯一一份 `plugin.yaml` 的包。
 
 ```toml
-[build-system]
-requires = ["setuptools>=77"]
-build-backend = "setuptools.build_meta"
-
-[project]
-name = "flowllm-ping-example"
-version = "0.1.0"
-requires-python = ">=3.11"
-dependencies = ["flowllm"]
-
 [project.entry-points."flowllm.plugins"]
-ping = "ping_plugin"
+news = "flowllm_news"
 
 [tool.setuptools.package-data]
-ping_plugin = ["plugin.yaml"]
+"flowllm_news" = ["plugin.yaml"]
 ```
 
-在 `ping_plugin/__init__.py` 实现 Step。
+FlowLLM 插件从 `flowllm` 导入公开类型。ReMe 插件使用自己的原生类和入口组。两套框架共享协议，独立打包框架代码。
+
+## 2. 实现组件和 Step
 
 ```python
-from flowllm import BaseStep
+from collections import Counter
 
-class PingStep(BaseStep):
+from flowllm import BaseComponent, BaseStep, Ref, Request, register
+
+
+class Report(Request):
+    sources: list[str]
+
+
+@register("sources")
+class SourceCounter(BaseComponent):
+    component_type = "counter"
+
+    def count(self, sources):
+        return dict(Counter(sources))
+
+
+@register("count_news")
+class CountNews(BaseStep):
+    input_model = Report
+    counter = Ref(SourceCounter)
+
     async def execute(self, ctx):
-        ctx.response.answer = "pong"
+        return self.counter.count(ctx.request.sources)
 ```
 
-插件在 `ping_plugin/plugin.yaml` 中声明后端和默认配置。插件管理器按清单读取类，因此这里无需再写 `@register`。
+[插件清单](../../../examples/news/flowllm_news/plugin.yaml)列出直接定义装饰类的模块。`steps` 对应 `flowllm_news.steps`。`defaults` 只存放此插件拥有的组件、任务和时间表。
+
+插件时间表的 `job` 和 `on_start` 只能引用本插件的 Job。需要跨插件编排时，在应用 YAML 中声明时间表。执行记录和暂停状态使用时间表的完整名称，换用另一个同名插件时间表时不会继承原来的暂停状态。
 
 ```yaml
-api_version: 1
-requires: ["flowllm"]
 backends:
-  step:
-    ping_step: ping_plugin:PingStep
-application_defaults:
+  - steps
+defaults:
+  components:
+    counter:
+      default:
+        backend: sources
   jobs:
-    ping:
-      description: Return pong.
-      steps: [{backend: ping_step}]
+    news_report:
+      description: Count items by news source.
+      steps:
+        - backend: count_news
 ```
 
-## 2. 安装、检查和启用
+## 3. 安装和试用
 
-在安装 FlowLLM 的环境中进入 `ping-plugin/`。用普通安装将 `plugin.yaml` 放入模块目录。
+安装 FlowLLM 后，在仓库根目录查看发行包，检查配置，再调用一次任务。
 
 ```sh
-pip install .
+python -m pip install ./examples/news
+flowllm plugin list name=news
+flowllm config check 'plugins=["news"]'
+flowllm run 'plugins=["news"]' news_report 'sources=["A","B","A"]'
 ```
 
-```sh
-flowllm plugins list
-flowllm plugins inspect ping
+预期输出 `{"A": 2, "B": 1}`。安装后需显式启用。要在服务中运行，终端 A 执行 `flowllm start 'plugins=["news"]'`，终端 B 执行 `flowllm news_report 'sources=["A","B","A"]'`。
+
+## 4. 依赖和覆盖
+
+其他插件需要这些任务时可声明 `requires: [news]`。依赖会完整启用，包括已开启的时间表。重复依赖只加载一次。依赖缺失、循环依赖或选中重复入口会导致预检失败。两个已启用插件都定义了 `news_report` 时，即使只开放了一个，也要用完整名 `news.news_report` 调用。以下应用配置保留内部实现并关闭对外调用。
+
+```yaml
+plugins:
+  - news
+jobs:
+  news.news_report:
+    expose: false
 ```
 
-终端 A 启动服务并启用插件。
-
-```sh
-flowllm start 'plugins=["ping"]' 'access.roles.public.jobs={"ping":{},"health_check":{}}'
-```
-
-终端 B 进入同一 `ping-plugin/` 目录，连接默认的 `http://127.0.0.1:8080`。若服务开启了鉴权，先设置 `FLOWLLM_TOKEN`。验证后停服。
-
-```sh
-flowllm health_check
-flowllm ping
-flowllm daemon stop
-```
-
-已启用时 `ping` 返回 `pong`。未启用时返回 `not_found`。
-
-## 3. 扩展和发布
-
-| 字段 | 规则 |
-| --- | --- |
-| `api_version`、`requires` | 当前清单版本为 `1`，依赖按安装环境中的发行包版本检查 |
-| `backends` | 按 `step`、`job` 或组件类型分组。类路径必须在入口模块或其子模块中。类别须与基类或组件的 `component_type` 一致。 |
-| `tasks` | 任务类型名映射到 `模块:类名`，类继承 `BaseTask` |
-| `application_defaults` | 只能声明 `jobs` 和 `components`。后端、Job 和同类组件实例要避免重名 |
-
-已安装插件用 `plugins list` 检查，当前应用已启用的插件用 `manage_plugins` 检查。启用会导入 Python 代码，只加载可信包。
-
-发布前用 `python -m build` 构建，检查 wheel 是否包含 `plugin.yaml`，在干净环境安装并重复上述验证。
-
-[插件加载源码](../../../flowllm/plugin/manager.py) · [文档首页](../index.md)
+[配置](../reference/configuration.md) · [组件](../concepts/steps.md)

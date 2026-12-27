@@ -123,6 +123,18 @@ test('site keywords and the English tagline match the Python package', () => {
   }
 })
 
+test('SVG assets and README badges use English labels in both languages', () => {
+  for (const path of files) {
+    if (path.endsWith('.svg')) assert.doesNotMatch(read(path), /\p{Script=Han}/u, path)
+  }
+  for (const file of ['README.md', 'README_ZH.md']) {
+    const markdown = readFileSync(new URL('../../' + file, import.meta.url), 'utf8')
+    for (const [, src] of markdown.matchAll(/<img src="(https:\/\/img\.shields\.io\/[^"]+)"/g)) {
+      assert.doesNotMatch(decodeURIComponent(src), /\p{Script=Han}/u, file)
+    }
+  }
+})
+
 test('repository READMEs link to published pages, including badges hidden by the site navigation', () => {
   for (const [file, home] of [['README.md', ''], ['README_ZH.md', 'zh/']]) {
     const markdown = readFileSync(new URL('../../' + file, import.meta.url), 'utf8')
@@ -159,7 +171,7 @@ test('contribution links use the root guide in the current language', () => {
 })
 
 test('quickstarts install FlowDemo, start it with defaults and call greet', () => {
-  const install = 'pip install -e . -e ./flowdemo'
+  const install = 'pip install -e ./flowdemo'
   const setup = 'git clone https://github.com/FlowLLM-AI/flowllm.git\ncd flowllm\n' + install
   const calls = ['flowdemo start', 'flowdemo greet name=Flow']
   for (const [lang, prefix] of [['en', ''], ['zh', 'zh/']]) {
@@ -176,7 +188,7 @@ test('quickstarts install FlowDemo, start it with defaults and call greet', () =
         assert.ok(refs.some(([to]) => to === guide), path)
       }
       assert.ok(read(path + 'index.html').includes('Hello, Flow!'), path)
-      assert.ok(blocks.includes(`flowdemo build_skill language=${lang} --output skills/flowdemo/SKILL.md`), path)
+      assert.ok(blocks.includes('flowdemo help name=greet'), path)
     }
     const landing = pages.get(prefix).blocks
     const examples = pages.get(prefix + 'reference/interfaces/').blocks
@@ -201,25 +213,23 @@ test('each quickstart step has matching examples in the English and Chinese tabl
   }
   const en = examples('en')
   assert.deepEqual(examples('zh'), en)
-  assert.ok(en[0].includes('pip install . ./flowdemo'))
+  assert.ok(en[0].includes('pip install ./flowdemo'))
   assert.ok(en[1].includes('flowdemo start service.port=8090'))
   assert.ok(en[1].includes('FLOWLLM_URL=http://127.0.0.1:8090 flowdemo greet name=Flow'))
   assert.ok(en[2].includes('flowdemo greet name=Flow --output greeting.txt'))
 })
 
-test('skill examples generate a guide in the page language', () => {
+test('hand-written Skill examples inspect the live inputs and match both commands', () => {
   for (const lang of ['en', 'zh']) {
     const prefix = lang === 'zh' ? 'zh/' : ''
     const commands = ['flowdemo languages', 'flowdemo greet name=Flow language=' + lang]
     assert.ok(pages.get(prefix + 'guide/agents/').blocks.includes(commands.join('\n')))
     for (const command of commands) assert.ok(pages.get(prefix).blocks.includes(command))
     const guide = pages.get(prefix + 'guide/skill/')
-    const config = pages.get(prefix + 'reference/configuration/')
-    const jobs = pages.get(prefix + 'reference/builtin-jobs/')
-    assert.ok(guide.inline.has(`flowdemo build_skill language=${lang} --output SKILL.md`), guide.path)
-    assert.ok(guide.inline.has(`result = await app.call("build_skill", language="${lang}")`), guide.path)
-    assert.ok(config.blocks.some(block => block.includes(`skill:\n  language: ${lang}`)), config.path)
-    assert.ok(jobs.inline.has(`flowllm build_skill language=${lang}`), jobs.path)
+    const skill = guide.blocks.find(block => block.startsWith('---\nname: flowdemo\n'))
+    assert.ok(skill, guide.path)
+    for (const command of commands) assert.ok(skill.includes(command))
+    assert.ok(guide.blocks.includes('flowdemo help name=greet'))
   }
 })
 
@@ -240,8 +250,11 @@ test('all four greeting examples use the page language', () => {
     assert.ok(examples[1].startsWith('curl --json') && examples[1].includes('/jobs/greet'))
     assert.ok(examples[2].includes('client.call_tool("greet"'))
     assert.ok(examples[3].includes('async with FlowDemo()') && examples[3].includes('app.call("greet"'))
-    const { blocks } = pages.get(home + 'start/flowdemo/')
-    for (const code of examples) assert.ok(blocks.includes(code), home)
+    const demo = pages.get(home + 'start/flowdemo/')
+    assert.ok(demo.blocks.includes('flowdemo languages\n' + examples[0]), home)
+    assert.ok(demo.article.has(home + 'reference/interfaces/'), home)
+    assert.ok(demo.inline.has('flowdemo greet name=Flow language=fr'), home)
+    assert.ok(demo.inline.has('flowdemo daemon stop'), home)
     assert.ok(pages.get(home + 'start/quickstart/').article.has(home + 'start/flowdemo/'))
   }
 })
@@ -329,7 +342,7 @@ test('search targets individual examples and returns to the parent after nested 
     const find = text => index.filter(e => e.url.startsWith(quickstart) && e.text.includes(text)).map(e => e.url)
     assert.deepEqual(find('DEMO_TOKEN'), [quickstart + '#example-2'])
     assert.deepEqual(find('service.mcp.path=/tools'), [quickstart + '#example-2'])
-    assert.deepEqual(find('flowdemo start --config app.yaml'), [quickstart + '#example-4'])
+    assert.deepEqual(find('flowdemo start config=app.yaml'), [quickstart + '#example-4'])
   }
 })
 
@@ -337,17 +350,36 @@ test('web walkthrough uses its own workspace and the homepage traces the actual 
   for (const prefix of ['', 'zh/']) {
     const page = pages.get(prefix + 'start/web/')
     assert.deepEqual(page.blocks, [
-      'flowdemo start workspace.root=.flowdemo-web service.port=8091 service.web.enabled=true service.web.auth.type=anonymous',
+      'flowdemo start workspace.root=.flowdemo-web service.port=8091 service.web.enabled=true',
       'FLOWLLM_URL=http://127.0.0.1:8091 flowdemo greet name=Lin language=zh',
       'flowdemo daemon stop workspace.root=.flowdemo-web',
     ])
-    assert.ok(page.inline.has('/api/greet') || page.inline.has('POST /api/greet'))
+    const form = readFileSync(new URL('../../flowdemo/flowdemo/static/assets/demo.js', import.meta.url), 'utf8')
+    const route = /fetch\("([^"]+)"/.exec(form)?.[1]
+    assert.equal(route, '/jobs/greet')
+    assert.ok(page.inline.has('POST ' + route))
     const home = pages.get(prefix)
     assert.ok(home.inline.has('POST /jobs/greet'))
     for (const id of ['examples','skill','request','docs']) assert.ok(home.ids.has(id))
     for (const name of ['cli','http','mcp','sdk']) {
       assert.ok(read(prefix + 'index.html').includes(`data-client="${name}"`))
       assert.ok(read(prefix + 'index.html').includes(`data-show="client" data-value="${name}"`))
+    }
+  }
+})
+
+test('developer examples match the application and plugin sources in both languages', () => {
+  const examples = {
+    'first-app': ['flowdemo/flowdemo/greetings.py', 'flowdemo/flowdemo/__init__.py', 'flowdemo/flowdemo/default.yaml'],
+    plugins: ['examples/news/pyproject.toml', 'examples/news/flowllm_news/steps.py', 'examples/news/flowllm_news/plugin.yaml'],
+  }
+  for (const prefix of ['', 'zh/']) {
+    for (const [topic, files] of Object.entries(examples)) {
+      const { path, blocks } = pages.get(prefix + 'developers/' + topic + '/')
+      for (const [index, file] of files.entries()) {
+        const source = readFileSync(new URL('../../' + file, import.meta.url), 'utf8')
+        assert.ok(blocks[index] && source.includes(blocks[index]), path + ' differs from ' + file)
+      }
     }
   }
 })

@@ -2,47 +2,13 @@
 
 [中文](../../zh/developers/first-app.md)
 
-[FlowDemo](../../../flowdemo/README.md) is a small Python application. It can list supported languages and greet a person in either language. [Install it](../start/quickstart.md), run `flowdemo start` in terminal A and call both jobs from terminal B at the default `http://127.0.0.1:8080`.
+Use [FlowDemo](../../../flowdemo/) as a working project. [Install it](../start/quickstart.md), run a greeting, then follow these three files to build your own application.
 
-```sh
-flowdemo languages
-flowdemo greet name=Flow language=en
-```
+## Define the request and behavior
 
-The first job returns `["en", "zh"]` and the second returns `"Hello, Flow!"` in `answer`.
-
-## Four steps to build an app
-
-| Step | File | What FlowDemo does |
-| --- | --- | --- |
-| 1. Write a component | `greetings.py` | Store greeting templates in `Greeter` under the backend name `local` |
-| 2. Write a step | `greetings.py` | Handle one request with `GreetStep` under the name `greet_step` |
-| 3. Define the app | `__init__.py` | Extend `Application` and select the module and configuration file |
-| 4. Assemble a job | `default.yaml` | Run `greet_step` with the `default` component instance in the `greet` job |
-
-## Steps 1 and 2 · Write a component and a step
-
-In [greetings.py](../../../flowdemo/flowdemo/greetings.py), `Greeter` holds the greetings. `GreetStep` and `LanguagesStep` use the same component through `Ref(Greeter)`.
+[The greeting module](../../../flowdemo/flowdemo/greetings.py) declares the input fields once. Each request gets a new Step. Both steps use the same Greeter in this application.
 
 ```python
-from typing import ClassVar, Literal
-
-from pydantic import Field
-
-from flowllm import BaseComponent, BaseStep, Ref, Request, register
-
-__all__ = ["GreetStep", "Greeter", "LanguagesStep"]
-
-
-@register("local")
-class Greeter(BaseComponent):
-    component_type = "greeter"
-    templates: ClassVar = {"en": "Hello, {name}!", "zh": "你好，{name}！"}
-
-    def greet(self, name: str, language: str = "en") -> str:
-        return self.templates[language].format(name=name)
-
-
 class GreetRequest(Request):
     name: str = Field(default="flowllm", min_length=1)
     language: Literal["en", "zh"] = "en"
@@ -51,89 +17,56 @@ class GreetRequest(Request):
 @register("greet_step")
 class GreetStep(BaseStep):
     input_model = GreetRequest
-    output_model = str
     greeter = Ref(Greeter)
 
     async def execute(self, ctx):
-        ctx.response.answer = self.greeter.greet(ctx.request.name, ctx.request.language)
-
-
-@register("languages_step")
-class LanguagesStep(BaseStep):
-    output_model = list[str]
-    greeter = Ref(Greeter)
-
-    async def execute(self, ctx):
-        ctx.response.answer = list(self.greeter.templates)
+        return self.greeter.greet(ctx.request.name, ctx.request.language)
 ```
 
-`GreetRequest` supplies defaults, trims whitespace and rejects empty names or unsupported language codes. FlowLLM uses these fields in `help`, MCP discovery and the generated agent guide.
+`GreetRequest` rejects unknown fields, empty names and unsupported languages. `input_model` drives validation, CLI help and MCP discovery. `execute` returns the answer.
 
-## Step 3 · Define the app
+## Declare the application
 
-`@register("local")` gives `Greeter` a backend name. Its `component_type` sets the component category. Steps get their category from `BaseStep`. The [entry point](../../../flowdemo/flowdemo/__init__.py) selects Python modules with `modules`.
+The [entry point](../../../flowdemo/flowdemo/__init__.py) selects implementation modules with `backends`. The loader collects the classes declared and decorated in each module. `__all__` controls ordinary Python exports.
 
 ```python
-from flowllm import Application, AppSpec, run_cli
-
-from . import greetings
-from ._version import __version__
-
-__all__ = ["FlowDemo", "__version__", "main"]
-
-
 class FlowDemo(Application):
-    spec = AppSpec("flowdemo", __version__, "flowdemo:default.yaml", web_assets="flowdemo:static")
-    modules = (greetings,)
+    app_name = "flowdemo"
+    version = __version__
+    defaults = "flowdemo:default.yaml"
+    web_assets = "flowdemo:static"
+    backends = (greetings,)
 
 
 def main():
-    run_cli(FlowDemo)
+    FlowDemo.cli()
 ```
 
-`AppSpec` gives the app its name, [version](../../../flowdemo/flowdemo/_version.py) and default configuration. Define `FlowDemo` at module level so the service worker can import it. [pyproject.toml](../../../flowdemo/pyproject.toml) installs `flowdemo` as a command and packages the YAML file.
+## Configure jobs
 
-During assembly, FlowLLM loads built-ins and selects decorated classes exported through `__all__` in each module. For a larger app, use `from . import components, steps` and `modules = (components, steps)`. Export the classes from each package’s `__init__.py`. To add a step, decorate it, export it from that package and reference its name in YAML.
-
-## Step 4 · Assemble jobs in YAML
-
-[default.yaml](../../../flowdemo/flowdemo/default.yaml) creates one `greeter` instance named `default`. Each job selects a step and passes it the same instance.
+The [application defaults](../../../flowdemo/flowdemo/default.yaml) select a backend for each instance. `Ref(Greeter)` automatically selects the default instance.
 
 ```yaml
-skill:
-  examples:
-    greet: {name: Flow}
-
 # Both jobs use the same local Greeter instance named default.
 components:
   greeter:
-    default: {backend: local}
-
-service:
-  web:
-    role: viewer
-
-access:
-  roles:
-    public:
-      jobs: {version: {}, help: {}, health_check: {}, build_skill: {}, greet: {}, languages: {}}
-    viewer:
-      jobs: {greet: {}, languages: {}}
+    default:
+      backend: local
 
 jobs:
   greet:
     description: Greet a person by name in English or Chinese.
     description_zh: 按姓名用中文或英文问候用户。
-    effect: read
-    steps: [{backend: greet_step, refs: {greeter: default}}]
+    steps:
+      - backend: greet_step
   languages:
     description: List the language codes accepted by greet.
     description_zh: 列出 greet 支持的语言代码。
-    effect: read
-    steps: [{backend: languages_step, refs: {greeter: default}}]
+    steps:
+      - backend: languages_step
 ```
 
-JSON jobs are available over CLI, HTTP and MCP by default. Use `expose: false` for internal jobs. `access.roles.public.jobs` grants local anonymous access when the server has no tokens. `refs` selects shared components.
+Set `expose: false` to keep a job available only internally. With `expose: true`, CLI, HTTP and MCP use the same request model.
 
 ## Run the app
 
@@ -169,4 +102,4 @@ myapp daemon stop
 
 Once you see `Hello, Flow!`, write your own components and steps in `myapp/greetings.py` and assemble jobs in `myapp/default.yaml`.
 
-Next → [Generate an agent skill](../guide/skill.md) · [Documentation](../index.md)
+Next → [Write an agent Skill](../guide/skill.md) · [Documentation](../index.md)

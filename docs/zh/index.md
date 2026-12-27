@@ -6,7 +6,7 @@ FlowLLM 能把 Python 代码变成命令行工具、HTTP 接口和 MCP 工具。
 
 [FlowDemo](../../flowdemo/README_ZH.md) 是用 FlowLLM 写的示例应用。应用提供的每个操作叫作一个 **Job**。这里有两个业务 Job，`languages` 列出可用语言，`greet` 按姓名和语言生成问候。它们共用一个 [Python 组件](../../flowdemo/flowdemo/greetings.py)。
 
-![通过 CLI、MCP、HTTP 和 Python SDK 调用同一个 greet，还能为 Agent 生成使用指南。](../figure/flowllm-design-animated.svg)
+![同一问候任务的四种调用方式](../figure/flowllm-design-animated.svg)
 
 ## 快速开始
 
@@ -24,7 +24,7 @@ FlowLLM 能把 Python 代码变成命令行工具、HTTP 接口和 MCP 工具。
 
 ## 使用手册
 
-- [自动生成 Skill](guide/skill.md) · 按当前权限导出 `SKILL.md`。
+- [编写 Agent Skill](guide/skill.md) · 教 Agent 如何使用服务命令。
 - [接入 Agent](guide/agents.md) · 配置 CLI 或 MCP，核对实际调用记录。
 - [部署与服务管理](guide/deployment.md) · 设置工作区、端口和鉴权，维护或重启服务。
 - [监控与问题排查](guide/troubleshooting.md) · 检查就绪状态，追踪一次失败的请求。
@@ -39,6 +39,6 @@ FlowLLM 能把 Python 代码变成命令行工具、HTTP 接口和 MCP 工具。
 
 ## API 参考
 
-- [调用接口](reference/interfaces.md) · 查阅 CLI、HTTP、MCP、Python SDK、响应字段、SSE 和错误码。
-- [配置参考](reference/configuration.md) · 查询预设、覆盖顺序、环境变量和角色权限。
+- [调用接口](reference/interfaces.md) · CLI、HTTP、MCP、Python SDK、SSE、响应字段和错误码。
+- [配置](reference/configuration.md) · 插件选择、配置覆盖、环境变量和开放范围。
 - [内置 Job 与参数](reference/builtin-jobs.md) · 查找系统查询、管理动作及其参数。

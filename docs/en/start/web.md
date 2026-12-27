@@ -8,11 +8,13 @@ FlowDemo includes a greeting form. Change the name in your browser, then send th
 
 [Install FlowDemo](quickstart.md). In terminal A, run this command from the repository root. A separate workspace and port let you keep the first demo running.
 
+Set the same `FLOWLLM_TOKEN` in both terminals. Sign in to the browser as `studio` with the token as the password.
+
 ```sh
-flowdemo start workspace.root=.flowdemo-web service.port=8091 service.web.enabled=true service.web.auth.type=anonymous
+flowdemo start workspace.root=.flowdemo-web service.port=8091 service.web.enabled=true
 ```
 
-Leave the service running. Anonymous web access is for this machine only. See [deployment](../guide/deployment.md) and [web authentication](../reference/configuration.md) before opening the service to other machines.
+Leave the service running. See [deployment](../guide/deployment.md) and [web authentication](../reference/configuration.md) before opening the service to other machines.
 
 ## Greet Lin in your browser
 
@@ -24,12 +26,12 @@ Open `http://127.0.0.1:8091/`, change the name to `Lin`, select **中文** and c
 FLOWLLM_URL=http://127.0.0.1:8091 flowdemo greet name=Lin language=zh
 ```
 
-The response contains `你好，Lin！` in `answer`. Both clients run `GreetStep` with their own permissions.
+The CLI prints `你好，Lin！`. Both clients run `GreetStep` with the same token permissions.
 
 | Client | Request | Access |
 | --- | --- | --- |
-| [Web form](../../../flowdemo/flowdemo/static/assets/demo.js) | `POST /api/greet` | The page uses FlowDemo’s read-only `viewer` role. |
-| CLI | `POST /jobs/greet` | The service checks the caller’s identity. Set `FLOWLLM_TOKEN` if service authentication is enabled. |
+| [Web form](../../../flowdemo/flowdemo/static/assets/demo.js) | `POST /jobs/greet` | The browser uses the service token as the password. |
+| CLI | `POST /jobs/greet` | The CLI reads the same token from `FLOWLLM_TOKEN`. |
 
 ## Inspect the code and stop the service
 

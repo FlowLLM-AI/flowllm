@@ -6,7 +6,7 @@ FlowLLM turns Python code into commands, HTTP endpoints and MCP tools. Python pr
 
 [FlowDemo](../../flowdemo/README.md) is a small app built with the framework. It has two operations, called **jobs**. `languages` lists the languages you can use and `greet` returns a greeting. Both jobs use the same [Python component](../../flowdemo/flowdemo/greetings.py).
 
-![The same greet job is available through CLI, MCP, HTTP and the Python SDK. The app also generates an agent guide.](../figure/flowllm-design-animated.svg)
+![One greeting job through CLI, MCP, HTTP and SDK](../figure/flowllm-design-animated.svg)
 
 ## Get started
 
@@ -24,7 +24,7 @@ FlowLLM turns Python code into commands, HTTP endpoints and MCP tools. Python pr
 
 ## User guide
 
-- [Generate an agent skill](guide/skill.md) · Export a `SKILL.md` for the current caller.
+- [Write an agent Skill](guide/skill.md) · Show agents how to use current service commands.
 - [Connect an agent](guide/agents.md) · Set up CLI or MCP access and verify tool calls.
 - [Deployment](guide/deployment.md) · Configure a workspace, authenticate callers and restart a worker.
 - [Troubleshooting](guide/troubleshooting.md) · Check readiness and trace a failed call.
@@ -39,6 +39,6 @@ FlowLLM turns Python code into commands, HTTP endpoints and MCP tools. Python pr
 
 ## API reference
 
-- [Interfaces](reference/interfaces.md) · CLI, HTTP, MCP, Python SDK, response fields, SSE and error codes.
-- [Configuration](reference/configuration.md) · Presets, precedence, environment variables and roles.
+- [Interfaces](reference/interfaces.md) · CLI, HTTP, MCP, Python SDK, SSE, response fields and error codes.
+- [Configuration](reference/configuration.md) · Plugins, overrides, environment variables and visibility.
 - [Built-in jobs](reference/builtin-jobs.md) · Queries, management actions and their parameters.

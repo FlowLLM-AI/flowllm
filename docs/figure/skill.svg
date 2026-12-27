@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="466" viewBox="0 0 1000 466"
      role="img" aria-labelledby="title desc" text-anchor="middle">
-  <title id="title">How FlowDemo generates SKILL.md</title>
-  <desc id="desc">The local command flowdemo run build_skill reads the public jobs, arguments and examples from the app and uses the built-in template. Use --output skills/flowdemo/SKILL.md to save it locally. The agent still needs access to a tool interface.</desc>
+  <title id="title">A hand-written Skill for FlowDemo</title>
+  <desc id="desc">Check FlowDemo help for public jobs and inputs, test the examples, then write SKILL.md. The agent needs CLI or MCP access.</desc>
   <defs>
     <style>
       :root {
@@ -63,10 +63,10 @@
 
   <g class="detail">
     <path class="icon" transform="translate(35 28) scale(1.25)" d="M4 5l7 7-7 7M13 19h8"/>
-    <text x="84" y="50" class="mono" text-anchor="start">flowdemo run build_skill --output skills/flowdemo/SKILL.md</text>
+    <text x="84" y="50" class="mono" text-anchor="start">flowdemo help name=greet</text>
     <path class="rule" d="M30 77H970"/>
 
-    <!-- Local generation includes configured examples. -->
+    <!-- Validate the example against the live job. -->
     <text x="31" y="122" class="heading" text-anchor="start">FlowDemo</text>
     <use href="#jobs" class="paper"/>
     <use href="#jobs" class="focus" style="animation-delay:0s"/>
@@ -91,12 +91,12 @@
     <use href="#sample-in" class="signal" style="animation-delay:2.05s"/>
     <circle cx="405" cy="265" r="4" fill="var(--muted)"/>
     <path class="icon" transform="translate(459 190) scale(2.167)" d="M2 7l10-5 10 5-10 5ZM2 12l10 5 10-5M2 17l10 5 10-5"/>
-    <text x="485" y="272" class="mono strong">build_skill</text>
-    <text x="485" y="307" class="note">Built-in template</text>
+    <text x="485" y="272" class="mono strong">Write guide</text>
+    <text x="485" y="307" class="note">Check examples</text>
     <use href="#write" class="wire" marker-end="url(#arrow)"/>
     <use href="#write" class="signal teal" style="animation-delay:2.85s"/>
 
-    <!-- The generated guide describes commands. Access is granted separately. -->
+    <!-- The hand-written guide describes commands. Access is granted separately. -->
     <path class="paper" d="M652 107H909L970 168V370Q970 386 954 386H652Q636 386 636 370V123Q636 107 652 107ZM909 107V153Q909 168 924 168H970"/>
     <path class="icon teal" transform="translate(660.5 137.5) scale(1.292)" d="M14 2H5a1 1 0 0 0-1 1v18a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V8ZM14 2v6h6M8 12h8M8 16h5"/>
     <text x="706" y="161" class="heading" text-anchor="start">SKILL.md</text>
@@ -111,7 +111,7 @@
   </g>
 
   <g class="compact" display="none">
-    <text x="500" y="80" class="big">flowdemo run build_skill</text>
+    <text x="500" y="80" class="big">flowdemo help name=greet</text>
     <rect x="30" y="149" width="290" height="80" rx="17" class="paper"/>
     <text x="175" y="200" class="big">Public jobs</text>
     <rect x="355" y="149" width="290" height="80" rx="17" class="paper"/>

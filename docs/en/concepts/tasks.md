@@ -2,136 +2,108 @@
 
 [中文](../../zh/concepts/tasks.md)
 
-Use a task when the application should return an ID immediately and keep working in a separate process. The daemon supervises that process, so a worker restart can leave the computation running.
+A Task runs synchronous Python in a separate process. A manual invocation waits for the result in your terminal. Scheduled work is submitted by an internal Job to the running daemon.
 
-## 1. Run the counter example
+## 1. Define a counter
 
-[Counter](../../../tests/integration/sample_app.py) reports progress every 0.1 seconds. Start in the repository root with port 8080 free. Set the same [`FLOWLLM_TOKEN`](../guide/deployment.md) in both terminals.
-
-**Terminal A** · Start the sample service
-
-```sh
-PYTHONPATH=tests/integration python -c 'from sample_app import Sample
-from flowllm import run_cli
-run_cli(Sample)' start workspace.instance=sample-demo jobs.manage_task.expose=true
-```
-
-**Terminal B** · Submit a task
-
-Run from the repository root. The CLI connects to `http://127.0.0.1:8080` by default. Run `unset FLOWLLM_URL` if a previous example pointed to a different server.
-
-```sh
-flowllm manage_task action=types
-REQUEST_KEY="count-$(python -c 'import uuid; print(uuid.uuid4().hex)')"
-TASK_ID=$(flowllm manage_task action=submit name=counter 'args={"steps":300}' request_key="$REQUEST_KEY" \
-  | python -c 'import json, sys; print(json.load(sys.stdin)["answer"]["task_id"])')
-echo "$TASK_ID"
-flowllm manage_task action=list name=counter
-```
-
-The command saves `answer.task_id` in `TASK_ID`. Continue in the same terminal. To retry the submission, reuse `REQUEST_KEY`.
-
-```sh
-flowllm manage_task action=get task_id="$TASK_ID"
-flowllm manage_task action=logs task_id="$TASK_ID"
-```
-
-Submission confirms acceptance. Check `progress.step` while running and `result.done` after success. Use a new `request_key` for each new task.
-
-## 2. Write a task
-
-Define `Counter` in an importable `tasks.py`. Use `from . import tasks` in the application entry point and include `tasks` in `modules` so the task process can load the same implementation.
+Save as `counter_app.py` in a writable directory. The module must be importable by the child process. The same registered implementation works in both paths.
 
 ```python
-import asyncio
-from flowllm import BaseTask, Request, register
+import sys
+import time
+
+from flowllm import Application, BaseStep, BaseTask, Request, register
 from pydantic import Field
 
-__all__ = ["Counter"]
 
 class Count(Request):
-    steps: int = Field(default=30, ge=1, le=1000)
+    steps: int = Field(default=3, ge=1, le=1000)
+
 
 @register("counter")
 class Counter(BaseTask):
     input_model = Count
     direct = True
-    retryable = True
 
-    async def run(self, ctx, args):
-        for step in range(args.steps):
+    def execute(self, ctx):
+        for step in range(1, ctx.request.steps + 1):
             ctx.check_cancelled()
             ctx.report(step=step)
-            await asyncio.sleep(0.1)
-        return {"done": True}
-```
+            time.sleep(0.1)
+        return {"done": ctx.request.steps}
 
-`direct=True` allows manual submission. Declare integer `cpu` and `gpu` units per task, and set daemon capacities. Use `await ctx.component(kind, name)` to reuse a component until task exit. The task owns `ctx.task_dir` under `tasks/<type>/<id>`. Declare required business environment names in `BaseTask.env`. Service tokens and the web password are excluded.
 
-## 3. Submit from an application step
-
-The [sample](../../../tests/integration/sample_app.py) submits work through `ctx.tasks`. The framework binds the caller and execution. Stop the first example with `flowllm daemon stop workspace.root=.sample workspace.instance=sample-demo`. Save this deployment as `counter.yaml`.
-
-```python
-@register("submit_counter")
-class SubmitCounter(BaseStep):
-    input_model = Submit
+@register("submit_count")
+class SubmitCount(BaseStep):
+    input_model = Count
+    requires_daemon = True
 
     async def execute(self, ctx):
-        ctx.response.answer = await ctx.tasks.submit(
-            "counter", args={"steps": 30}, request_key=ctx.request.request_key
-        )
+        return await ctx.tasks.submit("counter", args=ctx.request.model_dump())
+
+
+class CounterApp(Application):
+    app_name = "counter"
+    backends = (sys.modules[__name__],)
 ```
+
+## 2. Run a task locally
+
+The CLI lists tasks with `direct = True`. It starts a child process and waits for the result. No service is required. The command prints progress to standard error and the final record to standard output.
+
+```sh
+python -c 'from counter_app import CounterApp; CounterApp.cli()' task help
+python -c 'from counter_app import CounterApp; CounterApp.cli()' task counter steps=2
+```
+
+Check `result.done` for `2`. Pressing Ctrl+C stops the local task. A service restart or shutdown does not affect it.
+
+## 3. Submit from a schedule
+
+Save as `counter.yaml`. Publishing `manage_task` is optional and lets clients inspect and stop managed tasks. Set a private `FLOWLLM_TOKEN` in both terminals before trying this version.
 
 ```yaml
-workspace: {instance: sample-demo}
 jobs:
-  submit_counter:
-    effect: submit
-    tasks: [counter]
-    steps: [{backend: submit_counter}]
-  manage_task: {expose: true}
+  count:
+    expose: false
+    steps:
+      - backend: submit_count
+  builtin.manage_task:
+    expose: true
+schedules:
+  count_every_minute:
+    job: count
+    interval_seconds: 60
+    params:
+      steps: 100
+    on_start: true
 ```
+
+In terminal A start the service.
 
 ```sh
-PYTHONPATH=tests/integration python -c 'from sample_app import Sample
-from flowllm import run_cli
-run_cli(Sample)' start --config counter.yaml
+python -c 'from counter_app import CounterApp; CounterApp.cli()' start config=counter.yaml
 ```
 
-Set the same `FLOWLLM_TOKEN` in terminal B. Use the framework CLI to request a skill from the running service. The resulting `skills/sample/SKILL.md` lists `submit_counter` and any authorized management jobs.
+In terminal B, use the running service’s address and the ID from `list`.
 
 ```sh
-flowllm health_check
-flowllm build_skill language=en --output skills/sample/SKILL.md
+flowllm manage_task --url http://127.0.0.1:8080 action=list name=counter
+flowllm manage_task --url http://127.0.0.1:8080 action=get task_id=TASK_ID
 ```
 
-The guide uses the application name `sample` as its command. This example has no installed `sample` executable. For remote calls, use `flowllm` with the same job name and arguments.
+`ctx.tasks.submit` returns a task ID. A submission without a daemon fails. The same schedule, task name and validated parameters reuse a matching unfinished task. A later tick after completion gets a new ID. Use the schedule’s `last_run.task_ids` to trace submissions.
+
+Execution records keep the source in `schedule_name`, such as `app.count_every_minute`. Pause state and task deduplication use the same identity. A scheduled Step can still submit tasks when `manage_task` is hidden. Clients use that job to inspect and control tasks already submitted.
+
+## 4. Restarts and shutdown
+
+![Task lifecycle](../../figure/task-lifecycle.svg)
+
+A worker restart leaves managed tasks running. A daemon exit ends its managed processes. A new daemon does not resume old processes. Tasks should check for cancellation around long operations and publish complete outputs only. Stop the demo in its launch directory.
 
 ```sh
-REQUEST_KEY="count-$(python -c 'import uuid; print(uuid.uuid4().hex)')"
-TASK_ID=$(flowllm submit_counter request_key="$REQUEST_KEY" \
-  | python -c 'import json, sys; print(json.load(sys.stdin)["answer"]["task_id"])')
-flowllm manage_task action=get task_id="$TASK_ID"
+python -c 'from counter_app import CounterApp; CounterApp.cli()' daemon stop
 ```
 
-For tasks requiring confirmation, set `reconcile = True` on the task class. After the task reaches a terminal state, persist the business outcome first. Then have the responsible step call `await ctx.tasks.acknowledge(task_id)`. Non-admin callers can acknowledge only their own tasks. This releases cleanup protection. Unacknowledged records are retained.
-
-Use a job with `effect: manage` and permission to get that task. A task client also supports `get`, `stop` and `retry` within the caller’s management permissions.
-
-## 4. Handle duplicate requests and interruptions
-
-![A task moves from queued to starting and running. It can succeed, fail, or be cancelled. Stopping a queued task skips execution. Retrying an eligible failure creates a new task ID.](../../figure/task-lifecycle.svg)
-
-| Situation | Action |
-| --- | --- |
-| Connection lost after submission | Retry as the same caller with the same key, type, and arguments. Check `reused`. Different input under the same key causes a conflict. |
-| You need to stop a task | Run `flowllm manage_task action=stop task_id="$TASK_ID"` and check the final state |
-| Task failed | Only `failed` tasks with a retryable type and a matching runtime snapshot support `retry`. A new key creates a new ID and `retry_of` points to the old task. |
-| Worker restarted | Query the original ID. Compare the PID and progress as in the [process restart test](../../../tests/integration/test_restart.py). |
-| Daemon crashed or the machine restarted | For `unknown` or `lost`, verify the actual outcome before resubmitting |
-| Clean up history | Preview eligible records with `flowllm manage_task action=cleanup retention_days=7`. The default is `dry_run=true`. Active tasks and records awaiting confirmation are protected. |
-
-When finished, run `flowllm daemon stop workspace.root=.sample workspace.instance=sample-demo` in the same workspace. The daemon waits for running tasks to exit before shutting down.
-
-[Management parameters](../reference/builtin-jobs.md) · [Process model](../guide/deployment.md) · [Documentation](../index.md)
+[Manage tasks](../reference/builtin-jobs.md) · [Deployment](../guide/deployment.md)

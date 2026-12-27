@@ -6,14 +6,14 @@
 
 ## 1. 安装 FlowLLM 和 FlowDemo
 
-在终端 A 执行。`-e` 表示可编辑安装，修改 Python 源码后，重启服务就能看到变化。
+在终端 A 安装可编辑的 FlowDemo，安装时会引入 FlowLLM 依赖。如果开发框架本身，先按[贡献指南](../../../CONTRIBUTING_ZH.md)准备源码。
 
 <!-- example setup -->
 
 ```sh
 git clone https://github.com/FlowLLM-AI/flowllm.git
 cd flowllm
-pip install -e . -e ./flowdemo
+pip install -e ./flowdemo
 ```
 
 <details>
@@ -23,11 +23,11 @@ pip install -e . -e ./flowdemo
 
 | 场景 | 安装命令 | 说明 |
 | --- | --- | --- |
-| 指定 Python 环境 | `python -m pip install -e . -e ./flowdemo` | 使用当前 `python` 对应的 pip |
-| 新建虚拟环境 | `python3 -m venv .venv && source .venv/bin/activate && pip install -e . -e ./flowdemo` | 终端 B 也要在仓库根目录执行 `source .venv/bin/activate` |
-| 已安装 uv | `uv pip install -e . -e ./flowdemo` | 在已激活的虚拟环境中安装 |
-| 普通安装 | `pip install . ./flowdemo` | 安装源码副本，修改源码后需要重新安装 |
-| 开发和测试 | `pip install -e '.[dev]' -e ./flowdemo` | 同时安装测试、类型检查和格式化工具 |
+| 指定 Python 环境 | `python -m pip install -e ./flowdemo` | 使用当前 `python` 对应的 pip |
+| 新建虚拟环境 | `python3 -m venv .venv && source .venv/bin/activate && pip install -e ./flowdemo` | 终端 B 也要在仓库根目录执行 `source .venv/bin/activate` |
+| 已安装 uv | `uv pip install -e ./flowdemo` | 在已激活的虚拟环境中安装 |
+| 普通安装 | `pip install ./flowdemo` | 安装源码副本，修改源码后需要重新安装 |
+| 开发和测试 | `python scripts/sync_framework.py --source ../ReMe2 && pip install -e '.[dev]' -e ./flowdemo` | 同时安装测试、类型检查和格式化工具 |
 
 </details>
 
@@ -85,12 +85,12 @@ MCP 客户端连接 `http://127.0.0.1:8090/mcp`，用同一个 Bearer 令牌调�
 
 </details>
 
-**控制哪些接口可以调用 `greet`**
+**选择公开的任务**
 
 | 场景 | 终端 A 启动 | 效果 |
 | --- | --- | --- |
-| 本机匿名用户只开放 `greet` | `flowdemo start 'access.roles.public.jobs={"greet":{}}'` | 匿名用户只能调用 `greet` |
-| 隐藏一个 Job | `flowdemo start jobs.languages.expose=false` | 远程 CLI、HTTP 和 MCP 都无法调用 `languages`，本地 SDK 仍可调用 |
+| 离线检查 | `flowdemo config check` | 校验配置，不监听端口 |
+| 隐藏任务 | `flowdemo start jobs.app.languages.expose=false` | 本地和远程 CLI、HTTP、MCP 都不能调用 `languages`。SDK 仍可调用 |
 | 更换 MCP 路径 | `flowdemo start service.mcp.path=/tools` | MCP 客户端连接 `http://127.0.0.1:8080/tools` |
 | 给 MCP 工具加前缀 | `flowdemo start service.mcp.prefix=demo_` | MCP 调用 `demo_greet`，CLI 和 HTTP 仍用 `greet` |
 | 关闭 MCP | `flowdemo start service.mcp.enabled=false` | 仍可用 CLI 和 HTTP 调用 `greet` |
@@ -101,21 +101,25 @@ MCP 客户端连接 `http://127.0.0.1:8090/mcp`，用同一个 Bearer 令牌调�
 把下面的内容保存为仓库根目录下的 `app.yaml`。两个终端都从该目录执行命令。
 
 ```yaml
-workspace: {root: .demo2}
+extends:
+  - default
+workspace:
+  root: .demo2
 service:
   port: 8090
   mcp:
     prefix: demo_
 jobs:
-  languages: {expose: false}
+  app.languages:
+    expose: false
 ```
 
 | 场景 | 终端 A 启动 | 终端 B 调用 |
 | --- | --- | --- |
-| 共用配置文件 | `flowdemo start --config app.yaml` | `flowdemo greet --config app.yaml name=Flow` |
-| 临时覆盖文件中的端口 | `flowdemo start --config app.yaml service.port=8091` | `FLOWLLM_URL=http://127.0.0.1:8091 flowdemo greet --config app.yaml name=Flow` |
+| 使用配置文件 | `flowdemo start config=app.yaml` | `flowdemo greet --url http://127.0.0.1:8090 name=Flow` |
+| 覆盖端口 | `flowdemo start config=app.yaml service.port=8091` | `FLOWLLM_URL=http://127.0.0.1:8091 flowdemo greet name=Flow` |
 
-启动时，命令行参数优先于 YAML。调用时，`FLOWLLM_URL` 优先于文件中的地址。用 `flowdemo daemon stop --config app.yaml` 停止这个工作区的服务。[更多配置项](../reference/configuration.md)
+启动时命令行参数覆盖 YAML。远程调用时 `--url` 优先于 `FLOWLLM_URL`。在启动目录运行 `flowdemo daemon stop config=app.yaml` 停止服务。[更多配置](../reference/configuration.md)
 
 </details>
 
@@ -129,7 +133,7 @@ jobs:
 flowdemo greet name=Flow
 ```
 
-返回结果中的 [`answer` 字段](../reference/interfaces.md#响应字段) 为 `Hello, Flow!`。`greet` 接受两个可选参数，`name` 默认为 `flowllm`，`language` 默认为 `en`，也可以选 `zh`。
+CLI 输出 `Hello, Flow!`。加 `--json` 可查看[完整响应](../reference/interfaces.md#响应字段)。两个参数都可选。`name` 默认为 `flowllm`，`language` 默认为 `en`，也可以选 `zh`。
 
 <details>
 <summary>试试不同的名字、语言和文件输出</summary>
@@ -142,7 +146,7 @@ flowdemo greet name=Flow
 | 指定中文 | `flowdemo greet name=Flow language=zh` | `你好，Flow！` |
 | 名字包含空格 | `flowdemo greet 'name=Flow User'` | `Hello, Flow User!` |
 | 把数字当作名字 | `flowdemo greet 'name="123"'` | `Hello, 123!` |
-| 保存问候语 | `flowdemo greet name=Flow --output greeting.txt` | 文件内容为 `Hello, Flow!`，`answer` 返回 `greeting.txt` |
+| 保存问候语 | `flowdemo greet name=Flow --output greeting.txt` | 文件内容为 `Hello, Flow!` |
 | 不启动服务，直接运行一次 | `flowdemo run greet name=Flow language=zh` | `你好，Flow！` |
 | 本地运行并保存结果 | `flowdemo run greet name=Flow --output greeting.txt` | 写入 `greeting.txt` 后退出 |
 
@@ -152,10 +156,10 @@ CLI 会先把 `key=value` 中的值当作 JSON 解析。如果名字全是数字
 
 ### 接下来可以做什么
 
-在 [FlowDemo 示例](../../../flowdemo/README_ZH.md)中比较 CLI、HTTP、MCP 和 Python SDK 的调用方式，或者[打开 Web 页面](web.md)。要[接入 Agent](../guide/agents.md)，先在终端 B 导出当前可用的命令。
+在 [FlowDemo](../../../flowdemo/README_ZH.md) 里对照 CLI、HTTP、MCP 和 Python 的调用，也可以[试试网页](web.md)。[接入 Agent](../guide/agents.md) 前，先在终端 B 查看在线参数。
 
 ```sh
-flowdemo build_skill language=zh --output skills/flowdemo/SKILL.md
+flowdemo help name=greet
 ```
 
 ### 查看状态与停止
@@ -167,4 +171,4 @@ flowdemo daemon status
 flowdemo daemon stop
 ```
 
-[开发第一个应用](../developers/first-app.md) · [生成 Skill](../guide/skill.md) · [文档首页](../index.md)
+[开发第一个应用](../developers/first-app.md) · [编写 Skill](../guide/skill.md) · [文档首页](../index.md)

@@ -11,7 +11,7 @@ FlowDemo 是用 FlowLLM 开发的双语问候应用。`languages` 和 `greet` �
 **1. 从 FlowLLM 仓库根目录安装**
 
 ```sh
-pip install -e . -e ./flowdemo
+pip install -e ./flowdemo
 ```
 
 **2. 在终端 A 启动 FlowDemo，保持运行**
@@ -26,72 +26,37 @@ flowdemo start
 flowdemo greet name=Flow
 ```
 
-你会在 `answer` 中看到 `Hello, Flow!`。[更多安装、启动和调用示例](../docs/zh/start/quickstart.md)
+CLI 输出 `Hello, Flow!`。加 `--json` 可查看完整响应。[安装和启动选项](../docs/zh/start/quickstart.md)
 
-## 四种接入方式
+## 换一种语言
 
-在终端 B 运行 `flowdemo languages`，会看到 `["en", "zh"]`。接下来试着换一种语言，或者[打开问候页面](../docs/zh/start/web.md)。
-
-把 `language` 设为 `zh` 后，CLI 和 HTTP 返回的 JSON 中，`answer` 为 `你好，Flow！`。MCP 和 Python SDK 示例直接打印这句问候。
-
-CLI、HTTP 和 MCP 使用终端 A 的服务。
-
-### CLI
+终端 B 先检查应用支持的语言，然后切换问候语。
 
 ```sh
+flowdemo languages
 flowdemo greet name=Flow language=zh
 ```
 
-### HTTP
+第一条命令返回 `["en", "zh"]`。第二条命令输出 `你好，Flow！`。省略 `language` 时，默认使用英文。
 
-开启鉴权时，给 `curl` 加上 `-H "Authorization: Bearer $FLOWLLM_TOKEN"`。
+## 验证输入和结果
 
-```sh
-curl --json '{"name":"Flow","language":"zh"}' \
-  "${FLOWLLM_URL:-http://127.0.0.1:8080}/jobs/greet"
-```
+| 想验证什么 | 在终端 B 运行 | 预期结果 |
+| --- | --- | --- |
+| 默认姓名 | `flowdemo greet` | `Hello, flowllm!` |
+| 输入校验 | `flowdemo greet name=Flow language=fr` | 请求校验拒绝不支持的语言，CLI 返回非零状态 |
+| 完整响应 | `flowdemo greet name=Flow --json` | `answer` 包含问候语，`metadata.job` 为 `greet` |
 
-### MCP
+[四种调用方式](../docs/zh/reference/interfaces.md)演示如何从命令行、HTTP、MCP 和 Python SDK 调用同一个 Job。[浏览器示例](../docs/zh/start/web.md)使用同一套校验规则。
 
-通过 Streamable HTTP 调用 `greet`。已有 MCP 客户端时，直接传入 `{"name":"Flow","language":"zh"}` 即可。
-
-```python
-import asyncio
-import os
-from fastmcp import Client
-
-async def main():
-    url = os.getenv("FLOWLLM_URL") or "http://127.0.0.1:8080"
-    token = os.getenv("FLOWLLM_TOKEN") or None
-    async with Client(url.rstrip("/") + "/mcp", auth=token) as client:
-        result = await client.call_tool("greet", {"name": "Flow", "language": "zh"})
-        print(result.structured_content["answer"])
-
-asyncio.run(main())
-```
-
-### Python SDK
-
-在 Python 进程内直接调用，无需启动服务或配置 token。
-
-```python
-import asyncio
-from flowdemo import FlowDemo
-
-async def main():
-    async with FlowDemo() as app:
-        result = await app.call("greet", name="Flow", language="zh")
-        print(result.answer)
-
-asyncio.run(main())
-```
-
-## 生成 Skill 和接入 Agent
+## 接入 Agent
 
 ```sh
-flowdemo build_skill language=zh --output skills/flowdemo/SKILL.md
+flowdemo help name=greet
 ```
 
-把 `skills/flowdemo/` 复制到 Agent 的技能目录，配置 CLI 或 MCP 后，让它查询支持的语言并用中文问候 Flow。完成后在启动目录执行 `flowdemo daemon stop`。
+参考[手写 Skill](../docs/zh/guide/skill.md) 告诉 Agent 如何使用。配置 CLI 或 MCP 接入后，请它先列出可用语言，再问候 Flow。
 
-[启动参数与鉴权](../docs/zh/guide/deployment.md) · [开发第一个应用](../docs/zh/developers/first-app.md) · [CLI、MCP、HTTP 和 Python SDK](../docs/zh/reference/interfaces.md)
+测试结束后，在启动目录执行 `flowdemo daemon stop`。
+
+[启动参数与鉴权](../docs/zh/guide/deployment.md) · [开发第一个应用](../docs/zh/developers/first-app.md)

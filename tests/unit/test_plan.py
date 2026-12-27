@@ -1,264 +1,378 @@
+"""The same typed execution plan drives validation, streaming and ordinary calls."""
+
 import asyncio
 import sys
-from contextlib import closing
-from pathlib import Path
-from types import SimpleNamespace
-from typing import ClassVar
+from typing import Any, Literal
 
 import pytest
-import yaml
+from pydantic import Field, model_validator
 
-from flowllm import (
-    Application,
-    AppSpec,
-    BaseStep,
-    BaseTask,
-    FlowError,
-    Profile,
-    RuntimePlan,
-    Settings,
-    register,
-)
-from flowllm.config.__main__ import main as print_defaults
-from flowllm.core import Caller
-from flowllm.daemon import Supervisor, TaskManager
-from flowllm.daemon.storage import Store
-from flowllm.services.cli import cli
-
-__all__ = ["Light", "Predict", "Train"]
+from flowllm import Application, BaseStep, FlowError, Request, RuntimePlan, Settings, register
 
 
-class Models(Settings):
-    model: str = "a"
+class Input(Request):
+    value: Any = Field(default="default", description="Value", json_schema_extra={"description_zh": "值"})
+    days: int | None = Field(default=None, gt=0)
+    cursor: str | None = None
+
+    @model_validator(mode="after")
+    def check(self):
+        if self.days is not None and self.cursor is not None:
+            raise ValueError("incompatible")
+        return self
 
 
-class Options(Settings):
-    multiplier: int = 2
+class A(Request):
+    action: Literal["a"]
+    x: int
 
 
-@register("predict")
-class Predict(BaseStep):
-    settings_model = Options
-    output_model = str
+class B(Request):
+    action: Literal["b"]
+    y: str
+
+
+@register("union")
+class Union(BaseStep):
+    input_model = A | B
 
     async def execute(self, ctx):
-        if self.settings.multiplier == 0:
-            await ctx.tasks.submit("train", args={}, request_key="x")
-        ctx.response.answer = (
-            ctx.settings.model * self.settings.multiplier if self.settings.multiplier > 0 else {}
-        )
+        return ctx.request.model_dump()
 
 
-@register("train")
-class Train(BaseTask):
-    direct = True
-    gpu = 1
-    cpu = 2
+@register("read")
+class Read(BaseStep):
+    input_model = Input
+
+    async def execute(self, ctx):
+        ctx.app.calls += 1
+        ctx.values["key"] = ctx.request.value
+        ctx.metadata["read"] = True
+        await ctx.emit(ctx.request.value)
+        return ctx.request.value
 
 
-@register("light")
-class Light(BaseTask):
-    direct = True
+class WriteOptions(Settings):
+    key: str
+    delay: float = 0
+    target: Literal["values", "metadata"] = "values"
 
 
-class Project(Application):
-    spec = AppSpec("project", "1", settings_model=Models)
-    profiles: ClassVar = {"batch": Profile(modules=(sys.modules[__name__],)), "web": Profile()}
+@register("write")
+class Write(BaseStep):
+    settings_model = WriteOptions
+
+    async def execute(self, ctx):
+        await asyncio.sleep(self.settings.delay)
+        key = self.settings.key
+        getattr(ctx, self.settings.target)[key] = key
+        return key
 
 
-def test_profiles_snapshot_and_plan_restore(monkeypatch, tmp_path):
-    with pytest.raises(ValueError, match="profile"):
-        Project()
-    assert not Project(profile="web").registry.backends("task")
-    cfg = {"profile": "batch", "workspace": {"root": str(tmp_path)}}
-    plan = Project.plan(cfg, managed=True)
-    snapshot = plan.snapshot("train")
-    assert snapshot != plan.snapshot("light")
-    assert snapshot == Project.plan(
-        dict(cfg, service={"port": 8888}, logging={"level": "DEBUG"}), True
-    ).snapshot("train")
-    assert snapshot != Project.plan(dict(cfg, app={"model": "b"}), True).snapshot("train")
-    plan.config.app["model"] = "edit"
-    assert plan.config.app["model"] == "a"
-
-    def unexpected(*args):
-        pytest.fail("child read a configuration file")
-
-    monkeypatch.setattr("flowllm.config.plan.resource", unexpected)
-    monkeypatch.setattr("flowllm.config.loader.resource", unexpected)
-    assert RuntimePlan.restore(Project, plan.payload).snapshot("train") == snapshot
-
-    class NewBuild(Project):
-        spec = AppSpec("project", "2")
-
-    with pytest.raises(FlowError, match="version_unavailable"):
-        RuntimePlan.restore(NewBuild, plan.payload)
+@register("finish")
+class Finish(BaseStep):
+    async def execute(self, ctx):
+        return ctx.values
 
 
-async def test_settings_output_and_submission_guards():
-    def jobs(value):
-        return {"score": {"steps": [{"backend": "predict", "settings": {"multiplier": value}}]}}
-
-    with pytest.raises(ValueError, match=r"steps\.0\.settings\.multiplier"):
-        Project(profile="batch", jobs=jobs("invalid"))
-    for multiplier, error in ((0, "forbidden"), (-1, "internal_error"), (2, None)):
-        async with Project(profile="batch", app={"model": "b"}, jobs=jobs(multiplier)) as app:
-            result = await app.call("score")
-            if error:
-                assert result.metadata["error"]["code"] == error
-            else:
-                assert result.answer == "bb"
-            assert not (await app.call("score", multiplier=1)).success
+@register("fail")
+class Fail(BaseStep):
+    async def execute(self, ctx):
+        await asyncio.sleep(0.01)
+        raise FlowError("example")
 
 
-async def test_config_commands_do_not_start_resources(tmp_path, monkeypatch):
-    monkeypatch.chdir(tmp_path)
-    path = tmp_path / "app.yaml"
-    path.write_text(
-        "profile: batch\napp: {model: secret-example}\naccess:\n  roles:\n    public:\n      jobs: {version: {}}\n"
-    )
-    args = ["--config", str(path)]
-    check = await cli(Project, ["config", "check", *args])
-    assert isinstance(check, dict)
-    assert check["valid"]
-    report = await cli(Project, ["config", "explain", *args, "--role", "public", "--path", "app.model"])
-    assert isinstance(report, dict)
-    assert report["source"] == str(path)
-    assert report["http"] == report["mcp"] == ["version"]
-    assert "secret-example" not in str(report)
-    assert not (tmp_path / ".project").exists()
-    with pytest.raises(FlowError, match="unknown role"):
-        await cli(Project, ["config", "check", *args, "access.tokens.KEY=missing"])
-
-
-def test_role_targets_and_submission_contract():
-    config = {
-        "profile": "batch",
-        "jobs": {"manage_task": {"expose": True}},
-        "access": {
-            "roles": {"researcher": {"jobs": {"manage_task": {"actions": ["submit"], "targets": ["train"]}}}}
-        },
-    }
-    plan = Project.plan(config, managed=True)
-    app = Project(runtime_plan=plan, lazy_components=True)
-    rules = plan.config.access.roles["researcher"].jobs
-    schema = app.job_manager.jobs["manage_task"].schema(Caller("researcher", rules, "mcp"))
-    assert schema["oneOf"][0]["properties"]["name"]["enum"] == ["train"]
-    with pytest.raises(ValueError, match="invalid targets"):
-        Project.plan({**config, "profile": "web"}, managed=True)
-    with pytest.raises(ValueError, match="task submission"):
-        Project.plan({"profile": "batch", "jobs": {"version": {"tasks": ["train"]}}}, managed=True)
-
-
-async def test_capacity_and_daemon_recheck(tmp_path, monkeypatch):
-    server = Supervisor(
-        Project,
-        {
-            "workspace": {"root": str(tmp_path)},
-            "profile": "batch",
-            "daemon": {"cpu": 3, "gpu": 1, "max_running": 3, "max_queued": 1},
-        },
-    )
-    monkeypatch.setattr(server, "service", SimpleNamespace(blocked=False), raising=False)
-    caller = Caller()
-    with pytest.raises(FlowError, match="forbidden"):
-        await server.dispatch(
-            {"op": "submit", "caller": {}, "origin": {"job": "version"}, "name": "train"}, False
-        )
-
-    async def block(tid):
-        await asyncio.Event().wait()
-
-    with closing(Store(tmp_path / "state.db")) as store:
-        server.store = store
-        tasks = TaskManager(server)
-        monkeypatch.setattr(tasks, "launch", block)
+@register("wait")
+class Wait(BaseStep):
+    async def execute(self, ctx):
+        ctx.app.started_step.set()
         try:
-            first = tasks.submit(caller, "train", {}, "one", {})["task_id"]
-            second = tasks.submit(caller, "train", {}, "two", {})["task_id"]
-            with pytest.raises(FlowError, match="queue_full"):
-                tasks.submit(caller, "train", {}, "three", {})
-            small = tasks.submit(caller, "light", {}, "four", {})["task_id"]
-            assert set(tasks.runners) == {first, small}
-            assert tasks.store.get(second)["state"] == "queued"
-            tasks.store.save(tasks.store.get(second), snapshot="old")
-            tasks.pump()
-            assert tasks.store.get(second)["error"] == "version_unavailable"
+            await ctx.app.release.wait()
         finally:
-            for task in tasks.runners.values():
-                task.cancel()
-            await asyncio.gather(*tasks.runners.values(), return_exceptions=True)
+            ctx.app.cleaned.set()
+        return 1
 
 
-def test_profile_settings_are_restored_with_the_plan():
-    class Online(Settings):
-        symbols: tuple[str, ...]
-
-    class Deployment(Project):
-        profiles: ClassVar = {"online": Profile(settings_model=Online), "offline": Profile()}
-
-    with pytest.raises(ValueError, match=r"app\.symbols"):
-        Deployment.plan({"profile": "online"})
-    with pytest.raises(ValueError, match=r"app\.symbols"):
-        Deployment.plan({"profile": "offline", "app": {"symbols": ["a"]}})
-    plan = Deployment.plan({"profile": "online", "app": {"symbols": ["a"]}})
-    restored = RuntimePlan.restore(Deployment, plan.payload)
-    assert Deployment(runtime_plan=restored).settings == Online(symbols=("a",))
-    assert Deployment(profile="offline").settings == Models()
+@register("invalid")
+class Invalid(BaseStep):
+    async def execute(self, ctx):
+        return object()
 
 
-def test_defaults_are_portable(tmp_path, monkeypatch, capsys):
-    monkeypatch.chdir(tmp_path)
-    print_defaults()
-    rendered = capsys.readouterr().out
-    config = yaml.safe_load(rendered)
-    assert all("enabled" not in job and "expose" not in job for job in config["jobs"].values())
-    assert Application(**config).config == Application().config
-    workspace = config["workspace"]
-    assert workspace == {"root": None, "state_root": None, "instance": None, "resource_dir": "resource"}
-    assert rendered == (Path(__file__).resolve().parents[2] / "docs/defaults.yaml").read_text()
+class Demo(Application):
+    backends = (sys.modules[__name__],)
+
+    def __init__(self, **kw):
+        super().__init__(**kw)
+        self.calls = 0
+        self.started_step = asyncio.Event()
+        self.cleaned = asyncio.Event()
+        self.release = asyncio.Event()
 
 
-@pytest.mark.parametrize("role", ["", "  "])
-def test_blank_scheduler_role_is_rejected(role):
-    with pytest.raises(ValueError, match="role name"):
-        Application.plan(
+async def test_mcp_visibility_is_compiled_for_discovery_help_and_calls():
+    from flowllm.app.core import Caller
+
+    class NoTransfer(Demo):
+        @classmethod
+        def mcp_enabled(cls, full_name):
+            return full_name != "builtin.version"
+
+    config = {
+        "jobs": {"version": {"steps": [{"backend": "read"}]}},
+        "service": {"mcp": {"prefix": "demo_"}},
+    }
+    plan = NoTransfer.plan(config)
+    assert set(plan.explain()["mcp"]) == {"demo_app.version", "demo_help", "demo_health_check"}
+    for source in (plan, RuntimePlan.restore(NoTransfer, plan.payload)):
+        async with NoTransfer(runtime_plan=source, scope=Caller("admin", "mcp")) as app:
+            assert {row["name"] for row in (await app.call("help")).answer} == {
+                "app.version",
+                "help",
+                "health_check",
+            }
+            assert not (await app.call("help", name="builtin.version")).success
+            assert not (await app.call("builtin.version")).success
+            assert (await app.call("app.version")).success
+        async with NoTransfer(runtime_plan=source, scope=Caller("admin", "http")) as app:
+            assert (await app.call("builtin.version")).success
+
+
+def test_management_controls_require_the_builtin_source():
+    with pytest.raises(ValueError, match="requires job"):
+        Demo.plan(
+            {"jobs": {"manage_service": {"steps": [{"backend": "builtin.manage_service_step"}]}}},
+            managed=True,
+        )
+    with pytest.raises(ValueError, match="unavailable job"):
+        Demo.plan(
             {
-                "access": {"roles": {role: {"jobs": {}}}},
-                "schedules": {"daily": {"job": "version", "role": role, "cron": "0 0 * * *"}},
+                "jobs": {"manage_jobs": {"steps": [{"backend": "read"}]}},
+                "schedules": {
+                    "bad": {
+                        "job": "builtin.manage_jobs",
+                        "interval_seconds": 10,
+                        "params": {"action": "list"},
+                    }
+                },
             }
         )
 
 
-@pytest.mark.parametrize("name", ["enabled", "expose"])
-@pytest.mark.parametrize("value", [1, "true", "http", None])
-def test_job_flags_require_booleans(name, value):
-    with pytest.raises(ValueError, match="bool_type"):
-        Application(jobs={"version": {name: value}})
-
-
-def test_job_rejects_obsolete_exposure():
-    with pytest.raises(ValueError, match="extra_forbidden"):
-        Application(jobs={"version": {"exposure": "tool"}})
-
-
-async def test_publication_and_scheduler_are_independent():
-    steps = [{"backend": "version_step"}]
-    jobs = {
-        "score": {"steps": steps},
-        "tick": {"steps": steps, "expose": False},
-        "feed": {"steps": steps, "mode": "stream"},
-        "local_feed": {"steps": steps, "mode": "stream", "expose": False},
-        "off": {"steps": steps, "enabled": False},
+def deployment(*steps, **settings):
+    return {
+        "jobs": {
+            "sample": {"steps": [{"backend": s} if isinstance(s, str) else s for s in steps], **settings}
+        }
     }
-    timers = {"hourly": {"job": "tick", "interval": 3600}}
-    async with Application(jobs=jobs, schedules=timers) as app:
-        routes = app.runtime_plan.explain()
-        assert set(jobs).intersection(routes["http"]) == {"score", "feed"}
-        assert set(jobs).intersection(routes["mcp"]) == {"score"}
-        assert (await app.call("tick")).success
-        assert not (await app.call("off")).success
-        timer = app.schedules.timers["hourly"]
-        assert await timer.invoke("tick", "scheduled", {})
-    with pytest.raises(ValueError, match="unavailable"):
-        Application(jobs=jobs, schedules={"invalid": {"job": "off", "interval": 1}})
+
+
+def write(key, **options):
+    return {"backend": "write", "settings": {"key": key, **options}}
+
+
+@pytest.mark.parametrize("value", [None, False, 0, [], {}, "  "])
+async def test_falsy_values_are_not_missing(value):
+    async with Demo(**deployment("read", defaults={"value": "job"}), language="zh") as app:
+        assert (await app.call("sample")).answer == "job"
+        result = await app.call("sample", value=value)
+        assert result.success
+        assert result.answer == value
+        assert result.metadata["read"]
+        assert type(result.answer) is type(value)
+        schema = (await app.call("help", name="sample")).answer["parameters"]
+        assert schema["properties"]["value"]["default"] == "job"
+        assert schema["properties"]["value"]["description"] == "值"
+        for args in ({"extra": False}, {"days": 0}, {"days": 1, "cursor": "s"}):
+            assert not (await app.call("sample", **args)).success
+        assert app.calls == 2
+
+
+async def test_defaults_conflicts_and_union():
+    with pytest.raises(ValueError, match="conflicting"):
+        Demo(**deployment("read", "union"))
+    with pytest.raises(ValueError, match="defaults"):
+        Demo(**deployment("read", defaults={"days": -1}))
+    async with Demo(**deployment("union")) as app:
+        assert (await app.call("sample", action="a", x=3)).answer == {"action": "a", "x": 3}
+        assert not (await app.call("sample", action="a", y="x")).success
+        assert (await app.call("sample", action="b", y="s")).answer["y"] == "s"
+    async with Demo(**deployment("finish")) as app:
+        assert not (await app.call("sample", extra=True)).success
+    async with Demo(**deployment("invalid")) as app:
+        assert not (await app.call("sample")).success
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+async def test_parallel_order_and_isolation(reverse):
+    branches = [
+        write("left", delay=0.01 if reverse else 0),
+        write("right", delay=0 if reverse else 0.01),
+        write("meta", target="metadata"),
+    ]
+    async with Demo(**deployment("read", {"parallel": branches}, "finish")) as app:
+        result = await app.call("sample")
+        assert result.answer == {"key": "default", "left": "left", "right": "right"}
+        assert result.metadata["meta"] == "meta"
+
+
+@pytest.mark.parametrize("target", ["metadata", "values"])
+async def test_parallel_conflict_is_atomic(target):
+    branch = write("shared", target=target)
+    async with Demo(
+        **deployment({"parallel": [write("other", target="metadata"), branch, branch]}, "read")
+    ) as app:
+        result = await app.call("sample")
+        assert not result.success
+        assert "other" not in result.metadata
+        assert app.calls == 0
+        msg = result.metadata["error"]["message"]
+        assert "parallel[1]" in msg
+        assert "parallel[2]" in msg
+
+
+@pytest.mark.parametrize("cancel", [False, True])
+async def test_no_unfinished_siblings(cancel):
+    branches = [{"backend": "wait"}, {"backend": "wait" if cancel else "fail"}]
+    async with Demo(**deployment({"parallel": branches}, "read")) as app:
+        task = asyncio.create_task(app.call("sample"))
+        await asyncio.wait_for(app.started_step.wait(), 1)
+        if cancel:
+            task.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await task
+        else:
+            assert not (await task).success
+        assert app.cleaned.is_set()
+        assert app.calls == 0
+
+
+async def test_typed_switch_round_trip():
+    switch = {
+        "switch": "key",
+        "cases": {True: [write("yes")], "true": [write("text")], False: [{"backend": "fail"}]},
+        "default": [write("other")],
+    }
+    plan = Demo.plan(deployment("read", switch))
+    for runtime in (plan, RuntimePlan.restore(Demo, plan.payload)):
+        async with Demo(runtime_plan=runtime) as app:
+            for value, expected in [(True, "yes"), ("true", "text"), ("unknown", "other")]:
+                assert (await app.call("sample", value=value)).answer == expected
+            assert not (await app.call("sample", value=False)).success
+    async with Demo(**deployment(switch)) as app:
+        assert (await app.call("sample")).metadata["error"]["code"] == "missing_value"
+    del switch["default"]
+    async with Demo(**deployment("read", switch, "finish")) as app:
+        assert (await app.call("sample", value="new")).answer == {"key": "new"}
+
+
+@pytest.mark.parametrize("private", [True, False])
+async def test_exposure_is_independent_from_enablement(private):
+    async with Demo(**deployment("read", enabled=private, expose=not private)) as app:
+        assert (await app.call("sample")).success == private
+        assert not any(row["name"] == "sample" for row in app.runtime_plan.explain().get("jobs", []))
+        assert "sample" not in app.runtime_plan.explain()["http"]
+
+
+@pytest.mark.parametrize("cancel", [False, True])
+async def test_sdk_disconnect(cancel):
+    async with Demo(**deployment("read", "wait", cancel_on_disconnect=cancel)) as app:
+        stream = app.stream("sample")
+        assert (await anext(stream)).event == "data"
+        await app.started_step.wait()
+        await stream.aclose()
+        assert app.cleaned.is_set() == cancel
+        app.release.set()
+        await asyncio.wait_for(app.cleaned.wait(), 1)
+        assert app.calls == 1
+
+
+async def test_default_discriminator_only_applies_to_matching_branch():
+    from jsonschema import validate
+
+    from flowllm.app.schema import Actions
+
+    class Listing(Request):
+        action: Literal["list"]
+        limit: int = 3
+
+    model = Actions("Menu", list=Listing, get={"item": int})
+    with pytest.raises(ValueError, match="Expected"):
+        Actions("Bad", other=Listing)
+    assert model.validate({"action": "list"}).limit == 3
+    async with Demo(jobs={"builtin.manage_jobs": {"defaults": {"action": "list"}, "expose": True}}) as app:
+        schema = (await app.call("help", name="manage_jobs")).answer["parameters"]
+        validate({}, schema)
+        validate({"action": "get", "name": "help"}, schema)
+        assert (await app.call("manage_jobs")).success
+        assert (await app.call("manage_jobs", action="get", name="builtin.help")).success
+
+
+async def test_job_details_do_not_return_resolved_settings():
+    async with Demo(**deployment(write("private-value"))) as app:
+        result = await app.call("manage_jobs", action="get", name="app.sample")
+        assert result.success
+        assert result.answer["steps"] == ["app.write"]
+        assert "private-value" not in result.model_dump_json()
+
+
+@pytest.mark.parametrize("field", ["", 42, ["key"]])
+def test_switch_needs_a_field_name(field):
+    with pytest.raises(ValueError, match="switch"):
+        Demo.plan(deployment({"switch": field, "cases": {True: [write("yes")]}}))
+
+
+async def test_parallel_write_of_original_value_still_conflicts():
+    async with Demo(**deployment("read", {"parallel": [write("key"), write("key")]})) as app:
+        result = await app.call("sample", value="key")
+        assert result.metadata["error"]["code"] == "conflicting_writes"
+
+
+def test_null_clears_cron_and_cli_retains_false_and_zero(tmp_path):
+    base = tmp_path / "base.yaml"
+    base.write_text("""jobs:
+  sample:
+    steps:
+      - backend: read
+    defaults:
+      value: [base]
+schedules:
+  report:
+    job: sample
+    cron: "0 0 * * *"
+    on_start: true
+    coalesce_seconds: 5
+""")
+    plan = Demo.plan(
+        {"config": str(base)},
+        overrides={
+            "jobs": {"sample": {"defaults": {"value": []}, "expose": False}},
+            "schedules": {
+                "report": {"cron": None, "interval_seconds": 60, "on_start": False, "coalesce_seconds": 0}
+            },
+        },
+    )
+    assert plan.config.schedules["report"].cron is None
+    assert not plan.config.schedules["report"].on_start
+    assert plan.config.schedules["report"].coalesce_seconds == 0
+    assert plan.config.jobs["sample"].defaults["value"] == []
+    assert not plan.config.jobs["sample"].expose
+    assert plan.explain("schedules.app.report.cron")["source"] == "CLI"
+    assert plan.explain("jobs.app.sample.steps")["source"] == str(base.resolve())
+    assert not list(tmp_path.glob(".application*"))
+
+
+async def test_nested_field_defaults_leave_child_untouched():
+    from jsonschema import validate
+
+    from flowllm.app.schema import Actions
+
+    class Nested(Request):
+        days: int
+
+    class ListAction(Request):
+        action: Literal["list"]
+        limit: Nested
+
+    actions = Actions("NestedActivity", list=ListAction, get={"item": int})
+    validate({"action": "list", "limit": {"days": 7}}, actions.schema())

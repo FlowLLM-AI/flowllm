@@ -189,14 +189,14 @@ for (const page of sources.values()) parse(page)
 for (const site of sites.values()) {
   const { lang, pages, home } = site
   const demo = samples[lang]
-  for (const name of ['setup', 'start', 'run', 'tool', 'http', 'mcp', 'sdk', 'response', 'build', 'excerpt', 'agent']) {
+  for (const name of ['setup', 'start', 'run', 'tool', 'http', 'mcp', 'sdk', 'response', 'inspect', 'excerpt', 'agent']) {
     if (!demo[name]) throw Error('Missing ' + lang + ' example ' + name)
   }
   const { answer, metadata } = JSON.parse(demo.response)
   const step = demo.tool.match(/class (\w+)\(BaseStep\)/)?.[1]
   const cli = demo.start.match(/^([\w-]+) start(?: |$)/m)?.[1]
   if (!step || !cli || !demo.run.includes(cli + ' ' + metadata.job + ' ')) throw Error('Inconsistent greeting examples')
-  home.demo = { ...demo, step, answer, job: metadata.job, cli, preview: new MarkdownIt().render(demo.excerpt) }
+  home.demo = { ...demo, step, answer, job: metadata.job, cli, preview: new MarkdownIt().render(demo.excerpt.replace(/^---\n[\s\S]*?\n---\n/, '')) }
 
   const other = sites.get(lang === 'en' ? 'zh' : 'en')
   const index = []

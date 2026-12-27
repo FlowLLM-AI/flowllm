@@ -1,104 +1,94 @@
-# Develop plugins
+# Develop a plugin
 
 [中文](../../zh/developers/plugins.md)
 
-[FlowDemo](../../../flowdemo/flowdemo/greetings.py) registers its own steps with `@register(...)`. To share steps across applications, package them as a plugin. Each application chooses which plugins to load.
+The [news example](../../../examples/news/) is an installable package that counts items by source. It uses only data supplied in the request.
 
-## 1. Create the package
+## 1. Declare an entry point
 
-```text
-ping-plugin/
-├── pyproject.toml
-└── ping_plugin/
-    ├── __init__.py
-    └── plugin.yaml
-```
-
-In `pyproject.toml`, use the `flowllm.plugins` entry point to declare the plugin name and module. Include the manifest in the distribution.
+In [pyproject.toml](../../../examples/news/pyproject.toml), `news` is the command-line selection name. `flowllm_news` is the package containing the single `plugin.yaml` manifest.
 
 ```toml
-[build-system]
-requires = ["setuptools>=77"]
-build-backend = "setuptools.build_meta"
-
-[project]
-name = "flowllm-ping-example"
-version = "0.1.0"
-requires-python = ">=3.11"
-dependencies = ["flowllm"]
-
 [project.entry-points."flowllm.plugins"]
-ping = "ping_plugin"
+news = "flowllm_news"
 
 [tool.setuptools.package-data]
-ping_plugin = ["plugin.yaml"]
+"flowllm_news" = ["plugin.yaml"]
 ```
 
-Implement the step in `ping_plugin/__init__.py`.
+A FlowLLM plugin imports the public types from `flowllm`. ReMe plugins use their own native classes and entry group. The two frameworks share the protocol and package their framework code independently.
+
+## 2. Implement a component and a step
 
 ```python
-from flowllm import BaseStep
+from collections import Counter
 
-class PingStep(BaseStep):
+from flowllm import BaseComponent, BaseStep, Ref, Request, register
+
+
+class Report(Request):
+    sources: list[str]
+
+
+@register("sources")
+class SourceCounter(BaseComponent):
+    component_type = "counter"
+
+    def count(self, sources):
+        return dict(Counter(sources))
+
+
+@register("count_news")
+class CountNews(BaseStep):
+    input_model = Report
+    counter = Ref(SourceCounter)
+
     async def execute(self, ctx):
-        ctx.response.answer = "pong"
+        return self.counter.count(ctx.request.sources)
 ```
 
-Declare the backend and defaults in `ping_plugin/plugin.yaml`. The plugin manager loads the class from this manifest, so it needs no `@register` decorator.
+The [manifest](../../../examples/news/flowllm_news/plugin.yaml) lists the modules defining decorated classes. `steps` resolves to `flowllm_news.steps`. Put only plugin-owned components, jobs and schedules under `defaults`.
+
+A plugin schedule can target its own jobs in `job` and `on_start`. Define cross-plugin schedules in application YAML. A schedule keeps its full name in execution records and pause state, so a different plugin that later uses the same short name starts independently.
 
 ```yaml
-api_version: 1
-requires: ["flowllm"]
 backends:
-  step:
-    ping_step: ping_plugin:PingStep
-application_defaults:
+  - steps
+defaults:
+  components:
+    counter:
+      default:
+        backend: sources
   jobs:
-    ping:
-      description: Return pong.
-      steps: [{backend: ping_step}]
+    news_report:
+      description: Count items by news source.
+      steps:
+        - backend: count_news
 ```
 
-## 2. Install, inspect, and enable
+## 3. Install and try it
 
-Install from `ping-plugin/` in the same environment as FlowLLM. A regular install places `plugin.yaml` alongside the module.
+From the FlowLLM checkout with FlowLLM installed, inspect the distribution, validate its wiring, then call the job once.
 
 ```sh
-pip install .
+python -m pip install ./examples/news
+flowllm plugin list name=news
+flowllm config check 'plugins=["news"]'
+flowllm run 'plugins=["news"]' news_report 'sources=["A","B","A"]'
 ```
 
-```sh
-flowllm plugins list
-flowllm plugins inspect ping
+Expect `{"A": 2, "B": 1}`. Installing the package leaves it inactive. For a running service use `flowllm start 'plugins=["news"]'` in terminal A. In terminal B call `flowllm news_report 'sources=["A","B","A"]'`.
+
+## 4. Dependencies and overrides
+
+Another plugin using these jobs can declare `requires: [news]`. Dependencies activate fully, including enabled schedules. A shared dependency loads once. Missing dependencies, cycles and duplicate entry points fail preflight. If two enabled plugins define `news_report`, use `news.news_report` even when just one is public. To keep its implementation available internally while hiding it from the service, use an application file like this.
+
+```yaml
+plugins:
+  - news
+jobs:
+  news.news_report:
+    expose: false
 ```
 
-Start the service with the plugin enabled in terminal A.
-
-```sh
-flowllm start 'plugins=["ping"]' 'access.roles.public.jobs={"ping":{},"health_check":{}}'
-```
-
-In terminal B, enter the same `ping-plugin/` directory and check the default service at `http://127.0.0.1:8080`. Set `FLOWLLM_TOKEN` if the service requires it. Stop the service when finished.
-
-```sh
-flowllm health_check
-flowllm ping
-flowllm daemon stop
-```
-
-Expect `pong` when enabled and `not_found` otherwise.
-
-## 3. Extend and publish
-
-| Field | Rule |
-| --- | --- |
-| `api_version`, `requires` | The current manifest version is `1`. Dependency checks use installed distribution versions. |
-| `backends` | Group entries by `step`, `job`, or component type. Classes must live in the entry module or its submodules. Match the type to the base class or the component’s `component_type`. |
-| `tasks` | Map task type names to `module:ClassName`. Classes must subclass `BaseTask`. |
-| `application_defaults` | Only `jobs` and `components` are allowed. Choose unique names for backends, jobs, and component instances of the same type. |
-
-Use `plugins list` to inspect installed plugins and `manage_plugins` to see those enabled for the current app. Enabling a plugin imports Python code. Load only trusted packages.
-
-Build with `python -m build`, install the wheel in a clean environment and repeat the checks above. Verify that the wheel contains `plugin.yaml`.
-
-[Plugin loader source](../../../flowllm/plugin/manager.py) · [Documentation](../index.md)
+[Configuration](../reference/configuration.md) · [Components](../concepts/steps.md)

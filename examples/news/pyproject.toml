@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "flowllm-news"
+version = "1.0.0"
+description = "Count news items by source with a native FlowLLM plugin."
+readme = {text = "Enable the `news` plugin and call `news_report` with a list of `sources`.", content-type = "text/markdown"}
+requires-python = ">=3.11"
+dependencies = ["flowllm>=0.4.7,<0.5"]
+classifiers = ["Private :: Do Not Upload"]
+
+[project.entry-points."flowllm.plugins"]
+news = "flowllm_news"
+
+[tool.setuptools.package-data]
+"flowllm_news" = ["plugin.yaml"]

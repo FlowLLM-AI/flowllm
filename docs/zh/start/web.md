@@ -8,11 +8,13 @@ FlowDemo 自带一个问候页面。先在浏览器里换个名字，再从命�
 
 [安装 FlowDemo](quickstart.md) 后，在终端 A 的仓库根目录执行以下命令。这次使用独立工作区和端口，可以保留原来的示例服务。
 
+两个终端都要设置相同的 `FLOWLLM_TOKEN`。浏览器登录时使用用户名 `studio` 和该令牌。
+
 ```sh
-flowdemo start workspace.root=.flowdemo-web service.port=8091 service.web.enabled=true service.web.auth.type=anonymous
+flowdemo start workspace.root=.flowdemo-web service.port=8091 service.web.enabled=true
 ```
 
-保持终端 A 运行。这个示例只在本机开放匿名页面。对其他机器开放服务前，先阅读[部署与服务管理](../guide/deployment.md)和 [Web 鉴权配置](../reference/configuration.md)。
+保持终端 A 运行。对其他机器开放服务前，先阅读[部署与服务管理](../guide/deployment.md)和 [Web 鉴权配置](../reference/configuration.md)。
 
 ## 在浏览器里问候 Lin
 
@@ -24,16 +26,16 @@ flowdemo start workspace.root=.flowdemo-web service.port=8091 service.web.enable
 FLOWLLM_URL=http://127.0.0.1:8091 flowdemo greet name=Lin language=zh
 ```
 
-返回的 `answer` 也是 `你好，Lin！`。两种请求都执行 `GreetStep`，各自使用对应的访问权限。
+CLI 也会输出 `你好，Lin！`。两种请求都执行 `GreetStep`，同一令牌拥有相同的权限。
 
 | 入口 | 请求 | 权限 |
 | --- | --- | --- |
-| [浏览器表单](../../../flowdemo/flowdemo/static/assets/demo.js) | `POST /api/greet` | 页面使用 FlowDemo 配置的只读角色 `viewer` |
-| CLI | `POST /jobs/greet` | 服务根据调用者身份决定权限。启用令牌后，客户端需设置 `FLOWLLM_TOKEN` |
+| [浏览器表单](../../../flowdemo/flowdemo/static/assets/demo.js) | `POST /jobs/greet` | 浏览器使用服务令牌登录 |
+| CLI | `POST /jobs/greet` | CLI 从 `FLOWLLM_TOKEN` 读取同一个令牌 |
 
 ## 查看实现并停止服务
 
-[应用定义](../../../flowdemo/flowdemo/__init__.py)声明静态资源目录。[应用配置](../../../flowdemo/flowdemo/default.yaml)指定页面角色可以调用的 Job。在终端 B 回到启动目录，停止这次示例使用的服务。
+[应用定义](../../../flowdemo/flowdemo/__init__.py)声明静态资源目录。[应用配置](../../../flowdemo/flowdemo/default.yaml)声明对外开放的 Job。在终端 B 回到启动目录，停止这次示例使用的服务。
 
 ```sh
 flowdemo daemon stop workspace.root=.flowdemo-web

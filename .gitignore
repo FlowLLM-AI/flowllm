@@ -50,6 +50,5 @@ vault/
 *.sqlite
 *.sqlite3
 
-# Generated agent skills
-/skills/
-/skills-zh/
+# Local copy of the shared application framework
+/flowllm/app

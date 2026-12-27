@@ -14,18 +14,18 @@ flowllm help
 flowllm daemon status
 ```
 
-`health_check` 和 `help` 通过 HTTP 调用。`daemon status` 读取本地工作区，需在服务所在主机的启动目录执行。使用自定义工作区时，附上启动时的 `workspace.root=...` 或 `--config ...`。
+`health_check` 和 `help` 通过 HTTP 调用。`daemon status` 读取本地工作区，需在服务所在主机的启动目录执行。使用自定义工作区时，附上启动时的 `workspace.root=...` 或 `config=app.yaml`。
 
 | 症状 | 先看什么 | 下一步 |
 | --- | --- | --- |
 | 启动时报 `already_running` | 同一工作区是否已有 Daemon | 查询本地状态，或换独立工作区和端口 |
 | 连接失败 | 地址、端口、`FLOWLLM_URL`、启动日志 | 确认服务进程在运行，检查客户端能否访问该地址 |
 | `alive=true`、`ready=false` | `manage_service action=status` 中的 `drained` | 确认维护是否结束，再按当前 Worker ID 恢复 |
-| HTTP 401 / 403 | 前者看凭证，后者看角色与动作 | 核对服务端的令牌变量和客户端身份 |
-| HTTP 404 或 MCP 缺少工具 | 先查 `help`，再看连接实际列出的工具 | 核对启用状态、白名单、类型、前缀和权限 |
+| HTTP 401 / 403 | 令牌错误或操作被拒绝 | 检查令牌设置和请求操作 |
+| HTTP 404 或工具缺失 | 查看 `help` 和工具列表 | 检查插件选择、`enabled`、`expose` 和 MCP 前缀 |
 | 定时任务未执行 | `manage_jobs action=get` 的 `schedules` | 核对时区、初始化、暂停状态和调度器 |
-| 任务一直排队 | `manage_service action=status` 的 `tasks` | 检查运行数量、容量和任务进度 |
-| Skill 中没有新命令 | 应用、版本、配置和模板中的 `$cli_` 引用 | 用对应应用重新执行 `build_skill` |
+| Task 没有执行 | 查看 `last_run.task_ids` 和工作进程日志 | 检查时间表和守护进程连接 |
+| Skill 示例失效 | 查看 `help name=greet` | 修改指南，重新加载 Agent |
 
 Worker 就绪时，某个定时任务仍可能已停止。用 `manage_jobs action=get name=JOB` 查看 `answer.schedules` 中各定时器的 `state`、`error` 和 `next_run_at`。Worker 日志保留原级别，普通输出按 `INFO` 处理。日志页出现 `truncated=true` 表示部分旧内容或过长的行已被截断。
 
@@ -37,7 +37,7 @@ Worker 就绪时，某个定时任务仍可能已停止。用 `manage_jobs actio
 | `execution_id` | 定位某次 Job 执行，历史记录可带 `failed_step` |
 | `worker_id` | 判断查询的是否为原 Worker。Job 历史在当前实例内保存 |
 | `task_id` | 跨 Worker 查询独立任务的进度、结果和日志 |
-| `request_key` | 调用者为一次管理操作设置的去重键 |
+| `restart_id` | 通过 `daemon status` 跟踪一次 Worker 重启 |
 
 ```sh
 flowllm manage_service action=diagnose
@@ -78,4 +78,4 @@ asyncio.run(main())
 
 可订阅 `job.started`、`job.succeeded`、`job.failed`、`job.cancelled` 等事件。`subscribe` 返回取消订阅的函数。事件队列有容量限制，处理超时和队列满都可能造成漏报。要确认任务最终结果，回查任务记录。
 
-[事件分发实现](../../../flowllm/core/events.py) · [错误码](../reference/interfaces.md) · [文档首页](../index.md)
+[事件分发实现](https://github.com/agentscope-ai/ReMe/blob/213853648ef6e9f5220af82ce7574246e8df424b/app/core/events.py) · [错误码](../reference/interfaces.md) · [文档首页](../index.md)

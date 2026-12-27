@@ -12,8 +12,8 @@ Choose one row for the default port. Start in terminal A and call from terminal 
 
 | Terminal A | Terminal B | Default workspace | MCP tools |
 | --- | --- | --- | --- |
-| `flowdemo start` | `flowdemo greet name=Flow` | `.flowdemo/` | `greet`, `languages` |
-| `flowllm start` | `flowllm version` | `.flowllm/` | `version`, `health_check`, `help`, `build_skill` |
+| `flowdemo start` | `flowdemo greet name=Flow` | `.flowdemo/` | `greet`, `languages`, `version`, `help`, `health_check` |
+| `flowllm start` | `flowllm version` | `.flowllm/` | `version`, `health_check`, `help` |
 
 ## Startup options and client addresses
 
@@ -22,11 +22,11 @@ Choose one row for the default port. Start in terminal A and call from terminal 
 | `service.host` | `127.0.0.1` | Listener address. Access from another machine requires authentication |
 | `service.port` | `8080` | Port shared by CLI, HTTP and MCP, from 1 to 65535 |
 | `workspace.root` | `.flowdemo/` | Service state, relative to the launch directory |
-| `--config` | Optional | Load YAML with `--config app.yaml`. Command-line overrides take precedence |
+| `config` | `default` | Select a file with `config=app.yaml` |
 | `service.mcp.enabled` | `true` | Set to `false` to disable MCP while retaining CLI and HTTP |
 | `service.mcp.path` | `/mcp` | Path for MCP clients |
 | `service.mcp.prefix` | Empty | Prefix MCP tools only. CLI and HTTP keep the original name |
-| `service.token_env` | `FLOWLLM_TOKEN` | Name of the environment variable holding the administrator token. The CLI reads this variable too |
+| `service.token_env` | `FLOWLLM_TOKEN` | Token variable on the server |
 
 For example, stop the previous service and use port 8090 in terminal A.
 
@@ -47,9 +47,9 @@ MCP now connects to `http://127.0.0.1:8090/mcp`. Send HTTP requests to `http://1
 
 ## When a token is required
 
-The default listener is `http://127.0.0.1:8080` on this machine. No token is needed until you set `FLOWLLM_TOKEN` on the server or configure role tokens. Then every remote request, including health checks, needs a valid token. The CLI reads it from the environment. HTTP and MCP use Bearer authentication. Binding to a non-loopback address requires authentication.
+The default listener is `http://127.0.0.1:8080`. When `FLOWLLM_TOKEN` is set, every remote call including a health check requires a valid token. External listeners and web access require a token.
 
-For a local test, generate one value with `openssl rand -hex 32` and use that same value in both terminals. Replace the placeholders below. You can also put a `.env` in a trusted launch directory. See [environment precedence](../reference/configuration.md). Keep tokens out of YAML, skills and Git.
+Generate a private value with `openssl rand -hex 32`. Use it in both terminals. The CLI looks for `.env` in the launch directory. Keep secrets out of source control.
 
 **Terminal A starts the service**
 
@@ -67,9 +67,9 @@ flowdemo greet name=Flow
 curl -H "Authorization: Bearer $FLOWLLM_TOKEN" --json '{"name":"Flow"}' http://127.0.0.1:8080/jobs/greet
 ```
 
-In your MCP client, select Streamable HTTP, connect to `http://127.0.0.1:8080/mcp` and supply the same Bearer token. A missing or invalid token returns HTTP 401. Restricted users see only authorized tools. The embedded SDK runs outside service authentication.
+For MCP, connect to `http://127.0.0.1:8080/mcp` with the Bearer token. A missing or incorrect token returns HTTP 401. The embedded SDK does not use service credentials.
 
-For other machines, configure credentials before running `flowdemo start service.host=0.0.0.0 service.port=8080`. Clients use a reachable hostname or IP, preferably through an HTTPS reverse proxy. The wildcard address is for binding only. After rotating a token in `.env`, run `flowdemo daemon restart request_key=rotate-1` in the launch directory. Use a fresh key for each new operation. If the shell exported the same variable, unset it and start the daemon again. To restore anonymous loopback access, stop the daemon and clear file, shell and role credentials before starting again.
+For a remote server set `service.host=0.0.0.0` after configuring authentication. Clients should use the actual hostname through protected transport.
 
 ## Manage the built-in service
 
@@ -85,7 +85,7 @@ Run `flowllm health_check` and `flowllm version` in terminal B, or use `curl --j
 
 | Location | Contents |
 | --- | --- |
-| `<workspace>/daemon/<instance>/state.db` | Tasks, deduplication records, schedule pauses, and maintenance state |
+| `<workspace>/daemon/<instance>/state.db` | Task records, schedule pauses and maintenance state |
 | `<workspace>/daemon/<instance>/endpoint.json` | Local management connection details. Restrict access and keep this file private. |
 | `<workspace>/logs/<instance>/app.log` | Daemon and worker logs |
 | `tasks/<task_id>.log` in the same log directory | Output from one task |
@@ -97,10 +97,9 @@ Use a unique `workspace.instance` for each daemon sharing a workspace. On one ho
 Management jobs are private by default. Set the same `FLOWLLM_TOKEN` in the service and administrator terminals. Generate a temporary value with `openssl rand -hex 32`. Keep tokens out of configuration files and Git.
 
 ```sh
-flowllm start 'presets=["operations"]' \
-  jobs.manage_service.expose=true \
-  jobs.machine_status.expose=true \
-  jobs.manage_jobs.expose=true
+flowllm start jobs.builtin.manage_service.expose=true \
+  jobs.builtin.machine_status.expose=true \
+  jobs.builtin.manage_jobs.expose=true
 ```
 
 **Administrator terminal**
@@ -112,53 +111,41 @@ flowllm machine_status 'sections=["cpu","memory","gpu"]'
 flowllm manage_jobs action=list
 ```
 
-Configure authentication and protected transport for access from other hosts. Without a token, FlowLLM only binds to loopback and rejects anonymous management requests. Give agents that only check status a read-only role.
+Anyone holding the token can use all published actions. Keep management jobs hidden on an untrusted network and use local daemon commands instead.
 
-### 3. Grant read-only access
+### 3. Inspect and override a restart
 
-Save the read-only role in `reader.yaml`. Set `READER_TOKEN` for the service process. If you keep an administrator token, use distinct values. Stop the previous example and run `flowllm start --config reader.yaml`.
+Inspect the launch arguments before making changes. The service discloses only environment names declared by the application and the service token variable. Secret values use `{"keep":true}`. Leave an argument out to preserve it. Supply `cli_args` and `env` to change settings. The new configuration is checked before the running worker is replaced.
 
-```yaml
-presets: [operations]
-jobs:
-  machine_status:
-    expose: true
-  manage_jobs:
-    expose: true
-access:
-  tokens:
-    READER_TOKEN: reader
-  roles:
-    reader:
-      jobs:
-        help: {}
-        health_check: {}
-        machine_status: {sections: [memory]}
-        manage_jobs: {actions: [get, list], targets: [health_check]}
+```sh
+flowllm manage_service action=get_launch
+flowllm daemon restart cli_args.logging.level=INFO
+flowllm daemon status
 ```
 
-On the reader’s client, set `FLOWLLM_TOKEN` to the reader token. Now `flowllm machine_status` returns memory only. An explicit CPU request is denied. Regular roles cannot receive `manage_service`. HTTP requests and MCP discovery use the same identity configuration.
+A normal restart reuses the saved environment and arguments. If a referenced YAML file has changed, the launch settings must still pass validation. Stop and start the daemon when moving workspaces. Wait for `ready` before continuing.
+
+The daemon fixes the editable variable names at launch. They include the original `service.token_env` and names the application declares in `launch_env`. A restart can select another token variable from that set. Current and previous token values stay masked in `get_launch`. If validation fails, the current worker keeps serving.
 
 ### 4. Drain and restart
 
-If you tried `reader.yaml`, stop that service with `flowllm daemon stop`, restart with the command in section 2, and restore the administrator token in the client terminal. Run the following commands from the service directory in the same administrator terminal. Keep the request key when retrying an operation.
+Use terminal B with the same token.
 
 ```sh
-WORKER_ID=$(flowllm health_check | python -c 'import json, sys; print(json.load(sys.stdin)["answer"]["worker_id"])')
-RUN_ID=$(python -c 'import uuid; print(uuid.uuid4().hex)')
-flowllm manage_service action=drain expected_worker_id="$WORKER_ID" request_key="drain-$RUN_ID"
+WORKER_ID=$(flowllm health_check | python -c 'import json, sys; print(json.load(sys.stdin)["worker_id"])')
+flowllm manage_service action=drain expected_worker_id="$WORKER_ID"
 flowllm health_check
 ```
 
 Allow time for state changes to propagate. Once drained, `alive` may stay true while `ready` becomes false. New application calls fail with HTTP 503 (`draining`). The worker still accepts `health_check`, `version`, `help`, and authorized management calls. Independent tasks can continue running. Maintenance state persists across worker restarts.
 
 ```sh
-flowllm manage_service action=resume expected_worker_id="$WORKER_ID" request_key="resume-$RUN_ID"
-flowllm manage_service action=restart expected_worker_id="$WORKER_ID" request_key="restart-$RUN_ID"
+flowllm manage_service action=resume expected_worker_id="$WORKER_ID"
+flowllm manage_service action=restart expected_worker_id="$WORKER_ID"
 flowllm daemon status
 ```
 
-The local `daemon status` command works while the HTTP worker is restarting. Run `flowllm health_check` again when the service reconnects. After recovery, confirm `ready=true` and a new `worker_id`. You can also pass the returned `restart_id` to `status`. Worker restarts reuse startup settings and reread `.env` and the explicit override file. Invalid assignments, a missing override, invalid role credentials or loss of authentication abort the restart before the old worker stops. Running tasks retain their environment. Newly launched tasks use the updated values with service tokens removed. Changes to YAML, launch arguments or exported shell values require a full daemon restart.
+Use `flowllm daemon status restart_id=ID` with the returned ID to check progress while HTTP is offline. When the service reconnects, confirm `ready=true` and a new `worker_id` with `flowllm health_check`. If you missed the response, check the worker ID before repeating a restart. Existing tasks keep their original environment.
 
 ### 5. Recover when HTTP is unavailable
 
@@ -167,9 +154,9 @@ Run from the service’s launch directory.
 | Goal | Command |
 | --- | --- |
 | Check status | `flowllm daemon status` |
-| Replace the worker | `flowllm daemon restart request_key="recover-$(python -c 'import uuid; print(uuid.uuid4().hex)')"` |
+| Replace the worker | `flowllm daemon restart` |
 | Stop the whole service | `flowllm daemon stop` |
 
-For a custom workspace, supply the same `workspace.root=...` or `--config ...`. Plan for long tasks before stopping. A graceful shutdown waits for active tasks to finish.
+For a custom workspace, repeat `workspace.root=...` or `config=app.yaml`. A worker restart leaves managed tasks running. Stopping the daemon ends its tasks. Independent manual tasks continue under their CLI.
 
 [Troubleshooting](troubleshooting.md) · [Management parameters](../reference/builtin-jobs.md) · [Documentation](../index.md)

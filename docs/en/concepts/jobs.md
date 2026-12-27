@@ -1,21 +1,17 @@
-# Jobs and scheduling
+# Jobs and schedules
 
 [中文](../../zh/concepts/jobs.md)
 
-A job has one response mode, `json` or `stream`. A schedule invokes a JSON job with its own parameters and identity. You can call that job manually too.
+A Job executes an ordered list of Steps. It accepts one request and returns one response. A client that wants progress can stream the same job.
 
-![Jobs](../../figure/jobs.svg)
+![One job supports direct calls, streaming, intervals and cron](../../figure/jobs.svg)
 
 ## Requests and streaming
 
-`Say` returns the full text for `json` and emits one word at a time for `stream`.
-
-Save the step in `messages.py`.
+Save this module as `messages.py`. `emit` sends a progress item when the client listens for events. The Step always returns a final answer.
 
 ```python
 from flowllm import BaseStep, Request, register
-
-__all__ = ["Say"]
 
 
 class Message(Request):
@@ -27,66 +23,106 @@ class Say(BaseStep):
     input_model = Message
 
     async def execute(self, ctx):
-        if ctx.queue is None:
-            ctx.response.answer = ctx.request.text
-        else:
-            for word in ctx.request.text.split():
-                await ctx.emit(word)
+        for word in ctx.request.text.split():
+            await ctx.emit(word)
+        return ctx.request.text
 ```
 
-Create `chat.py` alongside it and run `python chat.py`.
+Save the following as `chat.py` next to it and run `python chat.py`.
 
 ```python
 import asyncio
 
+from flowllm import Application
 import messages
-from flowllm import Application, AppSpec
 
 
 class Chat(Application):
-    spec = AppSpec("chat", "1.0")
-    modules = (messages,)
+    app_name = "chat"
+    backends = (messages,)
 
 
 async def main():
-    steps = [{"backend": "say"}]
-    jobs = {"say": {"steps": steps}, "words": {"mode": "stream", "steps": steps}}
+    jobs = {"say": {"steps": [{"backend": "say"}]}}
     async with Chat(jobs=jobs) as app:
         print((await app.call("say", text="Hello Flow")).answer)
-        async for part in app.stream("words", text="Hello Flow"):
+        async for part in app.stream("say", text="Hello Flow"):
             print(part.event, part.data)
 
 
 asyncio.run(main())
 ```
 
-Expect `Hello Flow`, followed by two `data` events and a `done` event. If you stop reading early, close the iterator with `contextlib.aclosing` so the producer can exit promptly. For remote streaming, see [SSE format](../reference/interfaces.md).
+Expect `Hello Flow`, two `data` events and a `done` event with the complete response. HTTP clients choose [SSE](../reference/interfaces.md) with the request header. MCP receives the final result. A disconnected client cancels ongoing work by default. Set `cancel_on_disconnect: false` to keep a job running until the worker stops or the work finishes. A submitted daemon task has its own lifetime.
 
 ## Schedule an existing job
 
-A schedule triggers an existing JSON job. Here two timers share `health_check`. One runs every 30 seconds and the other at 09:00 in Shanghai.
+Save as `timer.yaml` and run `flowdemo start config=timer.yaml`. The first greeting runs at startup. Later greetings use the same parameters.
 
 ```yaml
-presets: [operations]
-jobs:
-  manage_jobs: {expose: true}
+extends:
+  - default
 schedules:
-  watch:
-    job: health_check
-    interval: 30
-    lock_group: reports
-  daily:
-    job: health_check
-    cron: "0 9 * * *"
-    timezone: Asia/Shanghai
-    init_job: version
-    overlap: skip
-    misfire: skip
-    lock_group: reports
+  hello:
+    job: greet
+    params:
+      name: Flow
+    interval_seconds: 60
+    on_start: true
 ```
 
-Save as `app.yaml`. Set the same administrator token in both terminals. Start with `flowllm start --config app.yaml`, then call `flowllm manage_jobs action=get name=health_check`. The `schedules` array shows state, next run, errors and skipped ticks.
+Use `cron: "0 9 * * *"` with `timezone: Asia/Shanghai` in place of `interval_seconds` for a daily 09:00 run. A named `on_start` selects another job for initialization. Omitting `on_start` skips the extra run. Setting `enabled: false` on the schedule suppresses both startup and future runs. To keep a job callable only by internal code and the scheduler, set `expose: false` on the job.
 
-Intervals are in seconds and start immediately. Cron uses the selected time zone. Initialization retries with backoff. Each timer runs one invocation at a time. A busy lock group skips a tick by default or waits with `overlap: wait`. `misfire: latest` runs the latest missed tick when a timer falls behind. The lock belongs to one worker. Use `params` and `role` to limit input and permissions.
+## Trigger a job with an event
 
-`pause`, `resume` and `restart` affect all timers for the named job. Pausing keeps manual calls available. Managed mode persists pauses. `cancel` selects one active execution. See [management actions](../reference/builtin-jobs.md).
+An event can wake a schedule in the same process. Run the following Python example with FlowDemo installed. A `visitor.arrived` event opens a 0.1-second window. Notifications within the window trigger one greeting. The handler observes the successful job and the script prints `Greeting completed`.
+
+```python
+import asyncio
+from flowdemo import FlowDemo
+
+
+async def main():
+    done = asyncio.Event()
+
+    async def observed(event):
+        if event.origin.get("job") == "greet":
+            done.set()
+
+    schedule = {"job": "greet", "wake_on": "visitor.arrived", "coalesce_seconds": 0.1}
+    async with FlowDemo(scheduler=True, schedules={"welcome": schedule}) as app:
+        unsubscribe = app.events.subscribe("job.succeeded", observed)
+        try:
+            app.events.publish("visitor.arrived")
+            await asyncio.wait_for(done.wait(), timeout=2)
+            print("Greeting completed")
+        finally:
+            unsubscribe()
+
+
+asyncio.run(main())
+```
+
+Events are local to the running process. For a component-owned listener, subscribe in `_start()` and call the returned unsubscribe function in `_close()`. If a missed notification matters, persist the underlying work and add `interval_seconds` or `cron` to check for it periodically.
+
+## Branches and parallel steps
+
+A Step can store a routing key in `ctx.values`. A `switch` selects one matching case and falls back to `default`. Missing routing keys fail the job. Each `parallel` branch receives separate intermediate values and metadata. Write different keys so the framework can merge the results. Use a final Step to assemble the answer.
+
+```yaml
+steps:
+  - backend: classify
+  - switch: format
+    cases:
+      report:
+        - parallel:
+            - backend: load_prices
+            - backend: load_news
+        - backend: summarize
+    default:
+      - backend: reply
+```
+
+The backend names above illustrate how to assemble an application’s own Steps. Keep necessary retries in the specific Step or component that can safely repeat the operation.
+
+[Tasks](tasks.md) · [Inputs and components](steps.md)

@@ -1,4 +1,4 @@
-"""The browser has a separate identity, even on the same port."""
+"""Pages and jobs use the same service token and public routes."""
 
 from unittest.mock import AsyncMock
 
@@ -7,15 +7,14 @@ from fastapi import Request
 from fastapi.testclient import TestClient
 
 from flowllm import Application
-from flowllm.schema import Response
-from flowllm.services import HttpService
-from flowllm.services.restart import RestartHandoff, record_restart
+from flowllm.app.schema import Response
+from flowllm.app.services import HttpService
+from flowllm.app.services.restart import RestartHandoff, record_restart
 
 
 @pytest.fixture
 def web(tmp_path, monkeypatch):
     monkeypatch.setenv("FLOWLLM_TOKEN", "admin-only")
-    monkeypatch.setenv("FLOWLLM_WEB_PASSWORD", "viewer-only")
     root = tmp_path / "dist"
     (root / "assets").mkdir(parents=True)
     (root / "index.html").write_text("<h1>Studio</h1>")
@@ -24,16 +23,14 @@ def web(tmp_path, monkeypatch):
     (tmp_path / "outside").write_text("private")
     return {
         "service": {"web": {"enabled": True, "static_dir": str(root)}, "mcp": {"enabled": False}},
-        "access": {"roles": {"studio": {"jobs": {"version": {}, "help": {}}}}},
     }
 
 
 def test_web_credentials_and_navigation(web):
-    auth = ("studio", "viewer-only")
+    auth = ("studio", "admin-only")
     admin = {"Authorization": "Bearer admin-only"}
     app = Application(**web)
     assert "admin-only" not in app.runtime_plan.payload
-    assert "viewer-only" not in app.runtime_plan.payload
     with TestClient(HttpService(app).api) as client:
         for path in ("/", "/index.html", "/assets/main-deadbeef.js", "/route"):
             assert client.get(path).status_code == 401
@@ -53,56 +50,67 @@ def test_web_credentials_and_navigation(web):
             "/%2e%2e/outside",
         ):
             assert client.get(path, auth=auth, headers=nav).status_code == 404
-        assert client.post("/api/version", headers=admin).status_code == 401
-        assert client.post("/jobs/version", auth=auth).status_code == 401
-        assert client.post("/api/health_check", auth=auth).status_code == 404
+        assert client.post("/api/version", headers=admin).status_code in {404, 405}
+        assert client.post("/jobs/version", auth=auth).status_code == 200
+        assert client.post("/jobs/health_check", auth=auth).status_code == 200
         assert client.post("/jobs/health_check", headers=admin).status_code == 200
-        result = client.post("/api/help", auth=auth).json()
-        assert {r["name"] for r in result["answer"]} == {"help", "version"}
+        result = client.post("/jobs/help", auth=auth).json()
+        assert {r["name"] for r in result["answer"]} == set(app.runtime_plan.explain()["http"])
         assert set(result["metadata"]) == {"duration_ms", "request_id"}
         for response in (
             client.post("/jobs/version", headers=admin, json={"bad": True}),
-            client.post("/api/version", auth=auth, json={"bad": True}),
+            client.post("/jobs/version", auth=auth, json={"bad": True}),
         ):
             assert response.status_code == 422
             assert response.json()["metadata"]["error"]["code"] == "invalid_request"
 
 
-@pytest.mark.parametrize("effect", [None, "submit", "manage", "write"])
-def test_read_only_requires_an_explicit_read(web, effect):
-    with pytest.raises(ValueError, match="read_only"):
-        Application(**web, jobs={"version": {"effect": effect}})
-
-
-def test_web_preflight_and_local_anonymous(web, monkeypatch):
-    monkeypatch.delenv("FLOWLLM_WEB_PASSWORD")
-    with pytest.raises(ValueError, match="password"):
-        HttpService(Application(**web))
+@pytest.mark.parametrize("custom", [False, True])
+def test_service_token_required(web, monkeypatch, custom):
     service = web["service"]
-    service["web"]["auth"] = {"type": "anonymous"}
-    with TestClient(HttpService(Application(**web)).api) as client:
-        assert (
-            client.post("/api/health_check", headers={"Authorization": "Bearer admin-only"}).status_code
-            == 404
-        )
-    service["host"] = "0.0.0.0"
-    with pytest.raises(ValueError, match="loopback"):
+    key = "DEMO_TOKEN" if custom else "FLOWLLM_TOKEN"
+    if custom:
+        service["token_env"] = key
+    monkeypatch.delenv(key, raising=False)
+    with pytest.raises(ValueError, match=key):
         HttpService(Application(**web))
-    del service["web"]["static_dir"]
+    monkeypatch.setenv(key, "")
+    with pytest.raises(ValueError, match=key):
+        HttpService(Application(**web))
+    token = "shared-service-key"
+    monkeypatch.setenv(key, token)
+    app = Application(**web)
+    assert token not in app.runtime_plan.payload
+    assert not hasattr(app.config, "access")
+    with TestClient(HttpService(app).api) as client:
+        assert client.get("/", auth=("studio", "admin-only")).status_code == 401
+        assert client.get("/", auth=("studio", token)).status_code == 200
+        for path in ("/jobs/version",):
+            assert client.post(path).status_code == 401
+            assert client.post(path, headers={"Authorization": "Bearer admin-only"}).status_code == 401
+            assert client.post(path, headers={"Authorization": "Bearer " + token}).status_code == 200
+
+
+def test_web_and_http_expose_the_same_jobs(web):
+    app = Application(**web, jobs={"builtin.help": {"expose": False}})
+    plan = app.runtime_plan.explain()
+    assert plan["web"] == plan["http"]
+    with TestClient(HttpService(app).api) as client:
+        for credentials in ("Basic c3R1ZGlvOmFkbWluLW9ubHk=", "Bearer admin-only"):
+            assert client.post("/jobs/help", headers={"Authorization": credentials}).status_code == 404
+            assert client.post("/jobs/version", headers={"Authorization": credentials}).status_code == 200
+            assert client.post("/api/version", headers={"Authorization": credentials}).status_code in {
+                404,
+                405,
+            }
+
+
+def test_web_preflight(web):
+    del web["service"]["web"]["static_dir"]
     with pytest.raises(ValueError, match="web_assets"):
         Application(**web)
     with pytest.raises(ValueError, match="MCP path"):
         Application(service={"mcp": {"path": "/api/version"}})
-
-
-def test_anonymous_web_cannot_manage_jobs(web):
-    web["service"]["web"].update(auth={"type": "anonymous"}, read_only=False)
-    web["access"]["roles"]["studio"]["jobs"]["manage_jobs"] = {}
-    web.update(presets=["operations"], jobs={"manage_jobs": {"expose": True}})
-    with pytest.raises(ValueError, match="anonymous management"):
-        Application.plan(web)
-    web["service"]["web"]["auth"] = {"type": "basic"}
-    Application.plan(web)
 
 
 @pytest.mark.parametrize(

@@ -4,32 +4,15 @@
 
 让 Agent 在终端或 MCP 客户端中调用 FlowDemo。最后通过调用记录，确认它找到了哪些工具、实际传入了哪些参数。
 
-## 1. 启动服务并生成 Skill
+## 1. 验证服务
 
-[安装 FlowDemo](../start/quickstart.md)。如果还没有服务，在终端 A 运行以下命令。
-
-```sh
-# HTTP  http://127.0.0.1:8080
-# MCP   http://127.0.0.1:8080/mcp
-# 可选：本机默认免鉴权。启用鉴权时取消下一行注释并替换令牌
-# export FLOWLLM_TOKEN="<your-private-token>"
-
-# 地址和端口均可选。使用默认值时可简写为 flowdemo start
-flowdemo start service.host=127.0.0.1 service.port=8080
-```
-
-在终端 B 设置 Agent 的访问凭证并生成指南。
+按照[快速开始](../start/quickstart.md)在终端 A 启动 `flowdemo start`。先在终端 B 核实服务对外提供的参数。
 
 ```sh
-# 可选：改了地址或端口时，填服务根地址
-# export FLOWLLM_URL="http://127.0.0.1:8080"
-# 仅在服务启用鉴权时必填，使用服务端认可的令牌
-# export FLOWLLM_TOKEN="<your-private-token>"
-
-flowdemo build_skill language=zh --output skills/flowdemo/SKILL.md
+flowdemo help name=greet
 ```
 
-将 `skills/flowdemo/` 复制到 Agent 的技能目录，重新加载技能。默认在本机免鉴权。启用鉴权后，CLI 需要 `FLOWLLM_TOKEN`，MCP 需要对应的 Bearer Token。若使用受限角色，生成指南时需允许 `build_skill`。
+检查 `language` 的取值是否包含 `zh`。受保护的服务还需要在 Agent 的环境里设置 `FLOWLLM_TOKEN` 或配置 MCP Bearer 令牌。需要工作流说明时，安装[手写 Skill](skill.md) 并重新加载。
 
 ## 2. 选择一种调用方式
 
@@ -60,7 +43,7 @@ flowdemo greet name=Flow language=zh
 
 ### 管理类 Job
 
-Agent 可以通过 CLI 或 MCP 调用已开放且获得授权的管理 Job。使用同一份凭证生成 Skill，查看允许的动作。只需查询状态时，用 `health_check`，或通过[角色配置](deployment.md)授权 `manage_jobs` 的部分动作。开放 `manage_service` 后，管理员可执行包括重启在内的 Worker 管理操作。
+管理任务默认隐藏。开放 `manage_service` 后，任何能调用服务的人都可以控制工作进程重启。
 
 ## 3. 验证实际调用
 
@@ -70,9 +53,9 @@ Agent 可以通过 CLI 或 MCP 调用已开放且获得授权的管理 Job。使
 
 | 现象 | 检查方法 |
 | --- | --- |
-| Agent 只看到了 `version`、`help`、`health_check`、`build_skill` | 确认启动的是 `flowdemo start`，并连接到它的端口 |
+| 只看到 `version`、`help` 和 `health_check` | 检查地址，确认启动的是 `flowdemo` |
 | 工具显示为 `flowdemo_greet` | 核对 `service.mcp.prefix` 和客户端别名，按连接实际列出的名称调用 |
 | 找得到工具，调用失败 | 查看 `metadata.error`，确认令牌、参数类型和必填字段 |
 | 示例结束 | 回到同一工作区执行 `flowdemo daemon stop` |
 
-[生成 Skill](skill.md) · [接口参考](../reference/interfaces.md) · [文档首页](../index.md)
+[编写 Skill](skill.md) · [接口参考](../reference/interfaces.md) · [文档首页](../index.md)

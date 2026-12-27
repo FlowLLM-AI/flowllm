@@ -30,21 +30,18 @@ The output is `Hello, Flow!`. A long-running host can call `await app.start()` o
 ```python
 import asyncio
 from flowllm import Application
-from flowllm.components.machine import LocalMachineComponent
-from flowllm import Caller
+from flowllm.app.components.machine import LocalMachineComponent
 
 async def main():
     machine = LocalMachineComponent()
     await machine.start()
     try:
         async with Application(
-            presets=["operations"],
             borrowed={"machine": {"default": machine}},
-            scope=Caller("host", {"machine_status": {"sections": ["memory"]}}),
         ) as app:
             result = await app.call("machine_status", sections=["memory"])
             print(result.answer["sections"]["memory"])
-            assert not (await app.call("version")).success
+            assert (await app.call("version")).success
         assert machine.is_started
     finally:
         await machine.close()
@@ -52,9 +49,9 @@ async def main():
 asyncio.run(main())
 ```
 
-Borrowed instances must already be running and match the type declared by the step. Nested calls inherit the original caller’s identity. The host’s `scope` can only narrow permissions. Keep `scheduler=False` for a single query. For periodic work, set `scheduler=True` on a designated instance to avoid duplicate runs across replicas.
+Borrowed instances must be started by the host and match the declared type. The host closes them. Keep `scheduler=False` for a single query. Only one instance should run schedules for a shared archive.
 
-A restricted host must include each automatic job in `scope`. By default, setup checks all component dependencies. With `lazy_components=True` a job loads its dependencies on first use. With lazy loading, `manage_components` lists configured instances and starts only the selected component and its dependencies for `health` or `stats`. Pass the target name positionally to `call` or `stream` so that `job_name` stays available as input, as in `await app.call("lookup", job_name="report")`.
+Pass the job name positionally to `call` or `stream` so that `job_name` remains available as a request field. Treat in-process calls as trusted. A public service applies its own exposure and authentication checks.
 
 ## Connect to a running application
 
@@ -63,7 +60,7 @@ Use an HTTP or MCP client to call a running service from Python. Run `flowdemo s
 ```python
 import asyncio
 import os
-from flowllm.components.client import ClientSettings, HttpClient, MCPClient
+from flowllm.app.components.client import ClientSettings, HttpClient, MCPClient
 
 async def main():
     root = (os.getenv("FLOWLLM_URL") or "http://127.0.0.1:8080").rstrip("/")
@@ -80,9 +77,9 @@ asyncio.run(main())
 
 | Client | `list_actions()` | `call()` |
 | --- | --- | --- |
-| `HttpClient` | `list[dict]` with names, descriptions and parameters. A failed `help` raises `FlowError`. | Use the job name. Check `Response.success` and `metadata["error"]` for a job failure. |
+| `HttpClient` | `list[dict]` of job summaries. A failed `help` raises `FlowError`. | Use the job name. Check `Response.success` and `metadata["error"]` for a job failure. |
 | `MCPClient` | `list[str]` with published tool names, including any prefix | Use the listed name. Returns structured content (`dict` or `None`). Tool errors raise exceptions. |
 
 Both clients read `FLOWLLM_TOKEN` by default. Connection failures raise exceptions. If you started FlowDemo for this example, stop it with `flowdemo daemon stop`.
 
-[Develop plugins](plugins.md) · [Application source](../../../flowllm/core/application.py) · [Documentation](../index.md)
+[Develop plugins](plugins.md) · [Application source](https://github.com/agentscope-ai/ReMe/blob/213853648ef6e9f5220af82ce7574246e8df424b/app/core/application.py) · [Documentation](../index.md)

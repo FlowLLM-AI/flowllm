@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="441" viewBox="0 0 1000 441"
      role="img" aria-labelledby="title desc" text-anchor="middle">
   <title id="title">How an application tracks an independent task</title>
-  <desc id="desc">A task is queued, starts and runs. It can succeed, fail, or be cancelled. A queued task can be cancelled directly. A running task first enters stopping. Retry an eligible failed task with a new key to create a new task ID. After a daemon interruption, verify unknown or lost tasks.</desc>
+  <desc id="desc">A schedule submits work. A managed task starts and runs. It can succeed, fail or stop. A later tick can reuse matching unfinished work.</desc>
   <defs>
     <style>
       :root {
@@ -55,7 +55,7 @@
     <marker id="arrow" markerWidth="10" markerHeight="12" refX="8" refY="6" orient="auto" markerUnits="userSpaceOnUse">
       <path d="M2 1 8 6 2 11" class="wire"/>
     </marker>
-    <rect id="queued" x="30" y="86" width="164" height="60" rx="13"/>
+    <rect id="submit" x="30" y="86" width="164" height="60" rx="13"/>
     <rect id="starting" x="249" y="86" width="164" height="60" rx="13"/>
     <rect id="running" x="468" y="86" width="164" height="60" rx="13"/>
     <rect id="succeeded" x="774" y="86" width="195" height="60" rx="13"/>
@@ -69,10 +69,10 @@
     <text x="967" y="45" class="note" text-anchor="end">Common paths</text>
 
     <!-- A successful run travels along the top row. -->
-    <use href="#queued" class="paper"/>
-    <use href="#queued" class="focus" style="animation-delay:0s"/>
+    <use href="#submit" class="paper"/>
+    <use href="#submit" class="focus" style="animation-delay:0s"/>
     <path class="icon" transform="translate(47.5 104.5) scale(0.958)" d="M3 6h18M3 12h13M3 18h8"/>
-    <text x="81" y="122" class="mono strong" text-anchor="start">queued</text>
+    <text x="81" y="122" class="mono strong" text-anchor="start">submit</text>
     <use href="#starting" class="paper"/>
     <use href="#starting" class="focus" style="animation-delay:0.85s"/>
     <path class="icon" transform="translate(266.5 104.5) scale(0.958)" d="M4 6v6h6M4 12a9 9 0 1 1 3 7"/>
@@ -92,7 +92,7 @@
     <use href="#finish" class="wire" marker-end="url(#arrow)"/>
     <use href="#finish" class="signal teal" style="animation-delay:2.18s"/>
 
-    <!-- A queued task can skip execution. Stopping a running task takes an extra step. -->
+    <!-- Stopping a running task takes an extra step. -->
     <path class="wire" d="M112 146V242Q112 264 134 264H265" marker-end="url(#arrow)"/>
     <text x="187" y="246" class="note">Stop before start</text>
     <path class="wire" d="M550 146V175Q550 196 571 196H611Q632 196 632 217V224" marker-end="url(#arrow)"/>
@@ -109,17 +109,17 @@
     <rect x="774" y="158" width="195" height="60" rx="13" class="paper"/>
     <path class="icon warn" transform="translate(791.5 176.5) scale(0.958)" d="M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20ZM12 7v6m0 4v.2"/>
     <text x="825" y="194" class="mono strong" text-anchor="start">failed</text>
-    <text x="871" y="253" class="note">Retry if eligible</text>
+    <text x="871" y="253" class="note">Inspect logs</text>
     <path class="rule" d="M30 326H969"/>
     <path class="icon" transform="translate(36 350)" d="M3 10a9 9 0 0 1 15-5l3 3m0-6v6h-6m6 6a9 9 0 0 1-15 5l-3-3m0 6v-6h6"/>
-    <text x="80" y="369" class="note" text-anchor="start">An eligible retry uses a new request key and creates a new task ID.</text>
+    <text x="80" y="369" class="note" text-anchor="start">A repeated schedule tick can reuse an unfinished task.</text>
     <path class="icon" transform="translate(36 392)" d="M12 2L3 6v5q0 7 9 11 9-4 9-11V6ZM8 12l3 3 5-6"/>
     <text x="80" y="411" class="note" text-anchor="start">If the daemon stops unexpectedly, check the outcome before resubmitting.</text>
   </g>
 
   <g class="compact" display="none">
     <rect x="29" y="31" width="259" height="80" rx="18" class="paper"/>
-    <text x="158" y="82" class="big">queued</text>
+    <text x="158" y="82" class="big">submit</text>
     <path class="wire" d="M288 71H354" marker-end="url(#arrow)"/>
     <rect x="369" y="31" width="260" height="80" rx="18" class="paper"/>
     <text x="499" y="82" class="big">starting</text>
@@ -143,6 +143,6 @@
     <text x="499" y="283" class="big">stopping</text>
     <path class="wire" d="M369 272H303" marker-end="url(#arrow)"/>
     <path class="icon" transform="translate(44 356) scale(1.667)" d="M3 10a9 9 0 0 1 15-5l3 3m0-6v6h-6m6 6a9 9 0 0 1-15 5l-3-3m0 6v-6h6"/>
-    <text x="105" y="388" class="big" text-anchor="start">Eligible retry → new task ID</text>
+    <text x="105" y="388" class="big" text-anchor="start">Same task → reuse ID</text>
   </g>
 </svg>

@@ -13,6 +13,9 @@ on:
       - CONTRIBUTING_ZH.md
       - docs/**
       - flowdemo/**
+      - examples/news/**
+      - AGENTS.md
+      - SECURITY*.md
       - pyproject.toml
       - flowllm/_version.py
   workflow_dispatch:

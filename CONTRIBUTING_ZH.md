@@ -4,43 +4,45 @@
 
 反馈问题、建议新功能或咨询用法，可以用中文或英文[提交 Issue](https://github.com/FlowLLM-AI/flowllm/issues/new/choose)。安全问题请按照[私密报告指南](SECURITY_ZH.md)提交。
 
-提交 PR 时，请说明用户能看到的变化和验证结果。修改应用的输入参数时，同步检查请求模型、`help`、MCP 工具列表、生成的 Skill 和示例。
+提交 PR 时，请说明用户能看到的变化和验证结果。修改应用的输入参数时，同步检查请求模型、`help`、MCP 工具列表、手写 Skill 和示例。
 
 ## 准备环境
 
-在 Linux 或 macOS 上使用 Python 3.11+，从仓库根目录执行。
+使用 Linux 或 macOS 和 Python 3.11 及以上版本。在 `../ReMe2` 准备包含共享 `app/` 的 ReMe 源码，也可调整 `--source`。开发命令会在本地创建目录链接。发布的 FlowLLM wheel 自带框架代码，安装时无需 ReMe。
 
 ```sh
-pip install -e '.[dev]' -e ./flowdemo
-pip check
+python scripts/sync_framework.py --source ../ReMe2
+python -m pip install -e '.[dev]' -e ./flowdemo
+python -m pip check
 ```
+
+在 [AGENTS.md](AGENTS.md) 中查看开发约定。共享框架链接指向 ReMe 的工作区，修改链接里的文件会直接改变那份源码。
 
 ## 源码地图
 
 | 目录 | 主要职责 |
 | --- | --- |
-| [core](flowllm/core/) | 应用装配、依赖、上下文与事件 |
-| [access](flowllm/core/access/) / [schedules](flowllm/core/schedules/) | 身份与授权、定时触发 |
-| [jobs](flowllm/jobs/) / [steps](flowllm/steps/) | 执行方式、基础查询和管理操作 |
-| [components](flowllm/components/) | 远程客户端、Daemon 客户端与机器信息 |
-| [services](flowllm/services/) | CLI、HTTP、MCP 和服务鉴权 |
-| [config](flowllm/config/) / [schema](flowllm/schema/) | 参数解析、配置加载和请求模型 |
-| [builtin](flowllm/builtin/) / [plugin](flowllm/plugin/) | 内置注册、预设、Skill 语言资源和插件发现 |
-| [daemon](flowllm/daemon/) / [task](flowllm/task/) | 工作区、Worker、任务队列、存储与子进程 |
+| [FlowLLM](flowllm/) | 公开导入、包元数据和 CLI 入口 |
+| [共享应用框架](https://github.com/agentscope-ai/ReMe/tree/213853648ef6e9f5220af82ce7574246e8df424b/app) | 注册、请求、配置、组件、任务、服务、插件和调度 |
+| [同步脚本](scripts/sync_framework.py) | 链接开发源码或按锁定提交准备发布 |
+| [新闻插件](examples/news/) | 拥有独立入口和清单的安装示例 |
 | [示例](flowdemo/) / [测试](tests/) | 可安装的 FlowDemo、单元测试与跨进程验证 |
 
 ## 增加一个内置 Job
 
 1. 先考虑在自己的应用里[注册 Step](docs/zh/developers/first-app.md)。框架通用能力才放入内置目录。
-2. 在 `steps/system/` 或 `steps/management/` 定义 Step。用输入模型描述参数，相关管理操作共用一个带 `action` 的 Job。
-3. 共用资源继承 [BaseComponent](flowllm/components/base.py)。组件和 Step 都用 `Ref` 声明依赖，用 `refs` 指定实例。
-4. 用 `@register("名称")` 标记实现类，通过[内置模块](flowllm/builtin/__init__.py)的 `__all__` 导出。在[预设](flowllm/builtin/config/)中配置 Job，检查默认可见性、角色限制和输出。
+2. 通用框架逻辑在 ReMe 的 `app/` 开发，业务逻辑留在应用或插件中。输入字段在 `Request` 子类声明，结果从 `execute(self, ctx)` 返回。
+3. 使用 `Ref` 声明组件引用。启动前校验依赖和运行参数。
+4. 用 `@register("name")` 注册实现，将直接定义实现的模块加入 `backends`。内部任务设置 `expose: false`。
 5. 补上成功、无权限、错误参数等测试，核对[内置工具表](docs/zh/reference/builtin-jobs.md)与实际调用结果。
 
 ## 检查与测试
 
+修改框架默认值后，运行 `python -m flowllm.app.config > docs/defaults.yaml` 并核对差异。
+
 ```sh
-python -m pytest tests/unit/test_build_skill.py tests/integration/test_flowdemo.py -q
+python -m pytest tests/integration/test_flowdemo.py -q
+python -m flowllm.app.config | diff -u docs/defaults.yaml -
 pre-commit run --all-files
 python -m pyright
 python -m pytest tests -q --cov
@@ -51,10 +53,10 @@ python -m pytest tests -q --cov
 [测试工作流](.github/workflows/ci-python-tests.yml)在 Python 3.11、3.12 和 3.13 上安装构建好的 wheel。Python 3.11 还会按 `pyproject.toml` 中每个直接运行时依赖的最低版本再测一遍。可在干净的 Python 3.11 环境中用相同的依赖版本验证 FlowDemo。
 
 ```sh
-pip install packaging
+python -m pip install packaging
 constraints=$(mktemp)
-python .github/scripts/minimum_dependencies.py > "$constraints"
-pip install -c "$constraints" -e '.[dev]' -e ./flowdemo
+python scripts/minimum_dependencies.py > "$constraints"
+python -m pip install -c "$constraints" -e '.[dev]' -e ./flowdemo
 python -m pytest tests/integration/test_flowdemo.py -q
 ```
 
@@ -64,7 +66,7 @@ python -m pytest tests/integration/test_flowdemo.py -q
 
 示例应能直接运行，参数定义放在[参考文档](docs/zh/reference/interfaces.md)。移动页面时同步更新中英文 README 和[文档首页](docs/zh/index.md)。
 
-在终端 A 启动 `flowdemo start`，终端 B 用 `flowdemo health_check` 验证，再执行 `flowdemo build_skill language=zh --output skills/flowdemo/SKILL.md`。将 `zh` 改为 `en` 验证英文。对照[本地生成结果](docs/zh/guide/skill.md)时检查示例和默认值。调整格式时修改[共用模板](flowllm/builtin/skill/SKILL.md.tmpl)，修改业务提示时编辑[应用配置](flowdemo/flowdemo/default.yaml)。完成后在启动目录执行 `flowdemo daemon stop`。框架仓库不提交生成的 Skill。
+在终端 A 启动 `flowdemo start`。终端 B 核对 `flowdemo health_check`、`flowdemo help name=greet` 和 `flowdemo greet name=Flow`。同步维护[手写 Skill](docs/zh/guide/skill.md) 和 MCP 工具发现。
 
 ### 预览 GitHub Pages
 
@@ -87,17 +89,17 @@ python -m http.server 4178 --bind 127.0.0.1 --directory website/dist
 
 ## 构建与发布
 
-从空的 `dist/` 目录开始构建。[发布包检查脚本](.github/scripts/check_distributions.py)要求恰好有一个 FlowLLM wheel 和一个源码包，两者的版本号都要与源码完全一致。传入 `--tag TAG` 可同时检查发布标签，标签可以带 `v` 前缀。
+使用干净的发布目录。固定版本前先处理 ReMe 的 `app/` 和 `LICENSE` 下尚未提交的变更。选定本次使用的 ReMe main 提交，运行 `python scripts/sync_framework.py --source ../ReMe2 --pin`，本次发布记录 `framework.lock`。重建时用 `--locked` 复用同一提交。检查包中的 `flowllm/app/SOURCE`、许可及 YAML 资源。使用空的 `dist/` 目录执行[归档检查](scripts/check_distributions.py)。
 
 ```sh
 python -m build
 python -m twine check --strict dist/*
-python .github/scripts/check_distributions.py
+python scripts/check_distributions.py
 ```
 
 框架版本采用 `主版本.次版本.修订号` 三段式，只改 [flowllm/_version.py](flowllm/_version.py)。打包和运行时都从这里读取。文档中需要展示当前版本时，请引用 `flowllm.__version__` 或运行 `flowllm run version`。
 
-用 `--cov` 跑完整测试，检查 [pyproject.toml](pyproject.toml) 中设置的 70% 覆盖率门槛。发布前在干净环境安装构建出的 wheel，在仓库外验证 CLI、预设、Skill 资源和四种调用入口。
+用 `--cov` 跑完整测试，检查 [pyproject.toml](pyproject.toml) 中设置的 70% 覆盖率门槛。发布前在干净环境安装构建出的 wheel，在仓库外验证 CLI、包内默认配置、插件清单和四种调用入口。
 
 发布前核对标签与 `flowllm.__version__`，并检查[发布工作流](.github/workflows/release-python.yml)。检查通过后，工作流会将测试过的 wheel 和源码包附到 GitHub Release。预发布只上传到 GitHub，正式发布还会将同一批文件上传到 PyPI。
 

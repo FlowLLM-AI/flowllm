@@ -14,18 +14,18 @@ flowllm help
 flowllm daemon status
 ```
 
-`health_check` and `help` use HTTP. `daemon status` reads the local workspace, so run it in the launch directory on the service host. For a custom workspace, repeat the original `workspace.root=...` or `--config ...`.
+`health_check` and `help` use HTTP. `daemon status` reads the local workspace, so run it in the launch directory on the service host. For a custom workspace, repeat the original `workspace.root=...` or `config=app.yaml`.
 
 | Symptom | Check first | Next step |
 | --- | --- | --- |
 | `already_running` at startup | An existing daemon in the same workspace | Check local status or use another workspace and port |
 | Connection failed | Address, port, `FLOWLLM_URL`, and startup logs | Verify that the service is running and the client can reach it |
 | `alive=true`, `ready=false` | The `drained` field in `manage_service action=status` | Confirm maintenance is complete and resume with the current worker ID |
-| HTTP 401 / 403 | Credentials for the first status, role and action for the second | Check the server’s token variables and client identity |
-| HTTP 404 or missing MCP tool | Check `help` and the connection’s tool list | Check enablement, allowlists, type, prefix, and permissions |
+| HTTP 401 / 403 | Service token or operation denied | Check token settings and the operation |
+| HTTP 404 or missing tool | Check `help` and the tool list | Verify plugin selection, `enabled`, `expose` and MCP prefix |
 | Scheduled job didn’t run | The `schedules` field in `manage_jobs action=get` | Check the time zone, initialization, pause state, and scheduler |
-| Task stays queued | The `tasks` field in `manage_service action=status` | Check running counts, capacity, and task progress |
-| New command missing from the skill | Application, version, configuration, and `$cli_` references in the template | Rerun `build_skill` for the correct application |
+| Task did not run | Check `last_run.task_ids` and worker logs | Verify the schedule and daemon connection |
+| Skill examples no longer match | Inspect `help name=greet` | Edit the guide and reload the agent |
 
 A ready worker can still have a failed schedule. Check `manage_jobs action=get name=JOB` for `answer.schedules` and inspect each timer’s `state`, `error` and `next_run_at`. Worker logs keep their severity. Plain output defaults to `INFO`. A log page with `truncated=true` omits older data or part of a long line.
 
@@ -37,7 +37,7 @@ A ready worker can still have a failed schedule. Check `manage_jobs action=get n
 | `execution_id` | Find a job execution. Its history may include `failed_step` |
 | `worker_id` | Check whether this is the original worker. Each instance keeps its own job history. |
 | `task_id` | Query progress, results, and logs for an independent task across workers |
-| `request_key` | Deduplicate a management operation using a caller-supplied key |
+| `restart_id` | Track a worker replacement with `daemon status` |
 
 ```sh
 flowllm manage_service action=diagnose
@@ -78,4 +78,4 @@ asyncio.run(main())
 
 Events include `job.started`, `job.succeeded`, `job.failed`, and `job.cancelled`. The `subscribe` method returns an unsubscribe function. Handlers may miss events if they time out or the bounded queue fills up. Check the task record to confirm the final result.
 
-[Event dispatch source](../../../flowllm/core/events.py) · [Error codes](../reference/interfaces.md) · [Documentation](../index.md)
+[Event dispatch source](https://github.com/agentscope-ai/ReMe/blob/213853648ef6e9f5220af82ce7574246e8df424b/app/core/events.py) · [Error codes](../reference/interfaces.md) · [Documentation](../index.md)

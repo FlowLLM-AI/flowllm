@@ -42,14 +42,12 @@ classifiers = [
 ]
 
 dependencies = [
-    "packaging>=26.4",
     "pydantic>=2.14.4,<3",
-    "jsonschema>=4.26.0",
-    "referencing>=0.37.0",
     "PyYAML>=6.0.5",
     "croniter>=8.0.0",
     "httpx>=0.29.0",
     "fastapi>=0.168.1",
+    "starlette>=1.6.0",
     "uvicorn>=0.57.0",
     "fastmcp>=4.2.9,<5",
     "psutil>=7.2.2",
@@ -57,6 +55,8 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = [
+    "packaging>=26.4",
+    "jsonschema>=4.26.0",
     "build==1.6.1",
     "pre-commit==4.7.0",
     "pre-commit-hooks==6.0.0",
@@ -87,7 +87,8 @@ include = ["flowllm", "flowllm.*"]
 namespaces = false
 
 [tool.setuptools.package-data]
-flowllm = ["py.typed", "builtin/config/*.yaml", "builtin/skill/*.yaml", "builtin/skill/*.tmpl"]
+flowllm = ["py.typed"]
+"flowllm.app" = ["py.typed", "builtin/config/*.yaml", "SOURCE", "LICENSE"]
 
 [tool.setuptools.dynamic]
 version = {attr = "flowllm._version.__version__"}
@@ -99,7 +100,7 @@ testpaths = ["tests"]
 
 [tool.coverage.run]
 data_file = ".pytest_cache/.coverage"
-source = ["flowllm"]
+source_pkgs = ["flowllm", "flowllm.app"]
 patch = ["subprocess"]
 sigterm = true
 
@@ -109,7 +110,7 @@ show_missing = true
 skip_covered = true
 
 [tool.pyright]
-include = ["flowllm", "flowdemo/flowdemo", "tests"]
+include = ["flowllm", "flowdemo/flowdemo", "examples/news/flowllm_news", "scripts", "tests"]
 pythonVersion = "3.11"
 typeCheckingMode = "standard"
 
@@ -122,3 +123,5 @@ select = [
     "E4", "E7", "E9", "F", "I", "B", "C4", "UP",
     "ASYNC", "SIM", "PIE", "PERF", "PT", "PGH", "RUF",
 ]
+[tool.ruff.lint.isort]
+known-first-party = ["flowllm"]

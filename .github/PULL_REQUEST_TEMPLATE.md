@@ -1,5 +1,5 @@
-<!-- English or Chinese is welcome. 可以用中文填写。 -->
-<!-- [Contributing](https://flowllm-ai.github.io/flowllm/developers/contributing/) · [贡献指南](https://flowllm-ai.github.io/flowllm/zh/developers/contributing/) -->
+<!-- You can write this pull request in English or Chinese. -->
+<!-- [Contributing](https://flowllm-ai.github.io/flowllm/developers/contributing/) · [Contributing in Chinese](https://flowllm-ai.github.io/flowllm/zh/developers/contributing/) -->
 
 ## What changed and why?
 
@@ -7,7 +7,7 @@
 
 ## Impact
 
-<!-- Mention affected CLI, MCP, HTTP or Python SDK calls, configuration, generated skills and compatibility. Omit this section if it does not apply. -->
+<!-- Mention affected CLI, MCP, HTTP or Python SDK calls, configuration, hand-written Skills and framework revisions. Omit this section if it does not apply. -->
 
 ## Verification
 
