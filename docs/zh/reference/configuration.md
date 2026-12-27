@@ -2,7 +2,7 @@
 
 [English](../../en/reference/configuration.md)
 
-保存为 `app.yaml`。此例继承 [FlowDemo 默认配置](../../../flowdemo/flowdemo/default.yaml)。[FlowLLM 默认配置](../../../flowllm/default.yaml)选择 Machine 插件。两个应用共享[框架默认配置](https://github.com/agentscope-ai/ReMe/blob/main/reme/app/builtin/config/default.yaml)。
+保存为 `app.yaml`。此例继承 [FlowDemo 默认配置](../../../flowdemo/flowdemo/default.yaml)。[FlowLLM 默认配置](../../../flowllm/builtin/config/default.yaml)选择 Machine 插件。两个应用共享[框架默认配置](https://github.com/agentscope-ai/ReMe/blob/main/reme/app/builtin/config/default.yaml)。
 
 ```yaml
 extends:

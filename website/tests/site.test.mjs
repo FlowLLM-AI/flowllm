@@ -373,7 +373,7 @@ test('web walkthrough uses its own workspace and the homepage traces the actual 
 test('developer examples match the application and plugin sources in both languages', () => {
   const examples = {
     'first-app': ['flowdemo/flowdemo/greetings.py', 'flowdemo/flowdemo/application.py', 'flowdemo/flowdemo/default.yaml'],
-    plugins: ['examples/news/pyproject.toml', 'examples/news/flowllm_news/steps.py', 'examples/news/flowllm_news/plugin.yaml'],
+    plugins: ['examples/news/pyproject.toml', 'examples/news/flowllm_news/components/counter.py', 'examples/news/flowllm_news/steps/report.py', 'examples/news/flowllm_news/plugin.yaml'],
   }
   for (const prefix of ['', 'zh/']) {
     for (const [topic, files] of Object.entries(examples)) {

@@ -26,7 +26,7 @@ class Machine(BaseComponent):
         import psutil
 
         if key == "gpu":
-            from .gpu import collect
+            from ..gpu import collect
 
             return collect()
         data: dict[str, object]

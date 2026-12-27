@@ -9,4 +9,4 @@ class FlowLLM(Application):
     app_name = "flowllm"
     version = __version__
     logo = "FlowLLM"
-    defaults = "flowllm:default.yaml"
+    defaults = "flowllm.builtin.config:default.yaml"

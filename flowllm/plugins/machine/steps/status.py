@@ -3,7 +3,7 @@
 from pydantic import Field, field_validator
 from reme.app import BaseStep, Ref, Request, register
 
-from .component import Machine, Section
+from ..components.local import Machine, Section
 
 
 class MachineStatusRequest(Request):

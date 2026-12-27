@@ -85,7 +85,7 @@ include = ["flowllm", "flowllm.*"]
 namespaces = false
 
 [tool.setuptools.package-data]
-flowllm = ["py.typed", "default.yaml", "plugins/machine/plugin.yaml"]
+flowllm = ["py.typed", "builtin/config/default.yaml", "plugins/machine/plugin.yaml"]
 
 [tool.setuptools.dynamic]
 version = {attr = "flowllm._version.__version__"}

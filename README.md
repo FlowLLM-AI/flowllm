@@ -32,7 +32,7 @@ Use `flowdemo help name=greet` or the MCP tool list to inspect parameters on a r
 
 [Finance MCP](https://github.com/FlowLLM-AI/finance-mcp) is another app built with `reme.app`. Ask an agent for the five latest news items from CLS and it can use `news_read` to look them up.
 
-- **Reproduce an agent’s call in your terminal.** When the agent calls `news_read` over MCP, you can run `finance-mcp news_read source=cls limit=5` to repeat the query. Both use the [same Python implementation](https://github.com/FlowLLM-AI/finance-mcp/blob/main/finance_mcp/steps/news/query.py).
+- **Reproduce an agent’s call in your terminal.** When the agent calls `news_read` over MCP, you can run `finance-mcp news_read source=cls limit=5` to repeat the query. Both use the [same Python implementation](https://github.com/FlowLLM-AI/finance-mcp/blob/main/finance_mcp/plugins/news/steps/query.py).
 - **Define parameters once.** The same request model validates `source` and `limit` and describes them in CLI help and MCP.
 - **Choose the public jobs.** The [news plugin](https://github.com/FlowLLM-AI/finance-mcp/blob/main/finance_mcp/plugins/news/plugin.yaml) publishes `news_read` and `news_read_changes`. Manual downloads stay internal until you set `expose: true`.
 - **Collect on a schedule and query on demand.** Finance MCP uses [schedules](https://flowllm-ai.github.io/flowllm/concepts/jobs/#schedule-an-existing-job) to collect news every five minutes. Agents can query local data without waiting for another download.

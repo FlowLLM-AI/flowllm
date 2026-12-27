@@ -12,7 +12,7 @@ from unittest.mock import patch
 import pytest
 
 from flowllm import FlowLLM, __version__
-from flowllm.plugins.machine.component import Machine
+from flowllm.plugins.machine.components.local import Machine
 from flowllm.plugins.machine.gpu import apple, base
 
 
@@ -134,7 +134,7 @@ async def test_missing_counters_keep_disk_capacity_and_report_the_gap(tmp_path):
 
 def test_rate_requires_a_previous_sample_and_ignores_counter_resets():
     machine = Machine()
-    with patch("flowllm.plugins.machine.component.time.monotonic", side_effect=[10, 12, 13]):
+    with patch("flowllm.plugins.machine.components.local.time.monotonic", side_effect=[10, 12, 13]):
         rates = [
             machine._rates("network", SimpleNamespace(bytes_sent=n), ("bytes_sent",))["bytes_sent_per_second"]
             for n in (2, 10, 1)

@@ -32,7 +32,7 @@ FlowLLM 是基于 `reme.app` 的参考应用。它只提供应用配置和 Machi
 
 [Finance MCP](https://github.com/FlowLLM-AI/finance-mcp) 同样基于 `reme.app` 开发。当你问 Agent「最近 5 条财联社快讯是什么？」时，它可以调用 `news_read` 来查询。
 
-- **在终端复现 Agent 的调用。** Agent 通过 MCP 查快讯时，你可以用 `finance-mcp news_read source=cls limit=5` 复现这次查询。两个入口执行[同一份 Python 代码](https://github.com/FlowLLM-AI/finance-mcp/blob/main/finance_mcp/steps/news/query.py)。
+- **在终端复现 Agent 的调用。** Agent 通过 MCP 查快讯时，你可以用 `finance-mcp news_read source=cls limit=5` 复现这次查询。两个入口执行[同一份 Python 代码](https://github.com/FlowLLM-AI/finance-mcp/blob/main/finance_mcp/plugins/news/steps/query.py)。
 - **参数只定义一次。** 请求模型既负责校验 `source` 和 `limit`，也用于生成 CLI 帮助和 MCP 参数说明。
 - **按任务控制开放范围。** [新闻插件](https://github.com/FlowLLM-AI/finance-mcp/blob/main/finance_mcp/plugins/news/plugin.yaml)公开 `news_read` 和 `news_read_changes`。手动下载默认只供内部调用，部署者可用 `expose: true` 开放。
 - **让服务定时采集，Agent 按需查询。** 通过[调度器](https://flowllm-ai.github.io/flowllm/zh/concepts/jobs/#为已有-job-配置调度)，Finance MCP 每 5 分钟采集一次快讯。Agent 随时可以查本地数据，无需等待新一轮下载。

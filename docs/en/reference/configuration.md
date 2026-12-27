@@ -2,7 +2,7 @@
 
 [中文](../../zh/reference/configuration.md)
 
-Save as `app.yaml`. This file extends [FlowDemo defaults](../../../flowdemo/flowdemo/default.yaml). The [FlowLLM defaults](../../../flowllm/default.yaml) select the Machine plugin. Both apps share [framework defaults](https://github.com/agentscope-ai/ReMe/blob/main/reme/app/builtin/config/default.yaml).
+Save as `app.yaml`. This file extends [FlowDemo defaults](../../../flowdemo/flowdemo/default.yaml). The [FlowLLM defaults](../../../flowllm/builtin/config/default.yaml) select the Machine plugin. Both apps share [framework defaults](https://github.com/agentscope-ai/ReMe/blob/main/reme/app/builtin/config/default.yaml).
 
 ```yaml
 extends:

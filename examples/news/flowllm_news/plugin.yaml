@@ -1,5 +1,6 @@
 backends:
-  - steps
+  - components.counter
+  - steps.report
 defaults:
   components:
     counter:

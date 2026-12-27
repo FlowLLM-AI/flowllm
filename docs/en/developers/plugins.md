@@ -20,14 +20,14 @@ The plugin imports its types from `reme.app` and depends directly on `reme-ai`. 
 
 ## 2. Implement a component and a step
 
+`flowllm_news/components/counter.py`
+
 ```python
+"""Count articles per source."""
+
 from collections import Counter
 
-from reme.app import BaseComponent, BaseStep, Ref, Request, register
-
-
-class Report(Request):
-    sources: list[str]
+from reme.app import BaseComponent, register
 
 
 @register("sources")
@@ -36,6 +36,18 @@ class SourceCounter(BaseComponent):
 
     def count(self, sources):
         return dict(Counter(sources))
+```
+
+`flowllm_news/steps/report.py`
+
+```python
+from reme.app import BaseStep, Ref, Request, register
+
+from flowllm_news.components.counter import SourceCounter
+
+
+class Report(Request):
+    sources: list[str]
 
 
 @register("count_news")
@@ -47,13 +59,14 @@ class CountNews(BaseStep):
         return self.counter.count(ctx.request.sources)
 ```
 
-The [manifest](../../../examples/news/flowllm_news/plugin.yaml) lists the modules defining decorated classes. `steps` resolves to `flowllm_news.steps`. Put only plugin-owned components, jobs and schedules under `defaults`.
+The [manifest](../../../examples/news/flowllm_news/plugin.yaml) lists the modules defining decorated classes. `components.counter` and `steps.report` resolve relative to `flowllm_news`. Put only plugin-owned components, jobs and schedules under `defaults`.
 
 A plugin schedule can target its own jobs in `job` and `on_start`. Define cross-plugin schedules in application YAML. A schedule keeps its full name in execution records and pause state, so a different plugin that later uses the same short name starts independently.
 
 ```yaml
 backends:
-  - steps
+  - components.counter
+  - steps.report
 defaults:
   components:
     counter:
@@ -93,10 +106,10 @@ jobs:
 
 ## How the Machine plugin works
 
-The [reference app](../../../flowllm/core/application.py) imports `Application` from `reme.app`. Its [default.yaml](../../../flowllm/default.yaml) selects `machine` in the `flowllm.plugins` group. Inspect the [entry point](../../../pyproject.toml) and [manifest](../../../flowllm/plugins/machine/plugin.yaml).
+The [reference app](../../../flowllm/core/application.py) imports `Application` from `reme.app`. Its [default.yaml](../../../flowllm/builtin/config/default.yaml) selects `machine` in the `flowllm.plugins` group. Inspect the [entry point](../../../pyproject.toml) and [manifest](../../../flowllm/plugins/machine/plugin.yaml).
 
-1. The loader imports `component` and `step`. The [Machine component](../../../flowllm/plugins/machine/component.py) uses `@register("local")`. The manifest configures one default instance.
-2. The [step](../../../flowllm/plugins/machine/step.py) uses `@register("machine_status_step")` and `machine = Ref(Machine)`. Its `input_model` validates the requested sections. The shared component samples only those sections, caching each for five seconds.
+1. The loader imports `components.local` and `steps.status`. The [Machine component](../../../flowllm/plugins/machine/components/local.py) uses `@register("local")`. The manifest configures one default instance.
+2. The [step](../../../flowllm/plugins/machine/steps/status.py) uses `@register("machine_status_step")` and `machine = Ref(Machine)`. Its `input_model` validates the requested sections. The shared component samples only those sections, caching each for five seconds.
 3. `execute(self, ctx)` returns the metrics as `answer`. Check each entry in `answer.sections`. For example, if a GPU probe fails, the response can still include memory data.
 
 Install with `pip install -e .`. Run `flowllm start` and inspect `flowllm help` from another terminal. The job is enabled but hidden. Stop the service with `flowllm daemon stop`. To publish it locally, set the same private `FLOWLLM_TOKEN` in both terminals, then start the service again.

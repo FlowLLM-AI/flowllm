@@ -20,14 +20,14 @@ news = "flowllm_news"
 
 ## 2. 实现组件和 Step
 
+`flowllm_news/components/counter.py`
+
 ```python
+"""Count articles per source."""
+
 from collections import Counter
 
-from reme.app import BaseComponent, BaseStep, Ref, Request, register
-
-
-class Report(Request):
-    sources: list[str]
+from reme.app import BaseComponent, register
 
 
 @register("sources")
@@ -36,6 +36,18 @@ class SourceCounter(BaseComponent):
 
     def count(self, sources):
         return dict(Counter(sources))
+```
+
+`flowllm_news/steps/report.py`
+
+```python
+from reme.app import BaseStep, Ref, Request, register
+
+from flowllm_news.components.counter import SourceCounter
+
+
+class Report(Request):
+    sources: list[str]
 
 
 @register("count_news")
@@ -47,13 +59,14 @@ class CountNews(BaseStep):
         return self.counter.count(ctx.request.sources)
 ```
 
-[插件清单](../../../examples/news/flowllm_news/plugin.yaml)列出直接定义装饰类的模块。`steps` 对应 `flowllm_news.steps`。`defaults` 只存放此插件拥有的组件、任务和时间表。
+[插件清单](../../../examples/news/flowllm_news/plugin.yaml)列出直接定义装饰类的模块。`components.counter` 和 `steps.report` 都相对于 `flowllm_news` 解析。`defaults` 只存放此插件拥有的组件、任务和时间表。
 
 插件时间表的 `job` 和 `on_start` 只能引用本插件的 Job。需要跨插件编排时，在应用 YAML 中声明时间表。执行记录和暂停状态使用时间表的完整名称，换用另一个同名插件时间表时不会继承原来的暂停状态。
 
 ```yaml
 backends:
-  - steps
+  - components.counter
+  - steps.report
 defaults:
   components:
     counter:
@@ -93,10 +106,10 @@ jobs:
 
 ## 用 Machine 看插件如何工作
 
-[参考应用](../../../flowllm/core/application.py)从 `reme.app` 导入 `Application`。[default.yaml](../../../flowllm/default.yaml) 在 `flowllm.plugins` 入口组中选择 `machine`。可以对照[入口声明](../../../pyproject.toml)和[插件清单](../../../flowllm/plugins/machine/plugin.yaml)看加载过程。
+[参考应用](../../../flowllm/core/application.py)从 `reme.app` 导入 `Application`。[default.yaml](../../../flowllm/builtin/config/default.yaml) 在 `flowllm.plugins` 入口组中选择 `machine`。可以对照[入口声明](../../../pyproject.toml)和[插件清单](../../../flowllm/plugins/machine/plugin.yaml)看加载过程。
 
-1. 加载器导入 `component` 和 `step`。[Machine 组件](../../../flowllm/plugins/machine/component.py)使用 `@register("local")` 注册，清单为它配置一个默认实例。
-2. [Step](../../../flowllm/plugins/machine/step.py) 使用 `@register("machine_status_step")` 注册，`machine = Ref(Machine)` 注入已启动的实例。`input_model` 校验请求的指标列表。共享组件按需采样，每类结果缓存五秒。
+1. 加载器导入 `components.local` 和 `steps.status`。[Machine 组件](../../../flowllm/plugins/machine/components/local.py)使用 `@register("local")` 注册，清单为它配置一个默认实例。
+2. [Step](../../../flowllm/plugins/machine/steps/status.py) 使用 `@register("machine_status_step")` 注册，`machine = Ref(Machine)` 注入已启动的实例。`input_model` 校验请求的指标列表。共享组件按需采样，每类结果缓存五秒。
 3. `execute(self, ctx)` 的返回值进入 `answer`。分别查看 `answer.sections` 中每项的状态。例如，GPU 探测失败时仍可读取内存数据。
 
 在仓库根目录执行 `pip install -e .`。启动 `flowllm start` 后，从另一终端运行 `flowllm help`，此时 Job 已启用，但对外不可见。执行 `flowllm daemon stop` 停服。若要在本地开放查询，在两个终端中设置相同的私密 `FLOWLLM_TOKEN`，再重启服务。

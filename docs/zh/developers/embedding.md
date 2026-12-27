@@ -30,7 +30,7 @@ asyncio.run(main())
 ```python
 import asyncio
 from flowllm import FlowLLM
-from flowllm.plugins.machine.component import Machine
+from flowllm.plugins.machine.components.local import Machine
 
 async def main():
     machine = Machine()
