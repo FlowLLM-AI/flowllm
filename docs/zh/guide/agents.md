@@ -39,7 +39,7 @@ flowdemo greet name=Flow language=zh
 | 认证 | 本机默认无需令牌。服务启用认证后配置 Bearer Token |
 | 工具及参数 | 先用 `{}` 调用 `languages`，再用 `{"name":"Flow","language":"zh"}` 调用 `greet` |
 
-连接后刷新工具列表。FlowDemo 的[示例配置](../../../flowdemo/flowdemo/default.yaml)向 MCP 发布 `greet` 和 `languages`。若 Agent 在容器中运行，改用从容器可访问的地址，并按[部署指南](deployment.md)配置访问权限。
+连接后刷新工具列表。FlowDemo 的[示例配置](../../../examples/flowdemo/builtin/config/default.yaml)向 MCP 发布 `greet` 和 `languages`。若 Agent 在容器中运行，改用从容器可访问的地址，并按[部署指南](deployment.md)配置访问权限。
 
 ### 管理类 Job
 

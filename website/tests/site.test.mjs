@@ -171,7 +171,7 @@ test('contribution links use the root guide in the current language', () => {
 })
 
 test('quickstarts install FlowDemo, start it with defaults and call greet', () => {
-  const install = 'pip install -e ./flowdemo'
+  const install = 'pip install -e ./examples'
   const setup = 'git clone https://github.com/FlowLLM-AI/flowllm.git\ncd flowllm\n' + install
   const calls = ['flowdemo start', 'flowdemo greet name=Flow']
   for (const [lang, prefix] of [['en', ''], ['zh', 'zh/']]) {
@@ -213,7 +213,7 @@ test('each quickstart step has matching examples in the English and Chinese tabl
   }
   const en = examples('en')
   assert.deepEqual(examples('zh'), en)
-  assert.ok(en[0].includes('pip install ./flowdemo'))
+  assert.ok(en[0].includes('pip install ./examples'))
   assert.ok(en[1].includes('flowdemo start service.port=8090'))
   assert.ok(en[1].includes('FLOWDEMO_URL=http://127.0.0.1:8090 flowdemo greet name=Flow'))
   assert.ok(en[2].includes('flowdemo greet name=Flow --output greeting.txt'))
@@ -356,7 +356,7 @@ test('web walkthrough uses its own workspace and the homepage traces the actual 
       'FLOWDEMO_URL=http://127.0.0.1:8091 flowdemo greet name=Lin language=zh',
       'flowdemo daemon stop workspace.root=.flowdemo-web',
     ])
-    const form = readFileSync(new URL('../../flowdemo/flowdemo/static/assets/demo.js', import.meta.url), 'utf8')
+    const form = readFileSync(new URL('../../examples/flowdemo/static/assets/demo.js', import.meta.url), 'utf8')
     const route = /fetch\("([^"]+)"/.exec(form)?.[1]
     assert.equal(route, '/jobs/greet')
     assert.ok(page.inline.has('POST ' + route))
@@ -372,8 +372,14 @@ test('web walkthrough uses its own workspace and the homepage traces the actual 
 
 test('developer examples match the application and plugin sources in both languages', () => {
   const examples = {
-    'first-app': ['flowdemo/flowdemo/greetings.py', 'flowdemo/flowdemo/application.py', 'flowdemo/flowdemo/default.yaml'],
-    plugins: ['examples/news/pyproject.toml', 'examples/news/flowllm_news/components/counter.py', 'examples/news/flowllm_news/steps/report.py', 'examples/news/flowllm_news/plugin.yaml'],
+    'first-app': ['examples/flowdemo/core/steps/greetings.py', 'examples/flowdemo/core/application.py', 'examples/flowdemo/builtin/config/default.yaml'],
+    plugins: [
+      'examples/pyproject.toml',
+      'examples/pyproject.toml',
+      'examples/flowdemo/plugins/news/components/counter.py',
+      'examples/flowdemo/plugins/news/steps/report.py',
+      'examples/flowdemo/plugins/news/plugin.yaml',
+    ],
   }
   for (const prefix of ['', 'zh/']) {
     for (const [topic, files] of Object.entries(examples)) {
@@ -383,5 +389,15 @@ test('developer examples match the application and plugin sources in both langua
         assert.ok(blocks[index] && source.includes(blocks[index]), path + ' differs from ' + file)
       }
     }
+  }
+})
+
+test('the troubleshooting guide enables machine_status before sampling and stops the service', () => {
+  for (const prefix of ['', 'zh/']) {
+    const { blocks, inline } = pages.get(prefix + 'guide/troubleshooting/')
+    const start = blocks.indexOf('flowllm start jobs.machine.machine_status.expose=true')
+    assert.ok(start >= 0)
+    assert.ok(inline.has('FLOWLLM_TOKEN'))
+    assert.match(blocks[start + 1], /^flowllm machine_status .*\nflowllm daemon stop$/)
   }
 })

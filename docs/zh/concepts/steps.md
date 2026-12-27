@@ -6,7 +6,7 @@
 
 ## 共享组件
 
-两个 Step 都声明 `greeter = Ref(Greeter)`。[默认配置](../../../flowdemo/flowdemo/default.yaml)提供名为 `default` 的 `greeter` 实例。组件按依赖顺序初始化，反向关闭。
+两个 Step 都声明 `greeter = Ref(Greeter)`。[默认配置](../../../examples/flowdemo/builtin/config/default.yaml)提供名为 `default` 的 `greeter` 实例。组件按依赖顺序初始化，反向关闭。
 
 ```yaml
 components:
@@ -21,7 +21,7 @@ components:
 
 ![独立的请求上下文和共享组件](../../figure/steps.svg)
 
-将下面的类添加到 [greetings.py](../../../flowdemo/flowdemo/greetings.py)。第一个 Step 存储规范化结果，最后一个 Step 返回答案。
+将下面的类添加到 [greetings.py](../../../examples/flowdemo/core/steps/greetings.py)。第一个 Step 存储规范化结果，最后一个 Step 返回答案。
 
 ```python
 @register("normalize")
@@ -55,10 +55,12 @@ jobs:
 
 ## 配置依赖
 
-组件也可以使用 `Ref`。使用 `Settings` 定义组件自身的设置模型。启动前用 `flowdemo config check` 检查依赖关系。
+组件也可以使用 `Ref`。把下面的示例保存为 `examples/flowdemo/core/components/reporter.py`。它用 `Settings` 定义并校验报告标题。
 
 ```python
-from reme.app import Settings
+from reme.app import BaseComponent, Ref, Settings, register
+
+from .greeter import Greeter
 
 
 class ReportSettings(Settings):
@@ -71,6 +73,8 @@ class Reporter(BaseComponent):
     settings_model = ReportSettings
     greeter = Ref(Greeter)
 ```
+
+在 `core/application.py` 中同时导入 `greeter` 和 `reporter`，把 `reporter` 加入 `backends`。将下面的 `reporter` 条目并入 `builtin/config/default.yaml` 原有的 `components` 映射。运行 `flowdemo config check` 验证依赖关系。
 
 ```yaml
 components:

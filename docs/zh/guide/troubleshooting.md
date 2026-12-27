@@ -53,8 +53,17 @@ flowllm manage_jobs action=stats name=version
 
 `machine_status` 读取整台主机的资源，`manage_service action=status` 汇总 Daemon、Worker 和任务进程的 CPU、RSS。单个任务的采样见 `manage_task action=get` 的 `resources`。
 
+默认服务不公开 `machine_status`。如果前面的服务仍在运行，请在启动目录执行 `flowllm daemon stop`。在两个终端中设置相同的 `FLOWLLM_TOKEN`，然后在终端 A 启动本地服务并开放主机指标。
+
+```sh
+flowllm start jobs.machine.machine_status.expose=true
+```
+
+在终端 B 进入同一启动目录，读取指标，检查结束后停止服务。
+
 ```sh
 flowllm machine_status 'sections=["cpu","memory","gpu","disk","network"]'
+flowllm daemon stop
 ```
 
 先看 `sampled_at` 和各分区的 `status`、`reason`。首次采样时磁盘和网络速率可能为 `null`，请在五秒后再查。如果 `reason` 为 `counters_unavailable`，表示系统无法提供计数器。网络分区会报告 `unavailable`，磁盘分区仍可读取容量时会报告 `partial`。进程树 CPU 可超过 100%。GPU 数据取决于设备与采集工具，Apple 统一内存设备可能只有共享内存用量。缺失值不能当作 0。

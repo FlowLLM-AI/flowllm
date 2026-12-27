@@ -47,7 +47,7 @@ body:
     attributes:
       label: Environment
       description: |
-        Include your OS, Python version and FlowLLM and reme-ai versions. For MCP, include the client and FastMCP version.
-        Run `python -V` and `python -m pip show flowllm reme-ai fastmcp`. Copy only the version numbers.
+        Include the OS, Python and installed package versions. For News, specify which app ran the job and include the flowdemo version. For MCP, name the client.
+        Run `python -V` and `python -m pip show flowllm flowdemo reme-ai fastmcp`. Copy only the package names and version numbers.
     validations:
       required: true

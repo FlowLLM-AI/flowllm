@@ -57,7 +57,7 @@ asyncio.run(main())
 
 ## 为已有 Job 配置调度
 
-保存为 `timer.yaml` 并运行 `flowdemo start config=timer.yaml`。启动时立即问候一次，后续沿用相同参数。
+保存为 `timer.yaml` 并运行 `flowdemo start config=timer.yaml`。启动时立即问候一次，后续沿用相同参数。用完后，在另一个终端进入启动目录，执行 `flowdemo daemon stop config=timer.yaml`。
 
 ```yaml
 extends:

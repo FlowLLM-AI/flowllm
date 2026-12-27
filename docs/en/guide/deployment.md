@@ -2,7 +2,7 @@
 
 [中文](../../zh/guide/deployment.md)
 
-Run `flowdemo start` to serve FlowDemo, or `flowllm start` for the reference app. Each workspace has one daemon supervising the service worker and independent tasks. Stop any app already using port 8080 before starting another.
+Run `flowdemo start` to serve FlowDemo, or `flowllm start` for the reference app. Each workspace instance has one daemon supervising the service worker and managed tasks. Stop any app already using port 8080 before starting another.
 
 Start the daemon on Linux or macOS. A Windows CLI can connect to the service using `--url`.
 

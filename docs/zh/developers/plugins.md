@@ -2,25 +2,33 @@
 
 [English](../../en/developers/plugins.md)
 
-[新闻示例](../../../examples/news/)是一个可安装的插件，用请求中的来源名称统计新闻条数。
+[News 插件](../../../examples/flowdemo/plugins/news/)随 [FlowDemo](../../../examples/) 一起安装。它只使用请求中的来源名称统计新闻条数。
 
 ## 1. 声明入口
 
-在 [pyproject.toml](../../../examples/news/pyproject.toml) 中，`news` 是在命令行选择插件时使用的名称，`flowllm_news` 是包含唯一一份 `plugin.yaml` 的包。
+在 [pyproject.toml](../../../examples/pyproject.toml) 中，`news` 是在命令行选择插件时使用的名称，`flowdemo.plugins.news` 是包含唯一一份 `plugin.yaml` 的包。
 
 ```toml
-[project.entry-points."flowllm.plugins"]
-news = "flowllm_news"
+[project.entry-points."flowdemo.plugins"]
+news = "flowdemo.plugins.news"
 
-[tool.setuptools.package-data]
-"flowllm_news" = ["plugin.yaml"]
+[project.entry-points."flowllm.plugins"]
+news = "flowdemo.plugins.news"
 ```
 
-插件从 `reme.app` 导入类型，直接依赖 `reme-ai`。本例只登记 FlowLLM 入口。用 `FlowLLM.plugin_group()` 可以查看入口组名。框架会把应用名中的连字符换成下划线，例如 `finance-mcp` 从 `finance_mcp.plugins` 发现插件。
+插件从 `reme.app` 导入类型，直接依赖 `reme-ai`。两个入口指向同一个插件。安装包包含 `plugin.yaml`，包入口按需导入应用，FlowLLM 加载 News 时无需导入问候代码。用 `FlowLLM.plugin_group()` 可以查看入口组名。框架会把应用名中的连字符换成下划线，例如 `finance-mcp` 从 `finance_mcp.plugins` 发现插件。
+
+打包时加入插件清单、FlowDemo 默认配置和网页资源。
+
+```toml
+[tool.setuptools.package-data]
+flowdemo = ["builtin/config/default.yaml", "static/index.html", "static/assets/*"]
+"flowdemo.plugins.news" = ["plugin.yaml"]
+```
 
 ## 2. 实现组件和 Step
 
-`flowllm_news/components/counter.py`
+`flowdemo/plugins/news/components/counter.py`
 
 ```python
 """Count articles per source."""
@@ -38,12 +46,12 @@ class SourceCounter(BaseComponent):
         return dict(Counter(sources))
 ```
 
-`flowllm_news/steps/report.py`
+`flowdemo/plugins/news/steps/report.py`
 
 ```python
 from reme.app import BaseStep, Ref, Request, register
 
-from flowllm_news.components.counter import SourceCounter
+from ..components.counter import SourceCounter
 
 
 class Report(Request):
@@ -59,7 +67,7 @@ class CountNews(BaseStep):
         return self.counter.count(ctx.request.sources)
 ```
 
-[插件清单](../../../examples/news/flowllm_news/plugin.yaml)列出直接定义装饰类的模块。`components.counter` 和 `steps.report` 都相对于 `flowllm_news` 解析。`defaults` 只存放此插件拥有的组件、任务和时间表。
+[插件清单](../../../examples/flowdemo/plugins/news/plugin.yaml)列出直接定义装饰类的模块。`components.counter` 和 `steps.report` 都相对于 `flowdemo.plugins.news` 解析。`defaults` 只存放此插件拥有的组件、任务和时间表。
 
 插件时间表的 `job` 和 `on_start` 只能引用本插件的 Job。需要跨插件编排时，在应用 YAML 中声明时间表。执行记录和暂停状态使用时间表的完整名称，换用另一个同名插件时间表时不会继承原来的暂停状态。
 
@@ -81,22 +89,32 @@ defaults:
 
 ## 3. 安装和试用
 
-安装 FlowLLM 后，在仓库根目录查看发行包，检查配置，再调用一次任务。
+在仓库根目录安装一次示例项目。已安装 FlowDemo 可跳过第一条命令。在终端 A 停止之前的 FlowDemo 服务，再启动启用了 News 的服务。
 
 ```sh
-python -m pip install ./examples/news
-flowllm plugin list name=news
-flowllm config check 'plugins=["news"]'
-flowllm run 'plugins=["news"]' news_report 'sources=["A","B","A"]'
+python -m pip install -e ./examples
+flowdemo plugin list name=news
+flowdemo config check 'plugins=["news"]'
+flowdemo start 'plugins=["news"]'
 ```
 
-预期输出 `{"A": 2, "B": 1}`。安装后需显式启用。要在服务中运行，终端 A 执行 `flowllm start 'plugins=["news"]'`，终端 B 执行 `flowllm news_report 'sources=["A","B","A"]'`。尝试 Machine 示例前，在启动目录执行 `flowllm daemon stop` 停止新闻服务。
+在终端 B 调用两个任务，然后在启动目录停止服务。
+
+```sh
+flowdemo greet name=Flow
+flowdemo news_report 'sources=["A","B","A"]'
+flowdemo daemon stop
+```
+
+预期得到 `Hello, Flow!` 和 `{"A": 2, "B": 1}`。要在[参考应用](../../../flowllm/core/application.py)中复用这个插件，先用 `pip install -e .` 安装参考应用，再在终端 A 运行 `flowllm start 'plugins=["news"]'`。终端 B 运行 `flowllm news_report 'sources=["A","B","A"]'`，用 `flowllm daemon stop` 停服。
 
 ## 4. 依赖和覆盖
 
-其他插件需要这些任务时可声明 `requires: [news]`。依赖会完整启用，包括已开启的时间表。重复依赖只加载一次。依赖缺失、循环依赖或选中重复入口会导致预检失败。两个已启用插件都定义了 `news_report` 时，即使只开放了一个，也要用完整名 `news.news_report` 调用。以下应用配置保留内部实现并关闭对外调用。
+其他插件需要这些任务时可声明 `requires: [news]`。依赖会完整启用，包括已开启的时间表。重复依赖只加载一次。依赖缺失、循环依赖或选中重复入口会导致预检失败。两个已启用插件都定义了 `news_report` 时，即使只开放了一个，也要用完整名 `news.news_report` 调用。把下面的配置保存为 `private-news.yaml`，启动任一应用时传入 `config=private-news.yaml`。继承 `default` 能保留 FlowDemo 的问候功能或 FlowLLM 的 Machine 插件。两个应用都会加载 News，`news_report` 仅供内部调用，对 CLI、HTTP 和 MCP 隐藏。
 
 ```yaml
+extends:
+  - default
 plugins:
   - news
 jobs:

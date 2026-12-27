@@ -11,7 +11,7 @@
 使用 Linux 或 macOS，安装 Python 3.11+。两个应用都依赖 `reme-ai` 0.5.x。一起安装参考应用和问候示例。
 
 ```sh
-python -m pip install -e '.[dev]' -e ./flowdemo
+python -m pip install -e '.[dev]' -e ./examples
 python -m pip check
 ```
 
@@ -24,8 +24,8 @@ python -m pip check
 | [FlowLLM](flowllm/) | 公开导入、包元数据和 CLI 入口 |
 | [共享应用框架](https://github.com/agentscope-ai/ReMe/tree/main/reme/app) | 注册、请求、配置、组件、任务、服务、插件和调度 |
 | [Machine 插件](flowllm/plugins/machine/) | 主机指标、输入校验和按需采样 |
-| [新闻插件](examples/news/) | 拥有独立入口和清单的安装示例 |
-| [示例](flowdemo/) / [测试](tests/) | 可安装的 FlowDemo、单元测试与跨进程验证 |
+| [新闻插件](examples/flowdemo/plugins/news/) | 随 FlowDemo 安装，同一份插件清单为两个应用提供可选功能 |
+| [示例](examples/) / [测试](tests/) | 可安装的 FlowDemo、单元测试与跨进程验证 |
 
 ## 增加应用 Job
 
@@ -49,17 +49,17 @@ python -m pytest tests -q --cov
 
 检查钩子修改的内容。未跟踪的文件用 `pre-commit run --files 文件路径` 检查。
 
-[测试工作流](.github/workflows/ci-python-tests.yml)在 Python 3.11、3.12 和 3.13 上安装构建好的 wheel。Python 3.11 还会按 `pyproject.toml` 中每个直接运行时依赖的最低版本再测一遍。可在干净的 Python 3.11 环境中用相同的依赖版本验证 FlowDemo。
+[测试工作流](.github/workflows/ci-python-tests.yml)在 Python 3.11、3.12 和 3.13 上安装两个已构建的 wheel，在仓库外运行测试。Python 3.11 还会按 `pyproject.toml` 中每个直接运行时依赖的最低版本再测一遍。可在干净的 Python 3.11 环境中用相同的依赖版本验证 FlowDemo。
 
 ```sh
 python -m pip install packaging
 constraints=$(mktemp)
 python scripts/minimum_dependencies.py > "$constraints"
-python -m pip install -c "$constraints" -e '.[dev]' -e ./flowdemo
+python -m pip install -c "$constraints" -e '.[dev]' -e ./examples
 python -m pytest tests/integration/test_flowdemo.py -q
 ```
 
-使用隔离的工作区和测试凭据。[FlowLLM 集成测试](tests/integration/test_flowllm.py)验证主机指标在 CLI、HTTP 和 MCP 上的可见性。[FlowDemo 测试](tests/integration/test_flowdemo.py)验证问候与鉴权。Daemon、CLI 和调度器生命周期的通用测试在 ReMe 仓库维护。
+使用隔离的工作区和测试凭据。[FlowLLM 集成测试](tests/integration/test_flowllm.py)验证主机指标在 CLI、HTTP 和 MCP 上的可见性。[FlowDemo 测试](tests/integration/test_flowdemo.py)验证问候、鉴权以及两个应用按需加载 News 插件的行为。Daemon、CLI 和调度器生命周期的通用测试在 ReMe 仓库维护。
 
 ## 文档与示例
 
@@ -69,7 +69,7 @@ python -m pytest tests/integration/test_flowdemo.py -q
 
 ### 预览 GitHub Pages
 
-[网站](website/)从仓库根目录的 `README.md` 和 `CONTRIBUTING.md` 生成英文 README 和贡献指南，中文版对应 `README_ZH.md` 和 `CONTRIBUTING_ZH.md`。FlowDemo 页面来自 `flowdemo/`。首页从双语文档中提取带 `<!-- example … -->` 标记的代码块。
+[网站](website/)从仓库根目录的 `README.md` 和 `CONTRIBUTING.md` 生成英文 README 和贡献指南，中文版对应 `README_ZH.md` 和 `CONTRIBUTING_ZH.md`。FlowDemo 页面来自 `examples/`。首页从双语文档中提取带 `<!-- example … -->` 标记的代码块。
 
 新增文章时，在 `docs/en/<栏目>/<文章>.md` 和 `docs/zh/<栏目>/<文章>.md` 下创建互链的译文。在[导航表](website/navigation.mjs)里选择一个分组，加入文章名，再更新两份文档总览和[站点测试](website/tests/site.test.mjs)。
 
@@ -88,11 +88,12 @@ python -m http.server 4178 --bind 127.0.0.1 --directory website/dist
 
 ## 构建与发布
 
-在干净的检出目录和空的 `dist/` 目录中构建。[发行包检查](scripts/check_distributions.py)会将打包的应用、Machine 插件和 YAML 资源与源码逐项比较。框架由依赖 `reme-ai` 单独安装。
+从空的 `dist/` 和 `examples/dist/` 目录开始构建。[发行包检查](scripts/check_distributions.py)会核对每个包的代码、资源和入口，确保两个包互相独立。`examples/dist/` 的 FlowDemo 仅供测试，发布时只使用 `dist/` 中的 FlowLLM。
 
 ```sh
 python -m build
-python -m twine check --strict dist/*
+python -m build ./examples
+python -m twine check --strict dist/* examples/dist/*
 python scripts/check_distributions.py
 ```
 

@@ -2,7 +2,7 @@
 
 [中文](../../zh/reference/configuration.md)
 
-Save as `app.yaml`. This file extends [FlowDemo defaults](../../../flowdemo/flowdemo/default.yaml). The [FlowLLM defaults](../../../flowllm/builtin/config/default.yaml) select the Machine plugin. Both apps share [framework defaults](https://github.com/agentscope-ai/ReMe/blob/main/reme/app/builtin/config/default.yaml).
+Save as `app.yaml`. This file extends [FlowDemo defaults](../../../examples/flowdemo/builtin/config/default.yaml). The [FlowLLM defaults](../../../flowllm/builtin/config/default.yaml) select the Machine plugin. Both apps share [framework defaults](https://github.com/agentscope-ai/ReMe/blob/main/reme/app/builtin/config/default.yaml).
 
 ```yaml
 extends:
@@ -34,7 +34,7 @@ Open `http://127.0.0.1:8090/`. Run `flowdemo greet --url http://127.0.0.1:8090 n
 
 ## Configuration sources
 
-`Application.backends` lists Python modules that declare implementations with `@register`. `Application.defaults` points to a packaged YAML resource such as `flowdemo:default.yaml`. The [FlowDemo application](../../../flowdemo/flowdemo/application.py) selects its static files with `web_assets`.
+`Application.backends` lists Python modules that declare implementations with `@register`. `Application.defaults` points to a packaged YAML resource such as `flowdemo:builtin/config/default.yaml`. The [FlowDemo application](../../../examples/flowdemo/core/application.py) selects its static files with `web_assets`.
 
 1. Without `config`, the framework reads the application default when present. A named file selects that file. Use `extends: [default]` inside it, or `config=default,app.yaml` on the command line, to build on the packaged default.
 2. Configuration files combine plugin selections in order. A CLI list such as `plugins='["news"]'` replaces the selection. `plugins='[]'` selects no plugins. The framework resolves `requires` and loads each dependency once.
@@ -81,7 +81,7 @@ The CLI reads `.env` from the launch directory. Importing the Python package alo
 
 Use one `KEY=value` per line. Blank lines, comments, single or double quotes and an optional `export ` prefix are supported. Values are literal. There is no variable expansion or command execution. Keep secrets out of command arguments, YAML and version control.
 
-The highest priority belongs to an explicit `--env-file` override, followed by the initial process environment, the discovered `.env` and application defaults. An explicit file must exist. Settings such as `service.port=8090` still override YAML as usual.
+The highest priority belongs to an explicit `--env-file` override, followed by the initial process environment, the discovered `.env` and application defaults. An explicit file must exist. To try the next command, copy `example.env` from the repository root to `private.env` and set `FLOWDEMO_URL=http://127.0.0.1:8090` there. Use the same `--env-file private.env` option for client calls. Settings such as `service.port=8090` still override YAML as usual.
 
 ```sh
 flowdemo start --env-file private.env service.port=8090

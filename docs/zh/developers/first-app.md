@@ -2,11 +2,11 @@
 
 [English](../../en/developers/first-app.md)
 
-以 [FlowDemo](../../../flowdemo/) 为例。[安装](../start/quickstart.md)后先跑通问候，再沿着下面三个文件构建自己的应用。
+以 [FlowDemo](../../../examples/) 为例。[安装](../start/quickstart.md)后先跑通问候，再沿着下面几个文件构建自己的应用。
 
 ## 定义输入和行为
 
-[问候模块](../../../flowdemo/flowdemo/greetings.py)统一声明输入字段。每次调用创建新的 Step，两个 Step 复用此应用中的同一个 Greeter。
+[问候模块](../../../examples/flowdemo/core/steps/greetings.py)统一声明输入字段。每次调用创建新的 Step，两个 Step 复用此应用中的同一个 [Greeter](../../../examples/flowdemo/core/components/greeter.py)。
 
 ```python
 class GreetRequest(Request):
@@ -27,21 +27,28 @@ class GreetStep(BaseStep):
 
 ## 声明应用
 
-[应用入口](../../../flowdemo/flowdemo/application.py)通过 `backends` 选择实现模块。框架收集模块里直接定义并使用装饰器的类。`__all__` 控制普通 Python 导出。从 `reme.app` 导入 `Application`。命令行入口直接指向 `flowdemo:FlowDemo.cli`。
+[应用入口](../../../examples/flowdemo/core/application.py)通过 `backends` 选择实现模块。框架收集模块里直接定义并使用装饰器的类。`__all__` 控制普通 Python 导出。从 `reme.app` 导入 `Application`。命令行入口直接指向 `flowdemo:FlowDemo.cli`。
 
 ```python
+from reme.app import Application
+
+from .._version import __version__
+from .components import greeter
+from .steps import greetings
+
+
 class FlowDemo(Application):
     app_name = "flowdemo"
     version = __version__
     logo = "FlowDemo"
-    defaults = "flowdemo:default.yaml"
+    defaults = "flowdemo:builtin/config/default.yaml"
     web_assets = "flowdemo:static"
-    backends = (greetings,)
+    backends = (greeter, greetings)
 ```
 
 ## 配置任务
 
-[应用默认配置](../../../flowdemo/flowdemo/default.yaml)为每个实例选择后端。`Ref(Greeter)` 自动选择默认实例。
+[应用默认配置](../../../examples/flowdemo/builtin/config/default.yaml)为每个实例选择后端。`Ref(Greeter)` 自动选择默认实例。
 
 ```yaml
 # Both jobs use the same local Greeter instance named default.
@@ -81,8 +88,8 @@ curl --json '{"name":"Flow"}' "${FLOWDEMO_URL:-http://127.0.0.1:8080}/jobs/greet
 
 新应用直接依赖 `reme-ai`。
 
-1. 新建项目目录 `myapp/`，把 [FlowDemo](../../../flowdemo/) 的 `pyproject.toml`、`README.md` 和内层 `flowdemo/` 包复制进去。把内层包改名为 `myapp/`。
-2. 在 `pyproject.toml`、`myapp/application.py` 和 `myapp/__init__.py` 中把 `flowdemo` 改为 `myapp`，`FlowDemo` 改为 `MyApp`。命令行入口为 `myapp:MyApp.cli`。在 `myapp/_version.py` 设置版本号，在 `MyApp` 设置 Logo，在 `myapp/default.yaml` 设置默认配置。应用名决定了 `MYAPP_TOKEN`、`MYAPP_URL` 和 `myapp.plugins` 入口组。
+1. 新建项目目录 `myapp/`，把 [FlowDemo](../../../examples/) 的 `pyproject.toml`、`README.md` 和内层 `flowdemo/` 包复制进去。把内层包改名为 `myapp/`。如果只保留问候功能，删除 `myapp/plugins/`、两份插件入口声明和 News 的包资源声明。
+2. 如果保留 News，先移除 `flowllm.plugins` 入口，避免重复发布同名插件。在 `pyproject.toml`、`myapp/core/application.py` 和 `myapp/__init__.py` 中把 `flowdemo` 改为 `myapp`，`FlowDemo` 改为 `MyApp`。命令行入口为 `myapp:MyApp.cli`。在 `myapp/_version.py` 设置版本号，在 `MyApp` 设置 Logo，在 `myapp/builtin/config/default.yaml` 设置默认配置。应用名决定了 `MYAPP_TOKEN`、`MYAPP_URL` 和 `myapp.plugins` 入口组。
 3. 在含有 `pyproject.toml` 的新项目目录中运行以下命令。
 
 ```sh
@@ -97,6 +104,6 @@ myapp greet name=Flow language=zh
 myapp daemon stop
 ```
 
-看到 `你好，Flow！` 后，就可以在 `myapp/greetings.py` 里写自己的组件和 Step，在 `myapp/default.yaml` 里组装 Job。
+看到 `你好，Flow！` 后，就可以在 `myapp/core/components/` 和 `myapp/core/steps/` 里分别写自己的组件和 Step，在 `myapp/builtin/config/default.yaml` 里组装 Job。
 
 下一步 → [编写 Skill](../guide/skill.md) · [文档首页](../index.md)

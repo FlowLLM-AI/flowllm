@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "flowdemo"
+dynamic = ["version"]
+description = "A bilingual greeting application and optional news plugin built with reme.app."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["reme-ai>=0.5.0,<0.6", "pydantic>=2.10,<3"]
+classifiers = ["Private :: Do Not Upload"]
+
+[project.scripts]
+flowdemo = "flowdemo:FlowDemo.cli"
+
+[project.entry-points."flowdemo.plugins"]
+news = "flowdemo.plugins.news"
+
+[project.entry-points."flowllm.plugins"]
+news = "flowdemo.plugins.news"
+
+[tool.setuptools]
+include-package-data = false
+
+[tool.setuptools.dynamic]
+version = {attr = "flowdemo._version.__version__"}
+
+[tool.setuptools.packages.find]
+include = ["flowdemo", "flowdemo.*"]
+namespaces = false
+
+[tool.setuptools.package-data]
+flowdemo = ["builtin/config/default.yaml", "static/index.html", "static/assets/*"]
+"flowdemo.plugins.news" = ["plugin.yaml"]

@@ -12,8 +12,8 @@ on:
       - CONTRIBUTING.md
       - CONTRIBUTING_ZH.md
       - docs/**
-      - flowdemo/**
-      - examples/news/**
+      - examples/**
+      - example.env
       - AGENTS.md
       - SECURITY*.md
       - pyproject.toml

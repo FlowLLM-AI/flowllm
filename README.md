@@ -39,18 +39,18 @@ Use `flowdemo help name=greet` or the MCP tool list to inspect parameters on a r
 
 ## Quickstart
 
-[FlowDemo](https://flowllm-ai.github.io/flowllm/start/flowdemo/) is a bilingual greeting app. It offers two operations, called **jobs**. `languages` lists the supported languages and `greet` returns a greeting in the language you choose.
+[FlowDemo](https://flowllm-ai.github.io/flowllm/start/flowdemo/) is a bilingual greeting app. By default it offers two operations, called **jobs**. `languages` lists the supported languages and `greet` returns a greeting in the language you choose.
 
 Open two terminals on Linux or macOS. Use the same Python 3.11+ environment in both. The example runs without a model or API key.
 
-The command below installs FlowDemo with its `reme-ai` dependency. To test framework changes from a checkout, complete the [source setup](https://flowllm-ai.github.io/flowllm/developers/contributing/) first.
+The command below installs FlowDemo, its `reme-ai` dependency and the optional [News plugin](https://flowllm-ai.github.io/flowllm/developers/plugins/). Both FlowDemo and FlowLLM can load News when you select it. To test framework changes from a checkout, complete the [source setup](https://flowllm-ai.github.io/flowllm/developers/contributing/) first.
 
 **Terminal A · Install and start FlowDemo**
 
 ```sh
 git clone https://github.com/FlowLLM-AI/flowllm.git
 cd flowllm
-pip install -e ./flowdemo
+pip install -e ./examples
 ```
 
 ```sh
@@ -161,7 +161,7 @@ flowdemo daemon stop
 
 ## Build on the example
 
-The [app configuration](https://github.com/FlowLLM-AI/flowllm/blob/main/flowdemo/flowdemo/default.yaml) connects the `greet` job to `GreetStep`. Each request gets a new step. The step uses `Ref(Greeter)` to access the app’s shared greeting component.
+The [app configuration](https://github.com/FlowLLM-AI/flowllm/blob/main/examples/flowdemo/builtin/config/default.yaml) connects the `greet` job to `GreetStep`. Each request gets a new step. The step uses `Ref(Greeter)` to access the app’s shared greeting component.
 
 <!-- example tool -->
 
@@ -175,7 +175,7 @@ class GreetStep(BaseStep):
         return self.greeter.greet(ctx.request.name, ctx.request.language)
 ```
 
-Change the English template in [`Greeter.templates`](https://github.com/FlowLLM-AI/flowllm/blob/main/flowdemo/flowdemo/greetings.py) to `Welcome, {name}!`. Start the service again and run `flowdemo greet name=Flow language=en` in terminal B. You’ll see **Welcome, Flow!** The HTTP and MCP examples will return the new greeting too.
+Change the English template in [`Greeter.templates`](https://github.com/FlowLLM-AI/flowllm/blob/main/examples/flowdemo/core/components/greeter.py) to `Welcome, {name}!`. Start the service again and run `flowdemo greet name=Flow language=en` in terminal B. You’ll see **Welcome, Flow!** The HTTP and MCP examples will return the new greeting too.
 
 ## Try the reference app
 

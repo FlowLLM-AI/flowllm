@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-FlowDemo 是用 `reme.app` 开发的双语问候应用。`languages` 和 `greet` 两个 Job 共用一个 [Greeter 组件](flowdemo/greetings.py)和一份[应用配置](flowdemo/default.yaml)。
+FlowDemo 是用 `reme.app` 开发的双语问候应用。`languages` 和 `greet` 两个 Job 共用一个 [Greeter 组件](flowdemo/core/components/greeter.py)和一份[应用配置](flowdemo/builtin/config/default.yaml)。
 
 ## 快速开始
 
@@ -11,7 +11,7 @@ FlowDemo 是用 `reme.app` 开发的双语问候应用。`languages` 和 `greet`
 **1. 从 FlowLLM 仓库根目录安装**
 
 ```sh
-pip install -e ./flowdemo
+pip install -e ./examples
 ```
 
 **2. 在终端 A 启动 FlowDemo，保持运行**
@@ -48,6 +48,16 @@ flowdemo greet name=Flow language=zh
 | 完整响应 | `flowdemo greet name=Flow --json` | `answer` 包含问候语，`metadata.job` 为 `greet` |
 
 [四种调用方式](../docs/zh/reference/interfaces.md)演示如何从命令行、HTTP、MCP 和 Python SDK 调用同一个 Job。[浏览器示例](../docs/zh/start/web.md)使用同一套校验规则。
+
+## 启用可选的 News 插件
+
+[News](flowdemo/plugins/news/) 随 FlowDemo 一起安装。默认服务只提供问候和框架内置任务。在终端 B 单独运行一次统计，不影响终端 A 的服务。
+
+```sh
+flowdemo run 'plugins=["news"]' news_report 'sources=["A","B","A"]'
+```
+
+结果为 `{"A": 2, "B": 1}`。插件只统计请求中的数据。参见[插件教程](../docs/zh/developers/plugins.md)，了解如何在 FlowDemo 和 FlowLLM 服务中启用它。
 
 ## 接入 Agent
 

@@ -6,7 +6,7 @@
 
 ## Share a component
 
-Both Steps declare `greeter = Ref(Greeter)`. The [default configuration](../../../flowdemo/flowdemo/default.yaml) defines a single `greeter` named `default`. Initialization follows dependency order. Closing uses the reverse order.
+Both Steps declare `greeter = Ref(Greeter)`. The [default configuration](../../../examples/flowdemo/builtin/config/default.yaml) defines a single `greeter` named `default`. Initialization follows dependency order. Closing uses the reverse order.
 
 ```yaml
 components:
@@ -21,7 +21,7 @@ Use `refs` to select another configured instance by name. References may cross e
 
 ![Separate request contexts, shared component](../../figure/steps.svg)
 
-Add these classes to [greetings.py](../../../flowdemo/flowdemo/greetings.py). The first step stores a normalized value. The last step returns the answer.
+Add these classes to [greetings.py](../../../examples/flowdemo/core/steps/greetings.py). The first step stores a normalized value. The last step returns the answer.
 
 ```python
 @register("normalize")
@@ -55,10 +55,12 @@ Use `ctx.request` for validated input, `ctx.values` for intermediate results and
 
 ## Configure dependencies
 
-Components can use `Ref` too. Define their own settings model with `Settings`. Validate the complete graph with `flowdemo config check` before serving requests.
+Components can use `Ref` too. Save this example as `examples/flowdemo/core/components/reporter.py`. Its `Settings` model validates the report title.
 
 ```python
-from reme.app import Settings
+from reme.app import BaseComponent, Ref, Settings, register
+
+from .greeter import Greeter
 
 
 class ReportSettings(Settings):
@@ -71,6 +73,8 @@ class Reporter(BaseComponent):
     settings_model = ReportSettings
     greeter = Ref(Greeter)
 ```
+
+In `core/application.py`, import `reporter` alongside `greeter` and add it to `backends`. Merge the following `reporter` entry into the existing `components` mapping in `builtin/config/default.yaml`. Run `flowdemo config check` to verify the dependencies.
 
 ```yaml
 components:

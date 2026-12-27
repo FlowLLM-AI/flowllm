@@ -2,7 +2,7 @@
 
 [English](../../en/guide/deployment.md)
 
-`flowdemo start` 启动示例应用。`flowllm start` 启动参考应用。每个工作区有一个 Daemon，负责管理服务 Worker 和独立任务。切换应用前先释放 8080 端口。
+`flowdemo start` 启动示例应用。`flowllm start` 启动参考应用。工作区里每个实例都有一个 Daemon，负责管理服务 Worker 和托管任务。切换应用前先释放 8080 端口。
 
 请在 Linux 或 macOS 上启动守护进程。Windows 客户端可以通过 `--url` 连接服务。
 

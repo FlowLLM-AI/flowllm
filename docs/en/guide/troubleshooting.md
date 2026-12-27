@@ -53,8 +53,17 @@ If a step submitted work, get the ID from `metadata.task_ids`. If task managemen
 
 `machine_status` reports host-wide resources. `manage_service action=status` summarizes CPU and RSS for the daemon, worker, and task processes. For a single task, inspect `resources` in `manage_task action=get`.
 
+The default service hides `machine_status`. If the earlier service is still running, stop it with `flowllm daemon stop` in its launch directory. Set the same `FLOWLLM_TOKEN` in both terminals. Start a local service in terminal A with host metrics enabled.
+
+```sh
+flowllm start jobs.machine.machine_status.expose=true
+```
+
+In terminal B, use the same launch directory to sample the host and stop the service when done.
+
 ```sh
 flowllm machine_status 'sections=["cpu","memory","gpu","disk","network"]'
+flowllm daemon stop
 ```
 
 Check `sampled_at` and each section’s `status` and `reason`. Disk and network rates can be `null` on the first sample. Wait five seconds before sampling again. If `reason` is `counters_unavailable`, the network section reports `unavailable` and the disk section reports `partial` when capacity is still readable. CPU usage across a process tree may exceed 100%. GPU data depends on hardware and collection tools. Apple devices with unified memory may report only shared memory usage. Treat missing values as unknown.

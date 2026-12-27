@@ -2,7 +2,7 @@
 
 [English](../../en/developers/embedding.md)
 
-在 Python 服务或 Agent 中导入 [FlowDemo](../../../flowdemo/flowdemo/application.py)，就能在当前进程里运行同一个应用。宿主控制启动和关闭，默认不启动 Daemon 和调度器。
+在 Python 服务或 Agent 中导入 [FlowDemo](../../../examples/flowdemo/core/application.py)，就能在当前进程里运行同一个应用。宿主控制启动和关闭，默认不启动 Daemon 和调度器。
 
 ## 直接调用
 

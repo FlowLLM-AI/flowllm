@@ -52,7 +52,7 @@ curl --json '{"name":"Flow"}' "${FLOWDEMO_URL:-http://127.0.0.1:8080}/jobs/greet
 # curl -H "Authorization: Bearer $FLOWDEMO_TOKEN" --json '{"name":"Flow"}' "${FLOWDEMO_URL:-http://127.0.0.1:8080}/jobs/greet"
 ```
 
-向 `POST /jobs/<job_name>` 发送 JSON 对象。按需设置 `Authorization: Bearer <token>`。继承 `Request` 的模型拒绝未知字段。[GreetRequest](../../../flowdemo/flowdemo/greetings.py) 为所有调用入口提供相同的默认值和约束。
+向 `POST /jobs/<job_name>` 发送 JSON 对象。按需设置 `Authorization: Bearer <token>`。继承 `Request` 的模型拒绝未知字段。[GreetRequest](../../../examples/flowdemo/core/steps/greetings.py) 为所有调用入口提供相同的默认值和约束。
 
 ### 响应字段
 
@@ -161,6 +161,6 @@ asyncio.run(main())
 
 ## 同端口提供页面
 
-在应用类中声明 `web_assets="flowdemo:static"`，安装包需包含 `index.html` 和静态资源。设置 `FLOWDEMO_TOKEN` 后运行 `flowdemo start service.web.enabled=true`，打开 `http://127.0.0.1:8080/`。浏览器用 `studio` 和服务令牌登录。页面和 CLI 共用 `/jobs/greet` 与服务令牌。浏览器响应精简了元数据。见[配置](configuration.md)和[页面示例](../start/web.md)。
+在应用类中声明 `web_assets="flowdemo:static"`，安装包需包含 `index.html` 和静态资源。如果前面的服务仍在运行，先执行 `flowdemo daemon stop`。设置 `FLOWDEMO_TOKEN` 后运行 `flowdemo start service.web.enabled=true`，打开 `http://127.0.0.1:8080/`。浏览器用 `studio` 和服务令牌登录。页面和 CLI 共用 `/jobs/greet` 与服务令牌。浏览器响应精简了元数据。见[配置](configuration.md)和[页面示例](../start/web.md)。
 
 [HTTP 实现](https://github.com/agentscope-ai/ReMe/blob/main/reme/app/services/http/server.py) · [内置 Job](builtin-jobs.md) · [文档首页](../index.md)

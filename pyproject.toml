@@ -107,7 +107,8 @@ show_missing = true
 skip_covered = true
 
 [tool.pyright]
-include = ["flowllm", "flowdemo/flowdemo", "examples/news/flowllm_news", "scripts", "tests"]
+include = ["flowllm", "examples/flowdemo", "scripts", "tests"]
+extraPaths = ["examples"]
 pythonVersion = "3.11"
 typeCheckingMode = "standard"
 
@@ -121,4 +122,4 @@ select = [
     "ASYNC", "SIM", "PIE", "PERF", "PT", "PGH", "RUF",
 ]
 [tool.ruff.lint.isort]
-known-first-party = ["flowllm"]
+known-first-party = ["flowdemo", "flowllm"]

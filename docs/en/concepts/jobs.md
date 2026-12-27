@@ -57,7 +57,7 @@ Expect `Hello Flow`, two `data` events and a `done` event with the complete resp
 
 ## Schedule an existing job
 
-Save as `timer.yaml` and run `flowdemo start config=timer.yaml`. The first greeting runs at startup. Later greetings use the same parameters.
+Save as `timer.yaml` and run `flowdemo start config=timer.yaml`. The first greeting runs at startup. Later greetings use the same parameters. When done, run `flowdemo daemon stop config=timer.yaml` in a second terminal from the launch directory.
 
 ```yaml
 extends:

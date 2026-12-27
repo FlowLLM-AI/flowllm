@@ -2,7 +2,7 @@
 
 [中文](../../zh/developers/embedding.md)
 
-Import [FlowDemo](../../../flowdemo/flowdemo/application.py) to run the same application inside a Python service or agent. The host controls startup and shutdown. The daemon and scheduler stay off by default.
+Import [FlowDemo](../../../examples/flowdemo/core/application.py) to run the same application inside a Python service or agent. The host controls startup and shutdown. The daemon and scheduler stay off by default.
 
 ## Call a job directly
 

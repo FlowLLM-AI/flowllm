@@ -42,7 +42,7 @@ Only `version`, `help` and `health_check` are public by default. See [deployment
 
 ## FlowLLM Machine plugin
 
-The [Machine plugin](../developers/plugins.md) adds `machine.machine_status`. To publish it, run `flowllm start jobs.machine.machine_status.expose=true`. Then call `flowllm machine_status 'sections=["memory"]' --json` and inspect `answer.sections.memory.status`, `data`, `reason` and `sampled_at`. Choose one or more distinct names in `sections`.
+The [Machine plugin](../developers/plugins.md) adds `machine.machine_status`. To publish it locally, set the same private `FLOWLLM_TOKEN` in both terminals and run `flowllm start jobs.machine.machine_status.expose=true`. Then call `flowllm machine_status 'sections=["memory"]' --json` and inspect `answer.sections.memory.status`, `data`, `reason` and `sampled_at`. Choose one or more distinct names in `sections`.
 
 `machine_status` accepts `system`, `cpu`, `memory`, `swap`, `gpu`, `disk` and `network`. Omit `sections` to request all sections. Add `--json` to CLI calls for the complete response including metadata.
 
@@ -119,7 +119,7 @@ Repeated `drain` or `resume` calls leave the requested state in place. An overla
 
 ## manage_task
 
-`flowllm manage_task action=types` lists registered task types. Run a direct task using `task NAME` or submit one from a scheduled Step. [Task example](../concepts/tasks.md)
+To manage tasks, enable `jobs.builtin.manage_task.expose=true` at startup with a service token. Anyone with the token can stop tasks and delete their records. `flowllm manage_task action=types` lists registered task types. Run a direct task using `task NAME` or submit one from a scheduled Step. [Task example](../concepts/tasks.md)
 
 | `action` | Other required fields | Optional fields and defaults | Result or behavior |
 | --- | --- | --- | --- |

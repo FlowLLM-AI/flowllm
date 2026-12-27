@@ -24,6 +24,7 @@ jobs:
     timeout-minutes: 10
     outputs:
       artifact-id: ${{ steps.upload.outputs.artifact-id }}
+      example-id: ${{ steps.example.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -32,12 +33,15 @@ jobs:
         with:
           python-version: '3.12'
           cache: pip
-          cache-dependency-path: pyproject.toml
+          cache-dependency-path: |
+            pyproject.toml
+            examples/pyproject.toml
       - run: python -m pip install build==1.6.1 twine==7.0.0 packaging
-      - name: Build the wheel from the source distribution
+      - name: Build both wheels from separate source distributions
         run: |
           python -m build
-          python -m twine check --strict dist/*
+          python -m build ./examples
+          python -m twine check --strict dist/* examples/dist/*
           sha256sum dist/* >> "$GITHUB_STEP_SUMMARY"
       - name: Check archive names and versions against the source and release tag
         run: |
@@ -46,6 +50,12 @@ jobs:
             args+=(--tag "$GITHUB_REF_NAME")
           fi
           python scripts/check_distributions.py "${args[@]}"
+      - id: example
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: example-wheel
+          path: examples/dist/*.whl
+          if-no-files-found: error
       - id: upload
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -74,7 +84,9 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
           cache: pip
-          cache-dependency-path: pyproject.toml
+          cache-dependency-path: |
+            pyproject.toml
+            examples/pyproject.toml
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           artifact-ids: ${{ needs.build.outputs.artifact-id }}
@@ -97,24 +109,32 @@ jobs:
           test -s help.json
           python -I - <<'PY'
           from importlib.resources import files
+          from importlib.util import find_spec
+          assert find_spec("flowdemo") is None
           from flowllm import FlowLLM
           assert files("flowllm").joinpath("py.typed").is_file()
-          assert files("flowllm").joinpath("default.yaml").is_file()
+          assert files("flowllm").joinpath("builtin/config/default.yaml").is_file()
           assert files("flowllm.plugins.machine").joinpath("plugin.yaml").is_file()
           config = FlowLLM.plan({}, managed=True).config
           assert config.plugins == ["machine"]
           assert not config.jobs["machine_status"].expose
           assert {"version", "machine_status", "manage_service"} <= config.jobs.keys()
           PY
-      - name: Install test tools
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.build.outputs.example-id }}
+          path: ${{ runner.temp }}/demo
+      - name: Install the verified example wheel and test tools
+        working-directory: ${{ runner.temp }}
         run: |
-          wheel=(dist/*.whl)
-          python -m pip install "${wheel[0]}[dev]" ./flowdemo ./examples/news
+          wheel=("$GITHUB_WORKSPACE"/dist/*.whl)
+          python -m pip install "${wheel[0]}[dev]" demo/*.whl
           python -m pip check
       - name: Run unit and integration tests against the installed wheel
         working-directory: ${{ runner.temp }}
         run: |
           flowdemo run greet name=Flow
+          flowdemo run 'plugins=["news"]' news_report 'sources=["A","B","A"]'
           flowllm run 'plugins=["news"]' news_report 'sources=["A","B","A"]'
           python -m pytest "$GITHUB_WORKSPACE/tests" -q --import-mode=importlib \
             --cov --cov-config="$GITHUB_WORKSPACE/pyproject.toml" \

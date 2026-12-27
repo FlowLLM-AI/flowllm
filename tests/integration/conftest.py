@@ -3,9 +3,10 @@
 import json
 import os
 import subprocess
-import sys
+import sysconfig
 import time
 from contextlib import contextmanager
+from pathlib import Path
 
 import httpx
 import pytest
@@ -19,12 +20,10 @@ def serve(tmp_path, unused_tcp_port):
         env = dict(os.environ, FLOWLLM_TOKEN="other-app", FLOWDEMO_TOKEN="other-app")
         env[f"{name.upper()}_TOKEN"] = token
         env[f"{name.upper()}_URL"] = url
-        command = [sys.executable, "-m", "flowllm"]
-        if name == "flowdemo":
-            command = [sys.executable, "-c", "from flowdemo import FlowDemo; FlowDemo.cli()"]
+        command = Path(sysconfig.get_path("scripts")) / name
 
         def cli(*args):
-            output = subprocess.check_output([*command, *args, "--json"], env=env, cwd=tmp_path, timeout=15)
+            output = subprocess.check_output([command, *args, "--json"], env=env, cwd=tmp_path, timeout=15)
             return json.loads(output)
 
         # An explicit server override must not change how a separate CLI finds its token.
@@ -32,7 +31,7 @@ def serve(tmp_path, unused_tcp_port):
         if "service.token_env=DEMO_TOKEN" in options:
             server = dict(env, FLOWDEMO_TOKEN="unused", DEMO_TOKEN=token)
         process = subprocess.Popen(
-            [*command, "start", f"service.port={unused_tcp_port}", *options], env=server, cwd=tmp_path
+            [command, "start", f"service.port={unused_tcp_port}", *options], env=server, cwd=tmp_path
         )
         try:
             with httpx.Client(

@@ -85,7 +85,7 @@
     ─────────────────────────────           ──────────────────────────────
     git clone …                    复制     flowdemo greet name=Flow    复制
     cd flowllm
-    pip install -e ./flowdemo               示例结果 · answer
+    pip install -e ./examples               示例结果 · answer
     flowdemo start                 复制     Hello, Flow!
 
     完整安装指南 ›                          查看接口参数 ›    停止示例 ›
@@ -134,7 +134,7 @@ CLI / HTTP / MCP → HttpService ─┐
 进程内 Python SDK ──────────────┘                  Job      Step      Component     answer
 ```
 
-第一步跟随上方接口切换。CLI、HTTP 显示 `POST /jobs/greet`，MCP 显示 `/mcp`，SDK 显示 `app.call`。选中 Job 看 [YAML 里的步骤顺序](../flowdemo/flowdemo/default.yaml)，选中 Step 看 [GreetStep 的输入和执行方法](../flowdemo/flowdemo/greetings.py)，选中组件看 `languages` 与 `greet` 如何共用 `Greeter`。选中 SDK 时路径从应用开始。读者可以直接进入[核心概念与架构](../docs/zh/concepts/architecture.md)或[开发第一个应用](../docs/zh/developers/first-app.md)。
+第一步跟随上方接口切换。CLI、HTTP 显示 `POST /jobs/greet`，MCP 显示 `/mcp`，SDK 显示 `app.call`。选中 Job 看 [YAML 里的步骤顺序](../examples/flowdemo/builtin/config/default.yaml)，选中 Step 看 [GreetStep 的输入和执行方法](../examples/flowdemo/core/steps/greetings.py)，选中组件看 `languages` 与 `greet` 如何共用 `Greeter`。选中 SDK 时路径从应用开始。读者可以直接进入[核心概念与架构](../docs/zh/concepts/architecture.md)或[开发第一个应用](../docs/zh/developers/first-app.md)。
 
 下方提供架构、开发和三种扩展示例入口。「边生成边显示」和「每天定时运行」指向[同一篇的不同章节](../docs/zh/concepts/jobs.md)，「重启 Worker 后继续计算」指向[独立任务](../docs/zh/concepts/tasks.md)。用文字标清这些是扩展示例，默认 FlowDemo 只提供问候和查语言两个业务 Job。
 
@@ -153,7 +153,7 @@ CLI / HTTP / MCP → HttpService ─┐
 | Tab | Group · 侧栏分组 | 文档顺序 |
 | --- | --- | --- |
 | [快速开始](../docs/zh/index.md) | 开始使用 · First steps | [01 认识 FlowLLM](../docs/zh/index.md) → [02 安装与启动](../docs/zh/start/quickstart.md) |
-| [快速开始](../docs/zh/index.md) | 动手实践 · Hands-on examples | [03 FlowDemo 示例](../flowdemo/README_ZH.md) → [04 体验 Web 页面](../docs/zh/start/web.md) |
+| [快速开始](../docs/zh/index.md) | 动手实践 · Hands-on examples | [03 FlowDemo 示例](../examples/README_ZH.md) → [04 体验 Web 页面](../docs/zh/start/web.md) |
 | [工作原理](../docs/zh/concepts/architecture.md) | 应用结构 · Application structure | [05 核心概念与架构](../docs/zh/concepts/architecture.md) → [06 Step 与组件](../docs/zh/concepts/steps.md) |
 | [工作原理](../docs/zh/concepts/architecture.md) | 执行方式 · Execution | [07 Job 与调度](../docs/zh/concepts/jobs.md) → [08 独立任务](../docs/zh/concepts/tasks.md) |
 | [使用手册](../docs/zh/guide/skill.md) | Agent 接入 · Agent integration | [09 编写 Skill](../docs/zh/guide/skill.md) → [10 接入 Agent](../docs/zh/guide/agents.md) |
@@ -215,7 +215,7 @@ FlowLLM    搜索文档       快速开始    工作原理    使用手册    �
 | 首页 | [首页模板](landing.mjs) | `./` | `zh/` |
 | 文章 | `docs/{en,zh}/<tab>/<key>.md` | `concepts/jobs/` 等 | `zh/concepts/jobs/` 等 |
 | 认识 FlowLLM | `docs/{en,zh}/index.md` | `start/overview/` | `zh/start/overview/` |
-| FlowDemo 示例 | `flowdemo/README{,_ZH}.md` | `start/flowdemo/` | `zh/start/flowdemo/` |
+| FlowDemo 示例 | `examples/README{,_ZH}.md` | `start/flowdemo/` | `zh/start/flowdemo/` |
 | 项目 README | `README{,_ZH}.md` | `developers/readme/` | `zh/developers/readme/` |
 | 贡献指南 | `CONTRIBUTING{,_ZH}.md` | `developers/contributing/` | `zh/developers/contributing/` |
 
@@ -240,7 +240,7 @@ FlowLLM    搜索文档       快速开始    工作原理    使用手册    �
 | HTTP、MCP、SDK、返回值 | [调用接口](../docs/zh/reference/interfaces.md) 的 `http`、`mcp`、`sdk`、`response` | 接口切换与预期结果 |
 | Skill 与参数检查 | [手写指南](../docs/zh/guide/skill.md) 的 `inspect`、`excerpt` | 首页预览与 Markdown 两个视图 |
 | Agent 示例命令 | [接入 Agent](../docs/zh/guide/agents.md) 的 `agent` | 先查语言，再按所在页面的语言发送问候 |
-| Step 源码、应用配置 | [README](../README_ZH.md) 的 `tool`，对照[示例源码](../flowdemo/flowdemo/greetings.py)与[配置](../flowdemo/flowdemo/default.yaml) | 架构分镜。请求路径与 Job 名取自同一示例 |
+| Step 源码、应用配置 | [README](../README_ZH.md) 的 `tool`，对照[示例源码](../examples/flowdemo/core/steps/greetings.py)与[配置](../examples/flowdemo/builtin/config/default.yaml) | 架构分镜。请求路径与 Job 名取自同一示例 |
 | 原文与翻译 | [中文](../docs/zh/index.md)、[英文](../docs/en/index.md) 对应 Markdown 和仓库三组镜像文件 | 正文、页内目录、站内搜索和源码链接 |
 
 保留现有静态构建和 GitHub Pages 工作流。[构建脚本](build.mjs)负责校验与生成，[页面模板](pages.mjs)负责导航与阅读布局，[首页模板](landing.mjs)和[插图](art.mjs)负责产品展示。样式沿用 [全站](assets/base.css)、[首页](assets/landing.css)、[正文](assets/docs.css) 三个文件的分工。

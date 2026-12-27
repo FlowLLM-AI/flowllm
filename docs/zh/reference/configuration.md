@@ -2,7 +2,7 @@
 
 [English](../../en/reference/configuration.md)
 
-保存为 `app.yaml`。此例继承 [FlowDemo 默认配置](../../../flowdemo/flowdemo/default.yaml)。[FlowLLM 默认配置](../../../flowllm/builtin/config/default.yaml)选择 Machine 插件。两个应用共享[框架默认配置](https://github.com/agentscope-ai/ReMe/blob/main/reme/app/builtin/config/default.yaml)。
+保存为 `app.yaml`。此例继承 [FlowDemo 默认配置](../../../examples/flowdemo/builtin/config/default.yaml)。[FlowLLM 默认配置](../../../flowllm/builtin/config/default.yaml)选择 Machine 插件。两个应用共享[框架默认配置](https://github.com/agentscope-ai/ReMe/blob/main/reme/app/builtin/config/default.yaml)。
 
 ```yaml
 extends:
@@ -34,7 +34,7 @@ flowdemo start config=app.yaml
 
 ## 配置从哪里来
 
-`Application.backends` 列出直接定义 `@register` 实现的 Python 模块。`Application.defaults` 指向打包的 YAML 资源，例如 `flowdemo:default.yaml`。[FlowDemo 应用](../../../flowdemo/flowdemo/application.py) 用 `web_assets` 声明静态文件。
+`Application.backends` 列出直接定义 `@register` 实现的 Python 模块。`Application.defaults` 指向打包的 YAML 资源，例如 `flowdemo:builtin/config/default.yaml`。[FlowDemo 应用](../../../examples/flowdemo/core/application.py) 用 `web_assets` 声明静态文件。
 
 1. 省略 `config` 时读取应用提供的默认文件。指定文件后读取该文件。需要叠加在默认配置上时，文件内写 `extends: [default]`，或者在命令行使用 `config=default,app.yaml`。
 2. 多个配置文件按顺序合并插件选择。命令行传入 `plugins='["news"]'` 可整体替换选择，`plugins='[]'` 表示不选插件。框架展开 `requires`，每个依赖只加载一次。
@@ -81,7 +81,7 @@ CLI 读取启动目录中的 `.env`。仅导入 Python 包不会加载该文件�
 
 每行使用 `KEY=value`。支持空行、注释、单引号、双引号和可选的 `export ` 前缀。值按字面读取，不展开变量或运行命令。避免将密钥写入命令行、YAML 和版本库。
 
-优先级从高到低为 `--env-file` 指定的覆盖文件、启动时的进程环境、自动发现的 `.env`、应用默认值。覆盖文件必须存在。`service.port=8090` 这类参数仍按原规则覆盖 YAML。
+优先级从高到低为 `--env-file` 指定的覆盖文件、启动时的进程环境、自动发现的 `.env`、应用默认值。覆盖文件必须存在。尝试下方命令前，把仓库根目录的 `example.env` 复制为 `private.env`，在其中设置 `FLOWDEMO_URL=http://127.0.0.1:8090`。客户端调用也使用 `--env-file private.env`。`service.port=8090` 这类参数仍按原规则覆盖 YAML。
 
 ```sh
 flowdemo start --env-file private.env service.port=8090

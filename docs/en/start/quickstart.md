@@ -13,7 +13,7 @@ Run these commands in terminal A. FlowDemo depends directly on `reme-ai`. To wor
 ```sh
 git clone https://github.com/FlowLLM-AI/flowllm.git
 cd flowllm
-pip install -e ./flowdemo
+pip install -e ./examples
 ```
 
 <details>
@@ -23,11 +23,11 @@ Once you’re in the repository root, you can replace the last line with any one
 
 | Goal | Install command | What changes |
 | --- | --- | --- |
-| Choose a Python interpreter | `python -m pip install -e ./flowdemo` | Uses the pip that belongs to the current `python` |
-| Create a virtual environment | `python3 -m venv .venv && source .venv/bin/activate && pip install -e ./flowdemo` | In terminal B, run `source .venv/bin/activate` from the repository root too |
-| Use uv | `uv pip install -e ./flowdemo` | Installs into your active virtual environment with uv |
-| Install a regular copy | `pip install ./flowdemo` | Reinstall after changing the source |
-| Develop and test | `pip install -e '.[dev]' -e ./flowdemo` | Includes testing, type checking and formatting tools |
+| Choose a Python interpreter | `python -m pip install -e ./examples` | Uses the pip that belongs to the current `python` |
+| Create a virtual environment | `python3 -m venv .venv && source .venv/bin/activate && pip install -e ./examples` | In terminal B, run `source .venv/bin/activate` from the repository root too |
+| Use uv | `uv pip install -e ./examples` | Installs into your active virtual environment with uv |
+| Install a regular copy | `pip install ./examples` | Reinstall after changing the source |
+| Develop and test | `pip install -e '.[dev]' -e ./examples` | Includes testing, type checking and formatting tools |
 
 </details>
 
@@ -156,7 +156,7 @@ The CLI first tries to parse the value after `=` as JSON. Keep the double quotes
 
 ### What to try next
 
-[FlowDemo](../../../flowdemo/README.md) shows the same call over CLI, HTTP, MCP and Python. You can also [try the web page](web.md). Before you [connect an agent](../guide/agents.md), inspect the live schema in terminal B.
+[FlowDemo](../../../examples/README.md) shows the same call over CLI, HTTP, MCP and Python. You can also [try the web page](web.md). Before you [connect an agent](../guide/agents.md), inspect the live schema in terminal B.
 
 ```sh
 flowdemo help name=greet

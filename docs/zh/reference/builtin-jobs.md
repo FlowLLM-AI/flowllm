@@ -42,7 +42,7 @@ CLI、HTTP 和 MCP 返回服务端版本，进程内 SDK 返回本机安装的�
 
 ## FlowLLM 的 Machine 插件
 
-[Machine 插件](../developers/plugins.md)提供 `machine.machine_status`。执行 `flowllm start jobs.machine.machine_status.expose=true` 开放此 Job，再调用 `flowllm machine_status 'sections=["memory"]' --json`，查看 `answer.sections.memory` 下的 `status`、`data`、`reason` 和 `sampled_at`。`sections` 需传一个或多个不重复的名称。
+[Machine 插件](../developers/plugins.md)提供 `machine.machine_status`。先在两个终端设置相同的私密 `FLOWLLM_TOKEN`，执行 `flowllm start jobs.machine.machine_status.expose=true` 在本机开放此 Job，再调用 `flowllm machine_status 'sections=["memory"]' --json`，查看 `answer.sections.memory` 下的 `status`、`data`、`reason` 和 `sampled_at`。`sections` 需传一个或多个不重复的名称。
 
 `machine_status` 支持 `system`、`cpu`、`memory`、`swap`、`gpu`、`disk` 和 `network`。省略 `sections` 以请求全部。CLI 加 `--json` 可获取含元数据的完整响应。
 
@@ -119,7 +119,7 @@ HTTP 和 MCP 都先发出重启回执，再通知守护进程切换 Worker。回
 
 ## manage_task
 
-`flowllm manage_task action=types` 列出注册的任务类型。手动执行使用 `task NAME`，自动提交由定时 Step 完成。[Task 示例](../concepts/tasks.md)
+管理任务前，请配置服务令牌并在启动时指定 `jobs.builtin.manage_task.expose=true`。持有令牌的客户端可以停止任务、删除记录。`flowllm manage_task action=types` 列出注册的任务类型。手动执行使用 `task NAME`，自动提交由定时 Step 完成。[Task 示例](../concepts/tasks.md)
 
 | `action` | 其他必填参数 | 可选参数及默认值 | 返回内容或行为 |
 | --- | --- | --- | --- |

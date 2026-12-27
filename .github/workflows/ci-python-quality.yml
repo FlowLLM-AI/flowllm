@@ -27,7 +27,9 @@ jobs:
         with:
           python-version: '3.12'
           cache: pip
-          cache-dependency-path: pyproject.toml
+          cache-dependency-path: |
+            pyproject.toml
+            examples/pyproject.toml
       - name: Validate GitHub Actions
         env:
           ACTIONLINT_VERSION: 1.7.12
@@ -40,6 +42,6 @@ jobs:
           tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" actionlint
           "$RUNNER_TEMP/actionlint"
       - name: Install development tools
-        run: python -m pip install '.[dev]' ./flowdemo
+        run: python -m pip install '.[dev]' ./examples
       - run: pre-commit run --all-files --show-diff-on-failure
       - run: python -m pyright

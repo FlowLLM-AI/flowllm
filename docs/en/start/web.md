@@ -30,12 +30,12 @@ The CLI prints `你好，Lin！`. Both clients run `GreetStep` with the same tok
 
 | Client | Request | Access |
 | --- | --- | --- |
-| [Web form](../../../flowdemo/flowdemo/static/assets/demo.js) | `POST /jobs/greet` | The browser uses the service token as the password. |
+| [Web form](../../../examples/flowdemo/static/assets/demo.js) | `POST /jobs/greet` | The browser uses the service token as the password. |
 | CLI | `POST /jobs/greet` | The CLI reads the same token from `FLOWDEMO_TOKEN`. |
 
 ## Inspect the code and stop the service
 
-The [application](../../../flowdemo/flowdemo/application.py) declares its static assets. The [configuration](../../../flowdemo/flowdemo/default.yaml) lists the jobs available to the page. In terminal B, return to the launch directory and stop this instance.
+The [application](../../../examples/flowdemo/core/application.py) declares its static assets. The [configuration](../../../examples/flowdemo/builtin/config/default.yaml) lists the jobs available to the page. In terminal B, return to the launch directory and stop this instance.
 
 ```sh
 flowdemo daemon stop workspace.root=.flowdemo-web

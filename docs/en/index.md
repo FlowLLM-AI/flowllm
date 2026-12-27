@@ -4,15 +4,15 @@
 
 FlowLLM is the reference app for `reme.app`, the application framework distributed in `reme-ai`. Its [Machine plugin](developers/plugins.md) collects host metrics on demand. This guide teaches the framework through that plugin and a separate greeting app.
 
-[FlowDemo](../../flowdemo/README.md) is a small app built with the framework. It has two operations, called **jobs**. `languages` lists the languages you can use and `greet` returns a greeting. Both jobs use the same [Python component](../../flowdemo/flowdemo/greetings.py).
+[FlowDemo](../../examples/README.md) is a small app built with the framework. It adds two **jobs** to the framework defaults. `languages` lists the languages you can use and `greet` returns a greeting. Both jobs use the same [Python component](../../examples/flowdemo/core/components/greeter.py).
 
 ![One greeting job through CLI, MCP, HTTP and SDK](../figure/flowllm-design-animated.svg)
 
 ## Get started
 
-[Install and run](start/quickstart.md) · Start `flowdemo start` in one terminal and run `flowdemo greet name=Flow` in another. Look for `Hello, Flow!`. The separate `flowllm start` command runs the reference app after you install it with `pip install -e .`.
+[Install and run](start/quickstart.md) · Start `flowdemo start` in one terminal and run `flowdemo greet name=Flow` in another. Look for `Hello, Flow!`. To switch to the reference app, stop the demo with `flowdemo daemon stop` in its launch directory. Then run `pip install -e .` and `flowllm start` in the repository root.
 
-- [FlowDemo example](../../flowdemo/README.md) · Change the language and compare four ways to call the same job.
+- [FlowDemo example](../../examples/README.md) · Change the language and compare four ways to call the same job.
 - [Try the web page](start/web.md) · Submit a form and check the same result from your terminal.
 
 ## How it works

@@ -2,14 +2,15 @@
 
 from reme.app import Application
 
-from . import greetings
-from ._version import __version__
+from .._version import __version__
+from .components import greeter
+from .steps import greetings
 
 
 class FlowDemo(Application):
     app_name = "flowdemo"
     version = __version__
     logo = "FlowDemo"
-    defaults = "flowdemo:default.yaml"
+    defaults = "flowdemo:builtin/config/default.yaml"
     web_assets = "flowdemo:static"
-    backends = (greetings,)
+    backends = (greeter, greetings)

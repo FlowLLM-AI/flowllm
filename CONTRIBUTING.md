@@ -11,7 +11,7 @@ In a pull request, describe the user-visible change and how you tested it. When 
 Use Python 3.11+ on Linux or macOS. Both applications depend on `reme-ai` 0.5.x. Install the reference app and the greeting demo together.
 
 ```sh
-python -m pip install -e '.[dev]' -e ./flowdemo
+python -m pip install -e '.[dev]' -e ./examples
 python -m pip check
 ```
 
@@ -24,8 +24,8 @@ Read the [development conventions](AGENTS.md). Framework changes and general reg
 | [FlowLLM](flowllm/) | Public imports, package metadata and CLI entry points |
 | [Shared application framework](https://github.com/agentscope-ai/ReMe/tree/main/reme/app) | Registry, requests, configuration, components, jobs, services, plugins and tasks |
 | [Machine plugin](flowllm/plugins/machine/) | Optional host metrics, input validation and probes |
-| [News plugin](examples/news/) | Installable example with its own entry point and manifest |
-| [Example](flowdemo/) / [Tests](tests/) | Installable FlowDemo package, unit tests, and cross-process checks |
+| [News plugin](examples/flowdemo/plugins/news/) | Optional plugin bundled with FlowDemo and registered for both applications |
+| [Example](examples/) / [Tests](tests/) | Installable FlowDemo package, unit tests, and cross-process checks |
 
 ## Add an application job
 
@@ -49,17 +49,17 @@ python -m pytest tests -q --cov
 
 Review changes made by the hooks. Check untracked files with `pre-commit run --files path/to/file`.
 
-The [test workflow](.github/workflows/ci-python-tests.yml) installs the built wheel on Python 3.11, 3.12 and 3.13. A second Python 3.11 run pins each direct runtime dependency to its minimum in `pyproject.toml`. Use a clean Python 3.11 environment to test FlowDemo with the same minimum versions.
+The [test workflow](.github/workflows/ci-python-tests.yml) installs both built wheels outside the checkout on Python 3.11, 3.12 and 3.13. A second Python 3.11 run pins each direct runtime dependency to its minimum in `pyproject.toml`. Use a clean Python 3.11 environment to test FlowDemo with the same minimum versions.
 
 ```sh
 python -m pip install packaging
 constraints=$(mktemp)
 python scripts/minimum_dependencies.py > "$constraints"
-python -m pip install -c "$constraints" -e '.[dev]' -e ./flowdemo
+python -m pip install -c "$constraints" -e '.[dev]' -e ./examples
 python -m pytest tests/integration/test_flowdemo.py -q
 ```
 
-Use isolated workspaces and test credentials. [FlowLLM integration tests](tests/integration/test_flowllm.py) check CLI, HTTP and MCP access to host metrics. [FlowDemo tests](tests/integration/test_flowdemo.py) cover greetings and credentials. Test daemon, CLI and scheduler lifecycle changes in ReMe.
+Use isolated workspaces and test credentials. [FlowLLM integration tests](tests/integration/test_flowllm.py) check CLI, HTTP and MCP access to host metrics. [FlowDemo tests](tests/integration/test_flowdemo.py) cover greetings, credentials and the optional News plugin in both apps. Test daemon, CLI and scheduler lifecycle changes in ReMe.
 
 ## Documentation and examples
 
@@ -69,7 +69,7 @@ Run `flowdemo start` in terminal A. In terminal B verify `flowdemo health_check`
 
 ### Preview GitHub Pages
 
-The [website](website/) builds the README and contribution pages from `README.md` and `CONTRIBUTING.md` in the repository root. The Chinese pages use `README_ZH.md` and `CONTRIBUTING_ZH.md`. FlowDemo pages come from `flowdemo/`. The homepage uses code blocks marked with `<!-- example … -->` in the bilingual guides.
+The [website](website/) builds the README and contribution pages from `README.md` and `CONTRIBUTING.md` in the repository root. The Chinese pages use `README_ZH.md` and `CONTRIBUTING_ZH.md`. FlowDemo pages come from `examples/`. The homepage uses code blocks marked with `<!-- example … -->` in the bilingual guides.
 
 Add new guides as matching files under `docs/en/<tab>/<page>.md` and `docs/zh/<tab>/<page>.md` with reciprocal language links. Register the page in one group in the [navigation tree](website/navigation.mjs), then update both indexes and the [site tests](website/tests/site.test.mjs).
 
@@ -88,11 +88,12 @@ Open `http://127.0.0.1:4178/`. Rebuild after editing. Keep `website/dist/` out o
 
 ## Build and release
 
-Build from a clean checkout and empty `dist/` directory. The [archive check](scripts/check_distributions.py) compares the packaged application, Machine plugin and YAML resources with their sources. The framework is installed separately through the `reme-ai` dependency.
+Start with empty `dist/` and `examples/dist/` directories. The [archive check](scripts/check_distributions.py) verifies that each package contains only its own code, resources and entry points. FlowDemo in `examples/dist/` is for testing only. Release only the FlowLLM files in `dist/`.
 
 ```sh
 python -m build
-python -m twine check --strict dist/*
+python -m build ./examples
+python -m twine check --strict dist/* examples/dist/*
 python scripts/check_distributions.py
 ```
 

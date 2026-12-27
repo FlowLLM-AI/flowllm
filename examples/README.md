@@ -2,7 +2,7 @@
 
 [简体中文](README_ZH.md)
 
-FlowDemo is a bilingual greeting app built with `reme.app`. The `languages` and `greet` jobs share a [Greeter](flowdemo/greetings.py) and a single [application configuration](flowdemo/default.yaml).
+FlowDemo is a bilingual greeting app built with `reme.app`. The `languages` and `greet` jobs share a [Greeter](flowdemo/core/components/greeter.py) and a single [application configuration](flowdemo/builtin/config/default.yaml).
 
 ## Quickstart
 
@@ -11,7 +11,7 @@ Open two terminals on Linux or macOS and use the same Python 3.11+ environment i
 **1. Install from the FlowLLM repository root**
 
 ```sh
-pip install -e ./flowdemo
+pip install -e ./examples
 ```
 
 **2. Start FlowDemo in terminal A and leave it running**
@@ -48,6 +48,16 @@ The first command returns `["en", "zh"]`. The second prints `Hello, Flow!`. Try 
 | Complete response | `flowdemo greet name=Flow --json` | `answer` contains the greeting and `metadata.job` is `greet` |
 
 The [interface examples](../docs/en/reference/interfaces.md) call the same job from CLI, HTTP, MCP and Python. The [web form](../docs/en/start/web.md) uses the same validation rules.
+
+## Try the optional News plugin
+
+[News](flowdemo/plugins/news/) ships with FlowDemo. The default service exposes greeting and built-in jobs. In terminal B, run a separate count without changing the service in terminal A.
+
+```sh
+flowdemo run 'plugins=["news"]' news_report 'sources=["A","B","A"]'
+```
+
+The result is `{"A": 2, "B": 1}`. The plugin only counts items supplied in the request. See the [plugin guide](../docs/en/developers/plugins.md) to enable it in FlowDemo and FlowLLM services.
 
 ## Connect an agent
 

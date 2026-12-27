@@ -1,6 +1,6 @@
 from reme.app import BaseStep, Ref, Request, register
 
-from flowllm_news.components.counter import SourceCounter
+from ..components.counter import SourceCounter
 
 
 class Report(Request):

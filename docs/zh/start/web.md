@@ -30,12 +30,12 @@ CLI 也会输出 `你好，Lin！`。两种请求都执行 `GreetStep`，同一�
 
 | 入口 | 请求 | 权限 |
 | --- | --- | --- |
-| [浏览器表单](../../../flowdemo/flowdemo/static/assets/demo.js) | `POST /jobs/greet` | 浏览器使用服务令牌登录 |
+| [浏览器表单](../../../examples/flowdemo/static/assets/demo.js) | `POST /jobs/greet` | 浏览器使用服务令牌登录 |
 | CLI | `POST /jobs/greet` | CLI 从 `FLOWDEMO_TOKEN` 读取同一个令牌 |
 
 ## 查看实现并停止服务
 
-[应用定义](../../../flowdemo/flowdemo/application.py)声明静态资源目录。[应用配置](../../../flowdemo/flowdemo/default.yaml)声明对外开放的 Job。在终端 B 回到启动目录，停止这次示例使用的服务。
+[应用定义](../../../examples/flowdemo/core/application.py)声明静态资源目录。[应用配置](../../../examples/flowdemo/builtin/config/default.yaml)声明对外开放的 Job。在终端 B 回到启动目录，停止这次示例使用的服务。
 
 ```sh
 flowdemo daemon stop workspace.root=.flowdemo-web

@@ -2,11 +2,11 @@
 
 [中文](../../zh/developers/first-app.md)
 
-Use [FlowDemo](../../../flowdemo/) as a working project. [Install it](../start/quickstart.md), run a greeting, then follow these three files to build your own application.
+Use [FlowDemo](../../../examples/) as a working project. [Install it](../start/quickstart.md), run a greeting, then follow these files to build your own application.
 
 ## Define the request and behavior
 
-[The greeting module](../../../flowdemo/flowdemo/greetings.py) declares the input fields once. Each request gets a new Step. Both steps use the same Greeter in this application.
+[The greeting module](../../../examples/flowdemo/core/steps/greetings.py) declares the input fields once. Each request gets a new Step. Both steps use the same [Greeter](../../../examples/flowdemo/core/components/greeter.py) in this application.
 
 ```python
 class GreetRequest(Request):
@@ -27,21 +27,28 @@ class GreetStep(BaseStep):
 
 ## Declare the application
 
-The [entry point](../../../flowdemo/flowdemo/application.py) selects implementation modules with `backends`. The loader collects the classes declared and decorated in each module. `__all__` controls ordinary Python exports. Import `Application` from `reme.app`. Point the console script at `flowdemo:FlowDemo.cli`.
+The [entry point](../../../examples/flowdemo/core/application.py) selects implementation modules with `backends`. The loader collects the classes declared and decorated in each module. `__all__` controls ordinary Python exports. Import `Application` from `reme.app`. Point the console script at `flowdemo:FlowDemo.cli`.
 
 ```python
+from reme.app import Application
+
+from .._version import __version__
+from .components import greeter
+from .steps import greetings
+
+
 class FlowDemo(Application):
     app_name = "flowdemo"
     version = __version__
     logo = "FlowDemo"
-    defaults = "flowdemo:default.yaml"
+    defaults = "flowdemo:builtin/config/default.yaml"
     web_assets = "flowdemo:static"
-    backends = (greetings,)
+    backends = (greeter, greetings)
 ```
 
 ## Configure jobs
 
-The [application defaults](../../../flowdemo/flowdemo/default.yaml) select a backend for each instance. `Ref(Greeter)` automatically selects the default instance.
+The [application defaults](../../../examples/flowdemo/builtin/config/default.yaml) select a backend for each instance. `Ref(Greeter)` automatically selects the default instance.
 
 ```yaml
 # Both jobs use the same local Greeter instance named default.
@@ -81,8 +88,8 @@ If authentication is enabled, add `-H "Authorization: Bearer $FLOWDEMO_TOKEN"` t
 
 Use the same `reme-ai` dependency in your own package.
 
-1. Create a project directory called `myapp/`. Copy `pyproject.toml`, `README.md` and the inner `flowdemo/` package from [FlowDemo](../../../flowdemo/) into it. Rename the inner package to `myapp/`.
-2. Replace `flowdemo` with `myapp` and `FlowDemo` with `MyApp` in `pyproject.toml`, `myapp/application.py` and `myapp/__init__.py`. The CLI entry is `myapp:MyApp.cli`. Set the version in `myapp/_version.py`, the logo on `MyApp` and defaults in `myapp/default.yaml`. The new app name selects `MYAPP_TOKEN`, `MYAPP_URL` and the `myapp.plugins` entry point group.
+1. Create a project directory called `myapp/`. Copy `pyproject.toml`, `README.md` and the inner `flowdemo/` package from [FlowDemo](../../../examples/) into it. Rename the inner package to `myapp/`. For a greeting-only application, remove `myapp/plugins/`, both plugin entry point tables and the News package-data line.
+2. If keeping News, remove the `flowllm.plugins` entry to avoid publishing the same plugin name twice. Replace `flowdemo` with `myapp` and `FlowDemo` with `MyApp` in `pyproject.toml`, `myapp/core/application.py` and `myapp/__init__.py`. The CLI entry is `myapp:MyApp.cli`. Set the version in `myapp/_version.py`, the logo on `MyApp` and defaults in `myapp/builtin/config/default.yaml`. The new app name selects `MYAPP_TOKEN`, `MYAPP_URL` and the `myapp.plugins` entry point group.
 3. Run these commands in the new project directory containing `pyproject.toml`.
 
 ```sh
@@ -97,6 +104,6 @@ myapp greet name=Flow language=en
 myapp daemon stop
 ```
 
-Once you see `Hello, Flow!`, write your own components and steps in `myapp/greetings.py` and assemble jobs in `myapp/default.yaml`.
+Once you see `Hello, Flow!`, write your own components in `myapp/core/components/` and steps in `myapp/core/steps/` and assemble jobs in `myapp/builtin/config/default.yaml`.
 
 Next → [Write an agent Skill](../guide/skill.md) · [Documentation](../index.md)

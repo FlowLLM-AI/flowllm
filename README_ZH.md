@@ -39,18 +39,18 @@ FlowLLM 是基于 `reme.app` 的参考应用。它只提供应用配置和 Machi
 
 ## 快速开始
 
-[FlowDemo](https://flowllm-ai.github.io/flowllm/zh/start/flowdemo/) 是一个用来练习的双语问候应用。它提供两个 **Job**，`languages` 列出支持的语言，`greet` 用指定语言问候用户。
+[FlowDemo](https://flowllm-ai.github.io/flowllm/zh/start/flowdemo/) 是一个用来练习的双语问候应用。默认提供两个 **Job**，`languages` 列出支持的语言，`greet` 用指定语言问候用户。
 
 在 Linux 或 macOS 上打开两个终端，使用同一个 Python 3.11+ 环境。运行示例无需模型或 API Key。
 
-下面的安装命令会安装依赖的 `reme-ai` 包。若要验证当前工作区里的框架改动，先完成[源码安装](https://flowllm-ai.github.io/flowllm/zh/developers/contributing/)。
+下面的命令会安装 FlowDemo、依赖的 `reme-ai` 包和可选的 [News 插件](https://flowllm-ai.github.io/flowllm/zh/developers/plugins/)。FlowDemo 和 FlowLLM 都可以选用 News，默认不加载。若要验证当前工作区里的框架改动，先完成[源码安装](https://flowllm-ai.github.io/flowllm/zh/developers/contributing/)。
 
 **终端 A · 安装并启动 FlowDemo**
 
 ```sh
 git clone https://github.com/FlowLLM-AI/flowllm.git
 cd flowllm
-pip install -e ./flowdemo
+pip install -e ./examples
 ```
 
 ```sh
@@ -161,7 +161,7 @@ flowdemo daemon stop
 
 ## 从示例到自己的应用
 
-以 `greet` 为例。[应用配置](flowdemo/flowdemo/default.yaml)把这个 Job 交给 `GreetStep` 执行。每次请求都会创建一个新的 Step，`Ref(Greeter)` 让它复用应用里的问候组件。
+以 `greet` 为例。[应用配置](examples/flowdemo/builtin/config/default.yaml)把这个 Job 交给 `GreetStep` 执行。每次请求都会创建一个新的 Step，`Ref(Greeter)` 让它复用应用里的问候组件。
 
 <!-- example tool -->
 
@@ -175,7 +175,7 @@ class GreetStep(BaseStep):
         return self.greeter.greet(ctx.request.name, ctx.request.language)
 ```
 
-试着把 [`Greeter.templates`](flowdemo/flowdemo/greetings.py) 中的中文模板改成 `欢迎你，{name}！`。重新启动服务，在终端 B 运行 `flowdemo greet name=Flow language=zh`，就能看到 **欢迎你，Flow！**。HTTP 和 MCP 调用也会得到新的问候语。
+试着把 [`Greeter.templates`](examples/flowdemo/core/components/greeter.py) 中的中文模板改成 `欢迎你，{name}！`。重新启动服务，在终端 B 运行 `flowdemo greet name=Flow language=zh`，就能看到 **欢迎你，Flow！**。HTTP 和 MCP 调用也会得到新的问候语。
 
 ## 运行参考应用
 

@@ -1,20 +1,11 @@
-"""Two jobs share one greeting catalog."""
+"""List the available languages and greet a person."""
 
-from typing import ClassVar, Literal
+from typing import Literal
 
 from pydantic import Field
-from reme.app import BaseComponent, BaseStep, Ref, Request, register
+from reme.app import BaseStep, Ref, Request, register
 
-__all__ = ["GreetStep", "Greeter", "LanguagesStep"]
-
-
-@register("local")
-class Greeter(BaseComponent):
-    component_type = "greeter"
-    templates: ClassVar = {"en": "Hello, {name}!", "zh": "你好，{name}！"}  # noqa: RUF001
-
-    def greet(self, name: str, language: str = "en") -> str:
-        return self.templates[language].format(name=name)
+from ..components.greeter import Greeter
 
 
 class GreetRequest(Request):

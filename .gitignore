@@ -7,6 +7,7 @@
 # Local environment
 .env
 .env.*
+private.env
 .venv/
 venv/
 env/
@@ -44,6 +45,10 @@ temp*/
 .flowllm/
 .flowdemo/
 .flowdemo-test/
+.flowdemo-web/
+.demo2/
+.counter/
+.chat/
 .sample/
 vault/
 *.db

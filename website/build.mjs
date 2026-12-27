@@ -60,7 +60,7 @@ for (const lang of ['en', 'zh']) {
   const mirrors = {
     overview: folder + 'index.md',
     readme: 'README' + suffix,
-    flowdemo: 'flowdemo/README' + suffix,
+    flowdemo: 'examples/README' + suffix,
     contributing: 'CONTRIBUTING' + suffix,
   }
   const home = { key: 'home', tab: 'home', url: prefix, illustration, version, python }

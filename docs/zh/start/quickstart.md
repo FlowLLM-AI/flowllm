@@ -13,7 +13,7 @@
 ```sh
 git clone https://github.com/FlowLLM-AI/flowllm.git
 cd flowllm
-pip install -e ./flowdemo
+pip install -e ./examples
 ```
 
 <details>
@@ -23,11 +23,11 @@ pip install -e ./flowdemo
 
 | 场景 | 安装命令 | 说明 |
 | --- | --- | --- |
-| 指定 Python 环境 | `python -m pip install -e ./flowdemo` | 使用当前 `python` 对应的 pip |
-| 新建虚拟环境 | `python3 -m venv .venv && source .venv/bin/activate && pip install -e ./flowdemo` | 终端 B 也要在仓库根目录执行 `source .venv/bin/activate` |
-| 已安装 uv | `uv pip install -e ./flowdemo` | 在已激活的虚拟环境中安装 |
-| 普通安装 | `pip install ./flowdemo` | 安装源码副本，修改源码后需要重新安装 |
-| 开发和测试 | `pip install -e '.[dev]' -e ./flowdemo` | 同时安装测试、类型检查和格式化工具 |
+| 指定 Python 环境 | `python -m pip install -e ./examples` | 使用当前 `python` 对应的 pip |
+| 新建虚拟环境 | `python3 -m venv .venv && source .venv/bin/activate && pip install -e ./examples` | 终端 B 也要在仓库根目录执行 `source .venv/bin/activate` |
+| 已安装 uv | `uv pip install -e ./examples` | 在已激活的虚拟环境中安装 |
+| 普通安装 | `pip install ./examples` | 安装源码副本，修改源码后需要重新安装 |
+| 开发和测试 | `pip install -e '.[dev]' -e ./examples` | 同时安装测试、类型检查和格式化工具 |
 
 </details>
 
@@ -156,7 +156,7 @@ CLI 会先把 `key=value` 中的值当作 JSON 解析。如果名字全是数字
 
 ### 接下来可以做什么
 
-在 [FlowDemo](../../../flowdemo/README_ZH.md) 里对照 CLI、HTTP、MCP 和 Python 的调用，也可以[试试网页](web.md)。[接入 Agent](../guide/agents.md) 前，先在终端 B 查看在线参数。
+在 [FlowDemo](../../../examples/README_ZH.md) 里对照 CLI、HTTP、MCP 和 Python 的调用，也可以[试试网页](web.md)。[接入 Agent](../guide/agents.md) 前，先在终端 B 查看在线参数。
 
 ```sh
 flowdemo help name=greet
