@@ -60,26 +60,38 @@ asyncio.run(main())
 ```python
 import asyncio
 import os
-from reme.app.components.client import ClientSettings, HttpClient, MCPClient
+
+from reme.app.components.service_client import (
+    HttpServiceClient,
+    MCPServiceClient,
+    ServiceClientSettings,
+)
+
 
 async def main():
     root = (os.getenv("FLOWDEMO_URL") or "http://127.0.0.1:8080").rstrip("/")
-    for client in (HttpClient(settings=ClientSettings(url=root, token_env="FLOWDEMO_TOKEN")), MCPClient(settings=ClientSettings(url=root + "/mcp", token_env="FLOWDEMO_TOKEN"))):
-        await client.start()
-        try:
+    clients = (
+        HttpServiceClient(settings=ServiceClientSettings(url=root, token_env="FLOWDEMO_TOKEN")),
+        MCPServiceClient(settings=ServiceClientSettings(url=root + "/mcp", token_env="FLOWDEMO_TOKEN")),
+    )
+    for client in clients:
+        async with client:
             print(await client.list_actions())
             print(await client.call("greet", name="Flow"))
-        finally:
-            await client.close()
+
 
 asyncio.run(main())
 ```
 
 | 客户端 | `list_actions()` | `call()` |
 | --- | --- | --- |
-| `HttpClient` | `list[dict]`，列出 Job 摘要。`help` 失败时抛出 `FlowError` | 用 Job 原名调用，检查 `Response.success`，失败时读取 `metadata["error"]` |
-| `MCPClient` | `list[str]`，含工具前缀 | 用列表中的工具名调用，返回结构化内容（`dict` 或 `None`），工具报错时抛出异常 |
+| `HttpServiceClient` | `list[dict]`，列出 Job 摘要。`help` 失败时抛出 `FlowError` | 用 Job 原名调用，检查 `Response.success`，失败时读取 `metadata["error"]` |
+| `MCPServiceClient` | `list[str]`，含工具前缀 | 用列表中的工具名调用，返回结构化内容（`dict` 或 `None`），工具报错时抛出异常 |
 
 两个客户端显式指定远端服务的令牌变量，默认不发送令牌。连接失败会抛出异常。用 `flowdemo daemon stop` 关闭服务。
+
+[Step](../concepts/steps.md) 调用其他服务时，声明 `Ref(BaseServiceClient)`，并配置 `service_client` 组件。选择 `backend: http` 或 `backend: mcp`，分别对应内置的 `@register("http")` 和 `@register("mcp")`。
+
+`daemon_client` 是 Worker 到 Daemon 的内部通道。管理 Step 声明 `Ref(BaseDaemonClient)`，由 Worker 提供已启动的 `LocalDaemonClient`，无需为这条连接单独配置端口或令牌。
 
 [插件开发](plugins.md) · [应用源码](https://github.com/agentscope-ai/ReMe/blob/main/reme/app/core/application.py) · [文档首页](../index.md)

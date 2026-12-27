@@ -15,7 +15,7 @@ components:
       backend: local
 ```
 
-用 `refs` 选择其他具名实例。引用可以跨已启用的插件。`Ref(Client, optional=True)` 允许实例缺失。`Ref(Client, many=True)` 按配置顺序注入实例列表。也可以使用 `default_factory` 在缺少默认实例时创建共享实例。这三个选项只能选一个。
+用 `refs` 选择其他具名实例。引用可以跨已启用的插件。`Ref(Greeter, optional=True)` 允许实例缺失。`Ref(Greeter, many=True)` 按配置顺序注入实例列表。也可以使用 `default_factory` 在缺少默认实例时创建共享实例。这三个选项只能选一个。
 
 ## 在 Step 之间传值
 

@@ -15,7 +15,7 @@ components:
       backend: local
 ```
 
-Use `refs` to select another configured instance by name. References may cross enabled plugins. An optional reference can be absent with `Ref(Client, optional=True)`. For a list use `Ref(Client, many=True)` and bind the instance names in order. A fallback `default_factory` can create the shared default when a required instance is absent. Choose only one of these options.
+Use `refs` to select another configured instance by name. References may cross enabled plugins. An optional reference can be absent with `Ref(Greeter, optional=True)`. For a list use `Ref(Greeter, many=True)` and bind the instance names in order. A fallback `default_factory` can create the shared default when a required instance is absent. Choose only one of these options.
 
 ## Pass data between steps
 

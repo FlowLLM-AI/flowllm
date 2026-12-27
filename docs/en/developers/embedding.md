@@ -60,26 +60,38 @@ Use an HTTP or MCP client to call a running service from Python. Run `flowdemo s
 ```python
 import asyncio
 import os
-from reme.app.components.client import ClientSettings, HttpClient, MCPClient
+
+from reme.app.components.service_client import (
+    HttpServiceClient,
+    MCPServiceClient,
+    ServiceClientSettings,
+)
+
 
 async def main():
     root = (os.getenv("FLOWDEMO_URL") or "http://127.0.0.1:8080").rstrip("/")
-    for client in (HttpClient(settings=ClientSettings(url=root, token_env="FLOWDEMO_TOKEN")), MCPClient(settings=ClientSettings(url=root + "/mcp", token_env="FLOWDEMO_TOKEN"))):
-        await client.start()
-        try:
+    clients = (
+        HttpServiceClient(settings=ServiceClientSettings(url=root, token_env="FLOWDEMO_TOKEN")),
+        MCPServiceClient(settings=ServiceClientSettings(url=root + "/mcp", token_env="FLOWDEMO_TOKEN")),
+    )
+    for client in clients:
+        async with client:
             print(await client.list_actions())
             print(await client.call("greet", name="Flow"))
-        finally:
-            await client.close()
+
 
 asyncio.run(main())
 ```
 
 | Client | `list_actions()` | `call()` |
 | --- | --- | --- |
-| `HttpClient` | `list[dict]` of job summaries. A failed `help` raises `FlowError`. | Use the job name. Check `Response.success` and `metadata["error"]` for a job failure. |
-| `MCPClient` | `list[str]` with published tool names, including any prefix | Use the listed name. Returns structured content (`dict` or `None`). Tool errors raise exceptions. |
+| `HttpServiceClient` | `list[dict]` of job summaries. A failed `help` raises `FlowError`. | Use the job name. Check `Response.success` and `metadata["error"]` for a job failure. |
+| `MCPServiceClient` | `list[str]` with published tool names, including any prefix | Use the listed name. Returns structured content (`dict` or `None`). Tool errors raise exceptions. |
 
 Both clients explicitly select the remote service’s token variable. By default, they send no token. Connection failures raise exceptions. Stop the service with `flowdemo daemon stop`.
+
+For a [Step](../concepts/steps.md) that calls another service, declare `Ref(BaseServiceClient)` and configure a `service_client` component. Choose `backend: http` or `backend: mcp` to match the built-in registrations `@register("http")` and `@register("mcp")`.
+
+The worker uses `daemon_client` for its private connection to the daemon. It supplies a running `LocalDaemonClient` to management steps through `Ref(BaseDaemonClient)`. This connection needs no separate port or token configuration.
 
 [Develop plugins](plugins.md) · [Application source](https://github.com/agentscope-ai/ReMe/blob/main/reme/app/core/application.py) · [Documentation](../index.md)
