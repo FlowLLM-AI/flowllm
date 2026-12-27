@@ -91,6 +91,7 @@ jobs:
         with:
           artifact-ids: ${{ needs.build.outputs.artifact-id }}
           path: dist
+      - uses: ./.github/actions/reme
       - name: Constrain runtime dependencies for both installation steps
         if: matrix.dependencies == 'minimum'
         run: |

@@ -1,0 +1,15 @@
+name: Prepare the ReMe candidate
+description: Offer a ReMe 0.5 wheel for development checks while keeping releases on PyPI.
+runs:
+  using: composite
+  steps:
+    - name: Build the framework wheel outside the distribution directory
+      if: github.event_name != 'release'
+      shell: bash
+      env:
+        REME_COMMIT: c728211b58b4712302678e9785afff8b0c7c2db5
+      run: |
+        wheels="$RUNNER_TEMP/reme-wheels"
+        python -m pip wheel --no-deps --wheel-dir "$wheels" \
+          "reme-ai @ https://github.com/agentscope-ai/ReMe/archive/$REME_COMMIT.zip"
+        echo "PIP_FIND_LINKS=$wheels" >> "$GITHUB_ENV"

@@ -10,6 +10,8 @@ In a pull request, describe the user-visible change and how you tested it. When 
 
 Use Python 3.11+ on Linux or macOS. Both applications depend on `reme-ai` 0.5.x. Install the reference app and the greeting demo together.
 
+If your package index lacks a compatible `reme-ai`, install a locally built ReMe 0.5 wheel first. Regular CI offers pip a wheel built from a [pinned ReMe commit](.github/actions/reme/action.yml). Release checks require the package from the index.
+
 ```sh
 python -m pip install -e '.[dev]' -e ./examples
 python -m pip check
