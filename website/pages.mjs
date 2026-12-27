@@ -23,7 +23,7 @@ function navigation(page, site, alternate, link) {
       </div></div>
     </header>
     <div id="drawer" hidden>
-      <nav>${tabs}<a href="${repo}">GitHub ${icon('external')}</a></nav>
+      <nav aria-label="${t('Documentation', '文档')}">${tabs}<a href="${repo}">GitHub ${icon('external')}</a></nav>
       ${page.file ? sidebar(page, site, link) : ''}
     </div>
     <dialog aria-label="${search}">

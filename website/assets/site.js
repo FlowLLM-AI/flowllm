@@ -21,7 +21,7 @@ function setMenu(open) {
   toggle.setAttribute('aria-expanded', String(open))
 }
 toggle.onclick = () => setMenu(drawer.hidden)
-matchMedia('(max-width:960px)').onchange = () => setMenu(false)
+matchMedia('(width < 960px)').onchange = () => setMenu(false)
 
 let timer
 for (const button of all('.copy-code')) {

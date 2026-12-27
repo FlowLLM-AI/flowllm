@@ -162,7 +162,7 @@ h2:lang(zh) { line-height:1.22; letter-spacing:-.035em }
   .visual { width:100%; max-width:415px; margin-block:8px }
   .port { padding:6px 8px; min-height:44px; border-radius:12px; gap:5px; font-size:clamp(11px,3vw,13px) }
   .port .icon { width:1.7em; height:1.7em; padding:.2em }
-  .port.sdk { left:86% }
+  .port.sdk { left:87% }
   .port.mcp { left:12% }
   .port.steps { left:79% }
   .port.file { left:21% }
@@ -182,4 +182,10 @@ h2:lang(zh) { line-height:1.22; letter-spacing:-.035em }
   .excerpt th,.excerpt td { padding:7px 3px }
   .excerpt th:first-child { width:28% }
   .links { gap:12px 18px; font-size:14px }
+}
+@media(max-width:400px) {
+  .port.sdk,.port.mcp { flex-direction:column; padding:6px; min-width:58px; gap:3px }
+  .port.sdk { left:88% }
+  .port.steps { left:80% }
+  .port.file { left:20% }
 }

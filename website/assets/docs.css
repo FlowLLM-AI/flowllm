@@ -10,9 +10,10 @@ body { --top:36px; --offset:calc(var(--bar) + var(--top)) }
 .docs .sidebar,aside { position:sticky; top:var(--offset); max-height:calc(100vh - var(--offset) - 24px); overflow-y:auto; scrollbar-width:thin; scrollbar-color:var(--border) transparent; overscroll-behavior:contain }
 .docs .sidebar { top:var(--bar); height:calc(100dvh - var(--bar)); max-height:none; padding:var(--top) 22px 40px var(--edge); background:var(--surface); border-right:1px solid var(--border) }
 .sidebar details { padding-bottom:16px }
+.sidebar details:not([open]) summary { padding-bottom:0 }
 .sidebar details+details { padding-top:16px; border-top:1px solid var(--border) }
 .sidebar summary,aside strong { display:flex; align-items:center; justify-content:space-between; font-weight:640; color:var(--ink); padding:0 0 12px }
-.sidebar summary { cursor:pointer; list-style:none }
+.sidebar summary { cursor:pointer; list-style:none; min-height:32px; gap:8px }
 .sidebar summary::-webkit-details-marker { display:none }
 .sidebar summary svg { color:var(--muted); width:16px; height:16px }
 .sidebar details[open] summary svg { transform:rotate(90deg) }
@@ -54,7 +55,7 @@ article .code-block,.table-wrap { margin-block:22px }
 article details { margin-block:22px; padding:12px 18px; border:1px solid var(--border); border-radius:12px }
 article summary { color:var(--link); cursor:pointer; font-weight:500 }
 article details .code-block { margin:12px 0 4px }
-article img { width:100%; height:auto; border-radius:16px; display:block; margin:26px auto }
+article img { width:100%; height:auto; display:block; margin:26px auto }
 .table-wrap { overflow:auto; border-radius:12px; border:1px solid var(--border) }
 table { width:100%; border-collapse:collapse; font-size:14px; line-height:1.65; overflow-wrap:normal }
 th,td { padding:12px 15px; text-align:left; vertical-align:top; min-width:110px; border-bottom:1px solid var(--border) }
@@ -71,15 +72,15 @@ tr:hover { background:var(--hover) }
   .outline { display:none }
 }
 @media(max-width:1150px) {
-  .docs { grid-template-columns:236px minmax(0,1fr) }
+  .docs { grid-template-columns:clamp(216px,22vw,236px) minmax(0,1fr); gap:var(--edge) }
   aside { display:none }
 }
-@media(max-width:960px) {
-  .docs { display:block; padding:0 5%; max-width:790px }
+@media(width < 960px) {
+  .docs { display:block; padding:0 clamp(16px,5vw,36px); max-width:850px; margin-inline:auto }
   .docs .sidebar { display:none }
   article { padding-block:30px 56px }
   #drawer .sidebar { padding-top:16px }
-  article h1 { font-size:34px }
+  article h1 { font-size:clamp(28px,7.5vw,34px) }
   article h2 { font-size:24px; margin-top:38px }
   article p { margin:14px 0 }
   .pager a { font-size:14px; padding:13px }
@@ -91,7 +92,7 @@ tr:hover { background:var(--hover) }
 .sources .source { margin:0 }
 .implementation { display:inline-flex; align-items:center; gap:6px; font:13px/1.5 var(--mono); overflow-wrap:anywhere; min-width:0 }
 .implementation svg { flex:none }
-.diagram { display:block; width:100%; cursor:zoom-in }
+.diagram { display:block; width:100%; margin:26px auto; cursor:zoom-in }
 .diagram:focus-visible,.diagram:hover { outline:2px solid var(--link); outline-offset:4px; border-radius:12px }
 .diagram img { margin:0 }
 .viewer { width:min(96vw,1380px); margin:auto; max-height:94dvh; padding:0 }

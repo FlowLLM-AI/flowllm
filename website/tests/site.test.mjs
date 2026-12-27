@@ -25,7 +25,21 @@ function inspect(path) {
       page.tab = attrs['data-tab']
       assert.equal(attrs['data-theme'], 'light', path)
     }
+    if (attrs.class === 'nav-inner' || attrs.class === 'tools') {
+      page[attrs.class] = node.childNodes.filter(child => child.tagName)
+        .map(child => child.attrs.find(attr => attr.name === 'class')?.value)
+    }
     if (attrs.id === 'drawer') nav = 'drawer'
+    if (node.tagName === 'nav' && (attrs.class === 'tabs' || nav === 'drawer' || attrs.class === 'sidebar')) {
+      assert.ok(attrs['aria-label'], path)
+    }
+    if (attrs.class === 'sidebar') {
+      const groups = node.childNodes.filter(child => child.tagName)
+      for (const group of groups) {
+        assert.equal(group.tagName, 'details', path)
+        assert.equal(group.childNodes.find(child => child.tagName)?.tagName, 'summary', path)
+      }
+    }
     if (node.tagName === 'nav' && nav !== 'drawer') nav = attrs.class
     if (node.tagName === 'article') nav = 'article'
     if (attrs.class === 'directory') nav = 'directory'
@@ -290,6 +304,13 @@ test('language switches are reciprocal and stay in the same tab', () => {
     assert.notEqual(page.lang, other.lang, page.path)
     assert.equal(other.translation, page.path)
     assert.equal(other.tab, page.tab, page.path)
+  }
+})
+
+test('home and docs share the same header controls in both languages', () => {
+  for (const page of pages.values()) {
+    assert.deepEqual(page['nav-inner'], ['brand', 'search-btn', 'tabs', 'tools'], page.path)
+    assert.deepEqual(page.tools, ['locale', 'theme', 'repo', 'menu-button'], page.path)
   }
 })
 
