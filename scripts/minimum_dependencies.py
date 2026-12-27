@@ -14,6 +14,7 @@ def minimum_constraint(dependency: str) -> str:
     if len(bounds) != 1 or bounds[0] not in requirement.specifier:
         raise ValueError(f"Expected one installable minimum version for {dependency}")
     marker = f" ; {requirement.marker}" if requirement.marker else ""
+    # pip constraints must omit extras. The wheel still requests them during installation.
     return f"{requirement.name}=={bounds[0]}{marker}"
 
 

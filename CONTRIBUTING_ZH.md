@@ -8,9 +8,9 @@
 
 ## 准备环境
 
-使用 Linux 或 macOS，安装 Python 3.11+。两个应用都依赖 `reme-ai` 0.5.x。一起安装参考应用和问候示例。
+使用 Linux 或 macOS，安装 Python 3.11+。两个应用都依赖 `reme-ai[core]>=0.5.0,<0.6`。一起安装参考应用和问候示例。
 
-如果软件源中还没有兼容的 `reme-ai`，请先安装本地构建的 ReMe 0.5 wheel。常规 CI 会从[固定的 ReMe 提交](.github/actions/reme/action.yml)构建候选 wheel，供 pip 解析依赖。发布检查仅使用软件源中的版本。
+如果软件源中还没有兼容的 `reme-ai`，请先安装本地构建的 ReMe 0.5 wheel。常规 CI 会从[固定的 ReMe 提交](.github/actions/reme/action.yml)构建候选 wheel，供 pip 解析依赖。发布检查仅使用软件源中的版本。 最低版本检查约束为 `reme-ai==0.5.0`。pip 的约束文件不接受可选依赖组，因此由应用 wheel 声明 `core`。
 
 ```sh
 python -m pip install -e '.[dev]' -e ./examples

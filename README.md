@@ -43,7 +43,7 @@ Use `flowdemo help name=greet` or the MCP tool list to inspect parameters on a r
 
 Open two terminals on Linux or macOS. Use the same Python 3.11+ environment in both. The example runs without a model or API key.
 
-The command below installs FlowDemo, its `reme-ai` dependency and the optional [News plugin](https://flowllm-ai.github.io/flowllm/developers/plugins/). Both FlowDemo and FlowLLM can load News when you select it. To test framework changes from a checkout, complete the [source setup](https://flowllm-ai.github.io/flowllm/developers/contributing/) first.
+The command below installs FlowDemo, its `reme-ai[core]>=0.5.0,<0.6` dependency and the optional [News plugin](https://flowllm-ai.github.io/flowllm/developers/plugins/). Both FlowDemo and FlowLLM can load News when you select it. To test framework changes from a checkout, complete the [source setup](https://flowllm-ai.github.io/flowllm/developers/contributing/) first.
 
 **Terminal A · Install and start FlowDemo**
 

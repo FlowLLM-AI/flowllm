@@ -8,9 +8,9 @@ In a pull request, describe the user-visible change and how you tested it. When 
 
 ## Set up your environment
 
-Use Python 3.11+ on Linux or macOS. Both applications depend on `reme-ai` 0.5.x. Install the reference app and the greeting demo together.
+Use Python 3.11+ on Linux or macOS. Both applications depend on `reme-ai[core]>=0.5.0,<0.6`. Install the reference app and the greeting demo together.
 
-If your package index lacks a compatible `reme-ai`, install a locally built ReMe 0.5 wheel first. Regular CI offers pip a wheel built from a [pinned ReMe commit](.github/actions/reme/action.yml). Release checks require the package from the index.
+If your package index lacks a compatible `reme-ai`, install a locally built ReMe 0.5 wheel first. Regular CI offers pip a wheel built from a [pinned ReMe commit](.github/actions/reme/action.yml). Release checks require the package from the index. The minimum-version job constrains `reme-ai==0.5.0`. The wheel requests the `core` extra because pip constraints cannot include extras.
 
 ```sh
 python -m pip install -e '.[dev]' -e ./examples

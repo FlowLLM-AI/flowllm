@@ -6,7 +6,7 @@
 
 ## 1. 安装 FlowDemo
 
-在终端 A 安装可编辑的 FlowDemo，安装时会引入 `reme-ai`。开发 FlowLLM 参考应用时，按[贡献指南](../../../CONTRIBUTING_ZH.md)安装。
+在终端 A 安装可编辑的 FlowDemo，安装时会引入 `reme-ai[core]>=0.5.0,<0.6`。开发 FlowLLM 参考应用时，按[贡献指南](../../../CONTRIBUTING_ZH.md)安装。
 
 <!-- example setup -->
 

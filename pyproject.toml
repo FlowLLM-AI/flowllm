@@ -42,7 +42,7 @@ classifiers = [
 ]
 
 dependencies = [
-    "reme-ai>=0.5.0,<0.6",
+    "reme-ai[core]>=0.5.0,<0.6",
     "pydantic>=2.14.4,<3",
     "psutil>=7.2.2",
 ]
@@ -50,8 +50,8 @@ dependencies = [
 [project.optional-dependencies]
 dev = [
     "packaging>=26.4",
-    "httpx>=0.28.1",
-    "fastmcp>=4.1.4,<5",
+    "httpx>=0.29.0",
+    "fastmcp>=4.2.9,<5",
     "build==1.6.1",
     "pre-commit==4.7.0",
     "pre-commit-hooks==6.0.0",

@@ -7,7 +7,7 @@ runs:
       if: github.event_name != 'release'
       shell: bash
       env:
-        REME_COMMIT: c728211b58b4712302678e9785afff8b0c7c2db5
+        REME_COMMIT: bd111a8a10f534c7f780b34bc5b9ecb34782f879
       run: |
         wheels="$RUNNER_TEMP/reme-wheels"
         python -m pip wheel --no-deps --wheel-dir "$wheels" \

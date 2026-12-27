@@ -6,7 +6,7 @@ Use two terminals on Linux or macOS with the same Python 3.11+ environment. Youâ
 
 ## 1. Install FlowDemo
 
-Run these commands in terminal A. FlowDemo depends directly on `reme-ai`. To work on FlowLLM itself, see the [contributor setup](../../../CONTRIBUTING.md).
+Run these commands in terminal A. FlowDemo depends directly on `reme-ai[core]>=0.5.0,<0.6`. To work on FlowLLM itself, see the [contributor setup](../../../CONTRIBUTING.md).
 
 <!-- example setup -->
 

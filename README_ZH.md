@@ -43,7 +43,7 @@ FlowLLM 是基于 `reme.app` 的参考应用。它只提供应用配置和 Machi
 
 在 Linux 或 macOS 上打开两个终端，使用同一个 Python 3.11+ 环境。运行示例无需模型或 API Key。
 
-下面的命令会安装 FlowDemo、依赖的 `reme-ai` 包和可选的 [News 插件](https://flowllm-ai.github.io/flowllm/zh/developers/plugins/)。FlowDemo 和 FlowLLM 都可以选用 News，默认不加载。若要验证当前工作区里的框架改动，先完成[源码安装](https://flowllm-ai.github.io/flowllm/zh/developers/contributing/)。
+下面的命令会安装 FlowDemo、依赖的 `reme-ai[core]>=0.5.0,<0.6` 包和可选的 [News 插件](https://flowllm-ai.github.io/flowllm/zh/developers/plugins/)。FlowDemo 和 FlowLLM 都可以选用 News，默认不加载。若要验证当前工作区里的框架改动，先完成[源码安装](https://flowllm-ai.github.io/flowllm/zh/developers/contributing/)。
 
 **终端 A · 安装并启动 FlowDemo**
 
