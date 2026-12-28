@@ -8,7 +8,7 @@ body { --top:36px; --offset:calc(var(--bar) + var(--top)) }
 }
 .sidebar,aside { font-size:14px; color:var(--muted); line-height:1.45; overflow-wrap:anywhere }
 .docs .sidebar,aside { position:sticky; top:var(--offset); max-height:calc(100vh - var(--offset) - 24px); overflow-y:auto; scrollbar-width:thin; scrollbar-color:var(--border) transparent; overscroll-behavior:contain }
-.docs .sidebar { top:var(--bar); height:calc(100dvh - var(--bar)); max-height:none; padding:var(--top) 22px 40px var(--edge); background:var(--surface); border-right:1px solid var(--border) }
+.docs .sidebar { top:var(--bar); height:calc(100dvh - var(--bar)); max-height:none; padding:var(--top) 22px 40px var(--edge); background:var(--bg); border-right:1px solid var(--border) }
 .sidebar details { padding-bottom:16px }
 .sidebar details:not([open]) summary { padding-bottom:0 }
 .sidebar details+details { padding-top:16px; border-top:1px solid var(--border) }

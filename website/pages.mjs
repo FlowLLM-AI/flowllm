@@ -96,7 +96,7 @@ export function renderPage(page, site, other) {
   <link rel="icon" type="image/svg+xml" href="${root}assets/mark.svg">
   <link rel="alternate" ${alternate}>
   <link rel="preload" href="${root}assets/geist.woff2" as="font" type="font/woff2" crossorigin>
-  <script>try { if (localStorage.getItem('theme') === 'dark') document.documentElement.dataset.theme = 'dark' } catch {}</script>
+  <script>try { if (localStorage.getItem('flowllm-theme') === 'dark') document.documentElement.dataset.theme = 'dark' } catch {}</script>
   <link rel="stylesheet" href="${root}assets/base.css">
   <link rel="stylesheet" href="${root}assets/${file ? 'docs' : 'landing'}.css">
   <script defer src="${root}assets/site.js"></script>

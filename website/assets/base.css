@@ -2,17 +2,17 @@
 @font-face{font-family:Space;src:url(space-grotesk.woff2) format("woff2");font-weight:300 700;font-display:swap}
 @font-face{font-family:Jet;src:url(jetbrains-mono.woff2) format("woff2");font-display:swap}
 :root {
-  color-scheme:dark;
-  --bg:#05070e; --surface:#0c101b; --overlay:#111623; --ink:#f6f9ff; --body:#c5ccda; --muted:#98a3ba;
-  --border:#ffffff1c; --hover:#a7bbff12; --link:#65caff; --accent:#52ecd5; --key:#bea5ff;
-  --code:#090d18; --gradient:linear-gradient(105deg,#36f4d4 4%,#2bb9fc 43%,#6475ff 75%,#b285ff);
-  --mono:Jet,ui-monospace,monospace; --bar:66px; --edge:min(2.6vw,32px);
-}
-:root[data-theme=light] {
   color-scheme:light;
   --bg:#fff; --surface:#f6f8fc; --overlay:#fff; --ink:#10192b; --body:#303949; --muted:#526076;
   --border:#183f8421; --hover:#125acf0a; --link:#0966d2; --accent:#007e78; --key:#7140c7;
   --code:#f8faff; --gradient:linear-gradient(108deg,#008779 3%,#0573c8 48%,#434fe1 96%);
+  --mono:Jet,ui-monospace,monospace; --bar:66px; --edge:min(2.6vw,32px);
+}
+:root[data-theme=dark] {
+  color-scheme:dark;
+  --bg:#05070e; --surface:#0c101b; --overlay:#111623; --ink:#f6f9ff; --body:#c5ccda; --muted:#98a3ba;
+  --border:#ffffff1c; --hover:#a7bbff12; --link:#65caff; --accent:#52ecd5; --key:#bea5ff;
+  --code:#090d18; --gradient:linear-gradient(105deg,#36f4d4 4%,#2bb9fc 43%,#6475ff 75%,#b285ff);
 }
 * { box-sizing:border-box }
 html { overflow-y:scroll; scroll-padding-top:calc(var(--bar) + 24px) }
@@ -30,7 +30,7 @@ button:hover,a:hover { color:var(--link) }
 code,pre,kbd { font-family:var(--mono) }
 .skip { position:fixed; top:-8rem; z-index:50; padding:12px 24px; background:var(--overlay) }
 .skip:focus { top:0 }
-.navbar { z-index:20; position:sticky; top:0; background:color-mix(in srgb,var(--overlay) 87%,transparent); backdrop-filter:blur(20px) saturate(150%); border-bottom:1px solid var(--border) }
+.navbar { z-index:20; position:sticky; top:0; background:var(--bg); border-bottom:1px solid var(--border) }
 .nav-inner,footer>div { display:flex; align-items:center; padding:0 var(--edge); gap:24px }
 .nav-inner { height:calc(var(--bar) - 1px); font-size:14px; font-weight:500; white-space:nowrap }
 .brand { display:inline-flex; align-items:center; gap:7px; font:700 21px Space,sans-serif; letter-spacing:-.045em }

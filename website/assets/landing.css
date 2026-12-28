@@ -24,7 +24,7 @@ h1:lang(zh) { font-size:clamp(44px,4.93vw,70px); line-height:1.22; letter-spacin
 .platform svg { color:var(--accent) }
 
 .visual { margin:0; position:relative; isolation:isolate; container-type:inline-size }
-.visual::before { position:absolute; inset:-18% -24%; content:""; z-index:-1; background:radial-gradient(ellipse at 39% 44%,#00e0dc2b,transparent 51%),radial-gradient(ellipse at 65% 58%,#7177ff30,transparent 55%) }
+[data-theme=dark] .visual::before { position:absolute; inset:-18% -24%; content:""; z-index:-1; background:radial-gradient(ellipse at 39% 44%,#00e0dc2b,transparent 51%),radial-gradient(ellipse at 65% 58%,#7177ff30,transparent 55%) }
 .chip { width:100%; display:block; overflow:visible }
 .chip .pulse { animation:route 3.4s linear infinite }
 @keyframes route { to { stroke-dashoffset:-281 } }
@@ -44,7 +44,7 @@ h1:lang(zh) { font-size:clamp(44px,4.93vw,70px); line-height:1.22; letter-spacin
 .visual.paused .pause,.visual:not(.paused) .play { display:none }
 @media(prefers-reduced-motion:reduce) { .motion { display:none } }
 
-.band { background:var(--surface) }
+[data-theme=dark] .band { background:var(--surface) }
 .why { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr)); align-items:center; gap:20px 36px; padding-block:36px; border-top:1px solid var(--border) }
 .why h2 { margin:0; font-size:clamp(26px,3vw,40px) }
 .block { padding-block:clamp(60px,6vw,94px); text-align:center }
@@ -72,8 +72,7 @@ h2:lang(zh) { line-height:1.22; letter-spacing:-.035em }
 .server,.embedded { padding-top:18px; margin-top:24px; border-top:1px solid var(--border) }
 .embedded { color:var(--muted) }
 .console {
-  border-radius:22px; color:#fff; background:linear-gradient(142deg,#192943,#0f182c); gap:24px; justify-content:space-between;
-  --body:#e6efff; --muted:#b6c8e4; --key:#c9adff; --link:#86ccff; --accent:#70f0d5; --border:#fff2; --hover:#fff1;
+  border-radius:22px; background:var(--code); gap:24px; justify-content:space-between;
 }
 .console .code-head::before { content:""; width:8px; height:8px; border-radius:100%; background:var(--accent); margin-right:10px }
 .console .code-head { justify-content:flex-start }
@@ -109,7 +108,7 @@ h2:lang(zh) { line-height:1.22; letter-spacing:-.035em }
 .trace button { border-radius:10px; position:relative; background:var(--bg); color:var(--body); border:1px solid var(--border); font:14px var(--mono) }
 .trace button[aria-pressed=true] { background:var(--link); color:var(--bg) }
 .trace button+button::before { content:"→"; position:absolute; width:30px; left:-31px; color:var(--muted); pointer-events:none }
-.trace>.panels { padding:34px 6%; background:var(--bg); border-radius:22px }
+.trace>.panels { padding:34px 6%; background:var(--bg); border:1px solid var(--border); border-radius:22px }
 .trace h3 { color:var(--accent); letter-spacing:-.03em; font-size:23px }
 .trace p { max-width:620px; margin:14px auto 20px; text-wrap:balance; color:var(--body); line-height:1.75 }
 .directory { margin:48px 0 36px; display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:25px; text-align:left }

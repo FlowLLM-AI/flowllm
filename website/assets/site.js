@@ -8,7 +8,7 @@ theme.setAttribute('aria-checked', String(root.dataset.theme === 'dark'))
 theme.onclick = () => {
   root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark'
   theme.setAttribute('aria-checked', String(root.dataset.theme === 'dark'))
-  try { localStorage.setItem('theme', root.dataset.theme) } catch {}
+  try { localStorage.setItem('flowllm-theme', root.dataset.theme) } catch {}
 }
 
 const drawer = select('#drawer')
