@@ -1,6 +1,6 @@
 # 三个文档站共用一套实现
 
-目标是让 FlowLLM、Finance MCP 和 AxonX 从同一个 `@flowllm-ai/docs` 包构建。以后调整左右留白、导航或搜索，只需在 FlowLLM 改一次。三个仓库各自保存文档、品牌、页面路径和业务示例，独立构建和部署。
+FlowLLM、Finance MCP 和 AxonX 共用 [`@flowllm-ai/docs`](theme/README.md)。调整左右留白、导航或搜索时，在 FlowLLM 修改主题并发布新版本，再更新两个使用方的版本和锁文件。三个仓库各自保存文档、品牌、页面路径和业务示例，独立构建和部署。
 
 ## 1. 核对现状
 
@@ -32,8 +32,8 @@
 - [x] 运行各站构建、自动测试和独立安装检查。记录发现的问题及修复结果。
 - [x] 核实 npm 登录身份和组织权限，检查首版归档和两个使用方的锁文件。
 - [x] 公开发布 [`@flowllm-ai/docs@0.1.0`](https://www.npmjs.com/package/@flowllm-ai/docs/v/0.1.0)，核对版本号、下载地址和两份锁文件的校验值。
-- [ ] 从 npm 下载归档，核对文件内容，验证使用方的空缓存安装与构建。
-- [ ] 按依赖顺序推送，核对三个 GitHub Pages 站点的部署结果和线上页面。
+- [x] 从 npm 下载归档，核对文件内容，验证使用方的空缓存安装与构建。
+- [x] 按依赖顺序推送，核对三个 GitHub Pages 站点的部署结果和线上页面。
 
 ## 本地验收记录
 
@@ -48,11 +48,17 @@
 - 已区分文档源码和实现链接。首页脚本改成浏览器模块，修复 Finance MCP 的动画控件重名问题。AxonX 的命令检查会还原高亮标记和引号再与指南比对。
 - [主题包](theme/README.md)通过 `npm pack` 检查。两个使用方已用本地候选包在独立目录执行 `npm ci --offline --ignore-scripts`、`npm run build` 和 `npm test`，输出与工作区一致。FlowLLM 同样通过独立安装与构建。
 
-## 发布记录
+## 0.1.0 发布记录
 
-1. 已发布经过验证的首版归档。npm 的 `latest` 指向 `0.1.0`，`npm view @flowllm-ai/docs@0.1.0 dist.integrity` 与两个使用方的锁文件一致。
-2. FlowLLM 通过 npm workspace 加载仓库内的主题。已用空缓存重新安装，48 个页面和 24 项测试均通过。
-3. npm 登记首版后，下载地址一度返回 404。两个使用方等公开归档可下载并通过空缓存安装后再部署。
+2026-12-28 发布首版。npm 登记版本后，下载地址曾短暂返回 404。恢复后重新下载的归档与本地候选包逐字节一致，`npm view @flowllm-ai/docs@0.1.0 dist.integrity` 与两份锁文件一致。三个站均在独立目录中使用空缓存执行 `npm ci`、构建和测试，共通过 52 项站点测试。
+
+| 站点 | 首次部署 | 线上抽查 |
+| --- | --- | --- |
+| [FlowLLM](https://flowllm-ai.github.io/flowllm/zh/) | [cadc668](https://github.com/FlowLLM-AI/flowllm/actions/runs/52233471424) | CLI、HTTP、MCP、Python SDK 四种示例切换，搜索 FlowDemo |
+| [Finance MCP](https://flowllm-ai.github.io/finance-mcp/zh/) | [da9406a](https://github.com/FlowLLM-AI/finance-mcp/actions/runs/52233704437) | 切换源码安装和回放时间，搜索 `trade_cal` |
+| [AxonX](https://flowllm-ai.github.io/AxonX/zh/) | [73565a9f](https://github.com/FlowLLM-AI/AxonX/actions/runs/52233729763) | 原有短地址、回测产物与 Studio 启动示例，搜索 A158 |
+
+三个站的中英文首页、安装页、移动端菜单、宽屏双侧目录及主题切换均已在浏览器验证。抽查的 HTML、公共样式、脚本与中文搜索索引和本地构建一致。
 
 ## 范围
 
