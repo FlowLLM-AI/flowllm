@@ -16,7 +16,7 @@ news = "flowdemo.plugins.news"
 news = "flowdemo.plugins.news"
 ```
 
-The plugin imports its types from `reme.app` and depends directly on `reme-ai[core]>=0.5.0,<0.6`. Both entries point to one plugin. The package includes `plugin.yaml` in the wheel, and its lazy application import lets FlowLLM load News without importing the greeting code. Use `FlowLLM.plugin_group()` to check the entry point group. The framework replaces hyphens with underscores, so `finance-mcp` discovers plugins under `finance_mcp.plugins`.
+The plugin imports its types from `reme.app` and depends directly on `reme-ai[core]`. Both entries point to one plugin. The package includes `plugin.yaml` in the wheel, and its lazy application import lets FlowLLM load News without importing the greeting code. Use `FlowLLM.plugin_group()` to check the entry point group. The framework replaces hyphens with underscores, so `finance-mcp` discovers plugins under `finance_mcp.plugins`.
 
 Include the plugin manifest alongside FlowDemo’s default configuration and web assets.
 
@@ -92,7 +92,7 @@ defaults:
 Use the [source checkout](../start/quickstart.md). In the repository root, install both packages if needed. Stop any service using port 8080 in its launch directory, then start FlowDemo in terminal A.
 
 ```sh
-python -m pip install -e . -e ./examples
+pip install -e . -e ./examples
 flowdemo plugin list name=news
 flowdemo config check 'plugins=["news"]'
 flowdemo start 'plugins=["news"]'

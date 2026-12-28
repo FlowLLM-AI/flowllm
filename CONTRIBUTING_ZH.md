@@ -8,13 +8,13 @@
 
 ## 准备环境
 
-使用 Linux 或 macOS，安装 Python 3.11+。两个应用都依赖 `reme-ai[core]>=0.5.0,<0.6`。一起安装参考应用和问候示例。
+使用 Linux 或 macOS，安装 Python 3.11+。两个应用都依赖 `reme-ai[core]`。一起安装参考应用和问候示例。
 
-如果软件源中还没有兼容的 `reme-ai`，请先安装本地构建的 ReMe 0.5 wheel。常规 CI 会从[固定的 ReMe 提交](.github/actions/reme/action.yml)构建候选 wheel，供 pip 解析依赖。发布检查仅使用软件源中的版本。 最低版本检查约束为 `reme-ai==0.5.0`。pip 的约束文件不接受可选依赖组，因此由应用 wheel 声明 `core`。
+如果软件源中还没有兼容的 `reme-ai`，请先安装本地构建的兼容版 ReMe wheel。常规 CI 会从[固定的 ReMe 提交](.github/actions/reme/action.yml)构建候选 wheel，供 pip 解析依赖。发布检查仅使用软件源中的版本。最低版本检查按 [pyproject.toml](pyproject.toml) 中的下限锁定 `reme-ai`。pip 的约束文件不接受可选依赖组，因此由应用 wheel 声明 `core`。
 
 ```sh
-python -m pip install -e '.[dev]' -e ./examples
-python -m pip check
+pip install -e '.[dev]' -e ./examples
+pip check
 ```
 
 开发约定见 [AGENTS.md](AGENTS.md)。框架源码和通用回归测试由 ReMe 仓库维护。联调尚未发布的框架改动时，可安装本地构建的 `reme-ai` wheel。
@@ -54,10 +54,10 @@ python -m pytest tests -q --cov
 [测试工作流](.github/workflows/ci-python-tests.yml)在 Python 3.11、3.12 和 3.13 上安装两个已构建的 wheel，在仓库外运行测试。Python 3.11 还会按 `pyproject.toml` 中每个直接运行时依赖的最低版本再测一遍。可在干净的 Python 3.11 环境中用相同的依赖版本验证 FlowDemo。
 
 ```sh
-python -m pip install packaging
+pip install packaging
 constraints=$(mktemp)
 python scripts/minimum_dependencies.py > "$constraints"
-python -m pip install -c "$constraints" -e '.[dev]' -e ./examples
+pip install -c "$constraints" -e '.[dev]' -e ./examples
 python -m pytest tests/integration/test_flowdemo.py -q
 ```
 

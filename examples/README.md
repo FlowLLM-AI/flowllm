@@ -10,7 +10,7 @@ FlowDemo is a bilingual greeting app built with `reme.app`. The `languages` and 
 
 ## Quickstart
 
-Open two terminals on Linux or macOS and use the same Python 3.11+ environment in both. Installing FlowDemo also installs `reme-ai[core]>=0.5.0,<0.6`.
+Open two terminals on Linux or macOS and use the same Python 3.11+ environment in both. Installing FlowDemo also installs `reme-ai[core]`.
 
 **1. Install from the FlowLLM repository root**
 

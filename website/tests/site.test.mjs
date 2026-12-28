@@ -202,6 +202,16 @@ test('contribution links use the root guide in the current language', () => {
   }
 })
 
+test('install examples use pip directly and leave dependency versions to the packages', () => {
+  for (const page of pages.values()) {
+    for (const code of [...page.blocks, ...page.inline]) {
+      assert.doesNotMatch(code, /\b(?:python[\d.]*\s+-m|uv)\s+pip\b/, page.path)
+      assert.doesNotMatch(code, /\bpip install\b[^\n]*(?:==|~=|[<>]=?)\d/, page.path)
+      assert.doesNotMatch(code, /\breme-ai(?:\[core\])?(?:==|~=|[<>]=?)\d/, page.path)
+    }
+  }
+})
+
 test('PyPI starts the reference app before the independent source tutorial', () => {
   const install = 'pip install -e ./examples'
   const setup = 'git clone https://github.com/FlowLLM-AI/flowllm.git\ncd flowllm\npip install -e . -e ./examples'

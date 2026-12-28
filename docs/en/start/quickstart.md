@@ -43,7 +43,7 @@ To inspect local memory usage, follow [Read host metrics](../guide/machine.md). 
 
 Choose this route to edit the app or try the examples. It is independent of the PyPI route. In terminal A, install both the reference app (`.`) and the example project (`./examples`) in a fresh environment. The example adds the `flowdemo` command and the optional News plugin.
 
-Both packages require `reme-ai[core]>=0.5.0,<0.6`. See the [development setup](../../../CONTRIBUTING.md) for local ReMe builds.
+Both packages require `reme-ai[core]`. See the [development setup](../../../CONTRIBUTING.md) for local ReMe builds.
 
 <!-- example setup -->
 
@@ -54,15 +54,14 @@ pip install -e . -e ./examples
 ```
 
 <details>
-<summary>Virtual environments, uv and installation options</summary>
+<summary>Virtual environments and installation options</summary>
 
 Once you’re in the repository root, the following alternatives let you work on the example alone or include the development tools.
 
 | Goal | Install command | What changes |
 | --- | --- | --- |
-| Choose a Python interpreter | `python -m pip install -e ./examples` | Uses the pip that belongs to the current `python` |
+| Edit just the example | `pip install -e ./examples` | Installs FlowDemo and its optional News plugin in the active environment |
 | Create a virtual environment | `python3 -m venv .venv && source .venv/bin/activate && pip install -e ./examples` | In terminal B, run `source .venv/bin/activate` from the repository root too |
-| Use uv | `uv pip install -e ./examples` | Installs into your active virtual environment with uv |
 | Install a regular copy | `pip install ./examples` | Reinstall after changing the source |
 | Develop and test | `pip install -e '.[dev]' -e ./examples` | Includes testing, type checking and formatting tools |
 

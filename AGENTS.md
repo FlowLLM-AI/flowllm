@@ -10,7 +10,7 @@ Use [FlowDemo](examples/) to check CLI, HTTP, MCP and Python SDK behavior. Follo
 ## Ownership and setup
 
 - FlowLLM owns the reference application, Machine plugin, examples and developer guide. ReMe maintains the framework under `reme/app/` and publishes it as `reme-ai`.
-- Run `python -m pip install -e '.[dev]' -e ./examples`. Use the public `reme.app` API directly. Keep shared runtime and protocol tests in ReMe.
+- Run `pip install -e '.[dev]' -e ./examples`. Use the public `reme.app` API directly. Keep shared runtime and protocol tests in ReMe.
 - Declare application modules with `Application.backends`, packaged defaults with `defaults` and browser assets with `web_assets`. Register implementations where defined with `@register("name")`. Use `__all__` for public exports.
 - Package a [plugin](docs/en/developers/plugins.md) with one `plugin.yaml` and a `flowllm.plugins` entry point. The single example distribution exposes the same optional News plugin under both `flowdemo.plugins` and `flowllm.plugins`. Installing a distribution makes it discoverable. Only selected plugins and their dependencies load.
 

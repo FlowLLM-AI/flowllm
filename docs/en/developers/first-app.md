@@ -86,7 +86,7 @@ If authentication is enabled, add `-H "Authorization: Bearer $FLOWDEMO_TOKEN"` t
 
 ## Start your own app from FlowDemo
 
-Use the same `reme-ai[core]>=0.5.0,<0.6` dependency in your own package.
+Use the same `reme-ai[core]` dependency in your own package.
 
 1. Create a project directory called `myapp/`. Copy `pyproject.toml`, `README.md` and the inner `flowdemo/` package from [FlowDemo](../../../examples/) into it. Rename the inner package to `myapp/`. For a greeting-only application, remove `myapp/plugins/`, both plugin entry point tables and the News package-data line.
 2. If keeping News, remove the `flowllm.plugins` entry to avoid publishing the same plugin name twice. Replace `flowdemo` with `myapp` and `FlowDemo` with `MyApp` in `pyproject.toml`, `myapp/core/application.py` and `myapp/__init__.py`. The CLI entry is `myapp:MyApp.cli`. Set the version in `myapp/_version.py`, the logo on `MyApp` and defaults in `myapp/builtin/config/default.yaml`. The new app name selects `MYAPP_TOKEN`, `MYAPP_URL` and the `myapp.plugins` entry point group.

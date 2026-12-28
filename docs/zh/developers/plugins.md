@@ -16,7 +16,7 @@ news = "flowdemo.plugins.news"
 news = "flowdemo.plugins.news"
 ```
 
-插件从 `reme.app` 导入类型，直接依赖 `reme-ai[core]>=0.5.0,<0.6`。两个入口指向同一个插件。安装包包含 `plugin.yaml`，包入口按需导入应用，FlowLLM 加载 News 时无需导入问候代码。用 `FlowLLM.plugin_group()` 可以查看入口组名。框架会把应用名中的连字符换成下划线，例如 `finance-mcp` 从 `finance_mcp.plugins` 发现插件。
+插件从 `reme.app` 导入类型，直接依赖 `reme-ai[core]`。两个入口指向同一个插件。安装包包含 `plugin.yaml`，包入口按需导入应用，FlowLLM 加载 News 时无需导入问候代码。用 `FlowLLM.plugin_group()` 可以查看入口组名。框架会把应用名中的连字符换成下划线，例如 `finance-mcp` 从 `finance_mcp.plugins` 发现插件。
 
 打包时加入插件清单、FlowDemo 默认配置和网页资源。
 
@@ -92,7 +92,7 @@ defaults:
 先按[源码路线](../start/quickstart.md)获取仓库，在根目录安装两个包。若已有服务占用 8080 端口，先到对应启动目录停服，然后在终端 A 启动 FlowDemo。
 
 ```sh
-python -m pip install -e . -e ./examples
+pip install -e . -e ./examples
 flowdemo plugin list name=news
 flowdemo config check 'plugins=["news"]'
 flowdemo start 'plugins=["news"]'

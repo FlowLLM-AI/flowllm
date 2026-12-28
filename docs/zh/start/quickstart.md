@@ -43,7 +43,7 @@ flowllm daemon stop
 
 要修改应用或运行示例，直接走这条路线，无需先安装发布包。在终端 A 的独立环境里同时安装参考应用（`.`）和示例项目（`./examples`）。后者提供 `flowdemo` 命令和可选的 News 插件。
 
-两个包都依赖 `reme-ai[core]>=0.5.0,<0.6`。使用本地构建的 ReMe 时，参见[开发环境](../../../CONTRIBUTING_ZH.md)。
+两个包都依赖 `reme-ai[core]`。使用本地构建的 ReMe 时，参见[开发环境](../../../CONTRIBUTING_ZH.md)。
 
 <!-- example setup -->
 
@@ -54,15 +54,14 @@ pip install -e . -e ./examples
 ```
 
 <details>
-<summary>虚拟环境、uv 和其他安装方式</summary>
+<summary>虚拟环境和其他安装方式</summary>
 
 如果已经进入仓库根目录，可以按需只安装示例，或额外安装开发工具。
 
 | 场景 | 安装命令 | 说明 |
 | --- | --- | --- |
-| 指定 Python 环境 | `python -m pip install -e ./examples` | 使用当前 `python` 对应的 pip |
+| 只开发示例 | `pip install -e ./examples` | 在已激活的环境中安装 FlowDemo 和可选的 News 插件 |
 | 新建虚拟环境 | `python3 -m venv .venv && source .venv/bin/activate && pip install -e ./examples` | 终端 B 也要在仓库根目录执行 `source .venv/bin/activate` |
-| 已安装 uv | `uv pip install -e ./examples` | 在已激活的虚拟环境中安装 |
 | 普通安装 | `pip install ./examples` | 安装源码副本，修改源码后需要重新安装 |
 | 开发和测试 | `pip install -e '.[dev]' -e ./examples` | 同时安装测试、类型检查和格式化工具 |
 

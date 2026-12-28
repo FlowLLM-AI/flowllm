@@ -7,8 +7,8 @@
 ## 1. 核对安装来源与启动计划
 
 ```sh
-python -m pip install -e '.[dev]' -e ./examples
-python -m pip show flowdemo
+pip install -e '.[dev]' -e ./examples
+pip show flowdemo
 flowllm plugin list name=news
 flowllm config check 'plugins=["news"]'
 ```

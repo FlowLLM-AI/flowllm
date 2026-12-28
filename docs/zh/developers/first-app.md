@@ -86,7 +86,7 @@ curl --json '{"name":"Flow"}' "${FLOWDEMO_URL:-http://127.0.0.1:8080}/jobs/greet
 
 ## 用 FlowDemo 创建自己的应用
 
-新应用直接依赖 `reme-ai[core]>=0.5.0,<0.6`。
+新应用直接依赖 `reme-ai[core]`。
 
 1. 新建项目目录 `myapp/`，把 [FlowDemo](../../../examples/) 的 `pyproject.toml`、`README.md` 和内层 `flowdemo/` 包复制进去。把内层包改名为 `myapp/`。如果只保留问候功能，删除 `myapp/plugins/`、两份插件入口声明和 News 的包资源声明。
 2. 如果保留 News，先移除 `flowllm.plugins` 入口，避免重复发布同名插件。在 `pyproject.toml`、`myapp/core/application.py` 和 `myapp/__init__.py` 中把 `flowdemo` 改为 `myapp`，`FlowDemo` 改为 `MyApp`。命令行入口为 `myapp:MyApp.cli`。在 `myapp/_version.py` 设置版本号，在 `MyApp` 设置 Logo，在 `myapp/builtin/config/default.yaml` 设置默认配置。应用名决定了 `MYAPP_TOKEN`、`MYAPP_URL` 和 `myapp.plugins` 入口组。

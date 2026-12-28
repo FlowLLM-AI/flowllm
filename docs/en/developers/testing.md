@@ -7,8 +7,8 @@ Use the [News walkthrough](../start/news.md) as a control before trying your own
 ## 1. Check the package and the plan
 
 ```sh
-python -m pip install -e '.[dev]' -e ./examples
-python -m pip show flowdemo
+pip install -e '.[dev]' -e ./examples
+pip show flowdemo
 flowllm plugin list name=news
 flowllm config check 'plugins=["news"]'
 ```

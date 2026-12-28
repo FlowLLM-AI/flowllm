@@ -8,13 +8,13 @@ In a pull request, describe the user-visible change and how you tested it. When 
 
 ## Set up your environment
 
-Use Python 3.11+ on Linux or macOS. Both applications depend on `reme-ai[core]>=0.5.0,<0.6`. Install the reference app and the greeting demo together.
+Use Python 3.11+ on Linux or macOS. Both applications depend on `reme-ai[core]`. Install the reference app and the greeting demo together.
 
-If your package index lacks a compatible `reme-ai`, install a locally built ReMe 0.5 wheel first. Regular CI offers pip a wheel built from a [pinned ReMe commit](.github/actions/reme/action.yml). Release checks require the package from the index. The minimum-version job constrains `reme-ai==0.5.0`. The wheel requests the `core` extra because pip constraints cannot include extras.
+If your package index lacks a compatible `reme-ai`, install a compatible local ReMe wheel first. Regular CI offers pip a wheel built from a [pinned ReMe commit](.github/actions/reme/action.yml). Release checks require the package from the index. The minimum-version job pins `reme-ai` to the lower bound in [pyproject.toml](pyproject.toml). The wheel requests the `core` extra because pip constraints cannot include extras.
 
 ```sh
-python -m pip install -e '.[dev]' -e ./examples
-python -m pip check
+pip install -e '.[dev]' -e ./examples
+pip check
 ```
 
 Read the [development conventions](AGENTS.md). Framework changes and general regression tests live in the ReMe repository. Use a local `reme-ai` wheel to try an unreleased change.
@@ -54,10 +54,10 @@ Review changes made by the hooks. Check untracked files with `pre-commit run --f
 The [test workflow](.github/workflows/ci-python-tests.yml) installs both built wheels outside the checkout on Python 3.11, 3.12 and 3.13. A second Python 3.11 run pins each direct runtime dependency to its minimum in `pyproject.toml`. Use a clean Python 3.11 environment to test FlowDemo with the same minimum versions.
 
 ```sh
-python -m pip install packaging
+pip install packaging
 constraints=$(mktemp)
 python scripts/minimum_dependencies.py > "$constraints"
-python -m pip install -c "$constraints" -e '.[dev]' -e ./examples
+pip install -c "$constraints" -e '.[dev]' -e ./examples
 python -m pytest tests/integration/test_flowdemo.py -q
 ```
 

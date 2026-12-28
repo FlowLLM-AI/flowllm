@@ -10,7 +10,7 @@ FlowDemo 是用 `reme.app` 开发的双语问候应用。`languages` 和 `greet`
 
 ## 快速开始
 
-在 Linux 或 macOS 上打开两个终端，使用同一个 Python 3.11+ 环境。安装 FlowDemo 时会自动安装 `reme-ai[core]>=0.5.0,<0.6`。
+在 Linux 或 macOS 上打开两个终端，使用同一个 Python 3.11+ 环境。安装 FlowDemo 时会自动安装 `reme-ai[core]`。
 
 **1. 从 FlowLLM 仓库根目录安装**
 
