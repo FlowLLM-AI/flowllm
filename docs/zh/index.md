@@ -2,7 +2,7 @@
 
 [English](../en/index.md)
 
-FlowLLM 是 `reme.app` 的参考应用，默认启用按需读取主机指标的 [Machine 插件](developers/plugins.md)。这份手册通过这个插件和另一个独立的问候应用，介绍如何用 `reme-ai` 提供的应用框架开发与部署服务。
+FlowLLM 是 `reme.app` 的参考应用。通过 PyPI 安装可体验[主机指标插件](guide/machine.md)。从源码安装示例后，可以修改 FlowDemo，分别通过终端、HTTP、MCP 和 Python 调用同一个 Job。
 
 | 要完成的事 | 安装方式 | 第一次验证 |
 | --- | --- | --- |

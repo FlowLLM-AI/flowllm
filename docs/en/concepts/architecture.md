@@ -4,7 +4,7 @@
 
 Follow the [source example](../start/quickstart.md#install-from-source-and-try-flowdemo) below, or use [Machine](../guide/machine.md) to trace a job in the published application. Both rely on the same application framework.
 
-[FlowDemo](../../../examples/flowdemo/core/application.py) uses one `Greeter` component for two jobs. `languages` lists supported languages and `greet` returns a greeting in the chosen language. Both jobs belong to the same [Application](https://github.com/agentscope-ai/ReMe/blob/2aaccbc5da113cd813ae5f73f0cf898691d8f4a3/reme/app/core/application.py).
+[FlowDemo](../../../examples/flowdemo/core/application.py) uses one `Greeter` component for two jobs. `languages` lists supported languages and `greet` returns a greeting in the chosen language. Both jobs belong to the same [Application](https://github.com/agentscope-ai/ReMe/blob/v0.5.0/reme/app/core/application.py).
 
 The CLI and HTTP clients call `/jobs/greet`. MCP clients reach the same service at `/mcp`. The Python SDK can call the application directly in the current process.
 

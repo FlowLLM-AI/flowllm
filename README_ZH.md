@@ -20,38 +20,37 @@
   <a href="https://flowllm-ai.github.io/flowllm/zh/developers/readme/"><img src="https://img.shields.io/badge/-Simplified_Chinese-df8014?style=flat-square&amp;logo=googletranslate&amp;logoColor=white" alt="简体中文"></a>
 </p>
 
-## FlowLLM 是什么？
+## 💡 FlowLLM 是什么？
 
-FlowLLM 是基于 `reme.app` 的参考应用，自带一个查询主机指标的插件。仓库还提供 **FlowDemo**，一个可以直接运行和修改的小应用。
+写好一个 Python 函数，怎样让人能在终端调用，让应用能用 HTTP 调用，也让 Agent 能把它当作工具？
 
-源码示例从一句问候开始。在 Python 里定义一次输入和行为，就能从 CLI、HTTP 或 MCP 发起调用。用 Python SDK 还可以在自己的程序内运行同一个 Job。
+**FlowLLM** 是基于 `reme.app` 的参考应用。自带的 Machine 插件展示了如何采集主机指标，以及如何控制哪些 Job 对外开放。仓库里还有一个更小的应用 **FlowDemo**，你可以从一句 `Hello, Flow!` 追到处理请求的 Python 代码，改完马上验证。
 
 <img src="docs/figure/flowllm-design-animated.svg" width="100%" alt="CLI、HTTP 和 MCP 调用 FlowDemo 服务，SDK 在当前进程运行同一个问候 Job。">
 
-## 可以试什么？
+## ✨ 为什么用 FlowLLM？
 
-| 目标 | 从哪里开始 | 如何确认 |
-| --- | --- | --- |
-| 在终端复现 Agent 的问候 | FlowDemo | CLI 和 MCP 传给 `greet` 的名字和语言相同 |
-| 让两个应用共用一个插件 | [News](https://flowllm-ai.github.io/flowllm/zh/start/news/) | 同一组三个来源标签，在两个应用中得到相同的计数 |
-| 保护主机信息 | [Machine](https://flowllm-ai.github.io/flowllm/zh/guide/machine/) | FlowLLM 启动时加载插件，默认只允许内部调用 `machine_status` |
+| 想做什么 | 可以怎样验证 |
+| --- | --- |
+| 在终端复现 Agent 的调用 | 用同样的名字和语言从 CLI、HTTP、MCP 调用 `greet`。Python SDK 也能在进程内运行这个 Job。 |
+| 改一处逻辑，让所有客户端生效 | 修改 FlowDemo 的问候模板并重启，分别从终端和 Agent 查看新文案。 |
+| 在不同应用中复用插件 | 给两个应用加载同一个 [News](https://flowllm-ai.github.io/flowllm/zh/start/news/) 插件，统计同一组三条消息的来源。 |
+| 控制哪些能力对外开放 | FlowLLM 启动时加载 [Machine](https://flowllm-ai.github.io/flowllm/zh/guide/machine/)，默认只允许内部调用 `machine_status`。 |
 
-## 快速开始
+## 🚀 快速开始
 
-两条路线任选一条。在 Linux 或 macOS 上打开两个终端，使用同一个 Python 3.11+ 环境。下面的示例无需模型或 API Key。
+在 Linux 或 macOS 上打开两个终端，使用同一个 Python 3.11+ 环境。两个示例都无需模型或 API 密钥。想先看看参考服务，选 **PyPI**。想运行并修改问候示例，选**源码安装**。
 
-### 用 pip 安装并运行 FlowLLM
+### 从 PyPI 安装 FlowLLM
 
-如果只想运行参考应用，选择这条路线。发布包包含 Machine 插件和内置 Job。FlowDemo 和 News 随仓库里的示例项目提供，需要按下面的源码路线另行安装。
-
-在终端 A 安装发布包并启动服务，保持终端运行。
+**终端 A · 安装并启动**自带 Machine 插件的参考服务，保持运行。
 
 ```sh
 pip install flowllm
 flowllm start
 ```
 
-在终端 B 进入相同目录，使用同一个 Python 环境。服务默认监听 `http://127.0.0.1:8080`。
+**终端 B · 验证服务。** 进入相同目录，服务默认监听 `http://127.0.0.1:8080`。
 
 ```sh
 flowllm health_check --json
@@ -71,13 +70,15 @@ flowllm daemon stop
 
 ### 从源码安装并体验 FlowDemo
 
-要修改应用或运行示例，直接走这条路线，无需先安装发布包。在终端 A 的独立环境里同时安装参考应用（`.`）和示例项目（`./examples`）。后者提供 `flowdemo` 命令和可选的 News 插件。
+**终端 A · 从仓库安装两个项目。** 在独立环境里同时安装 FlowLLM（`.`）和示例项目（`./examples`）。后者提供 `flowdemo` 命令和可选的 News 插件。
 
 ```sh
 git clone https://github.com/FlowLLM-AI/flowllm.git
 cd flowllm
 pip install -e . -e ./examples
 ```
+
+**终端 A · 启动 FlowDemo**
 
 ```sh
 flowdemo start
@@ -102,7 +103,7 @@ flowdemo greet name=Flow language=zh --json
 
 [安装选项与端口设置](https://flowllm-ai.github.io/flowllm/zh/start/quickstart/) · [在浏览器里试试](https://flowllm-ai.github.io/flowllm/zh/start/web/) · [查看交互示例](https://flowllm-ai.github.io/flowllm/zh/#examples)
 
-## 让 Agent 使用 FlowDemo
+## 🔌 让 Agent 使用 FlowDemo
 
 先在终端 B 查看在线服务的输入参数，再接入 Agent。
 
@@ -192,7 +193,7 @@ flowdemo daemon status
 flowdemo daemon stop
 ```
 
-## 从示例到自己的应用
+## 🧩 一句问候是怎么生成的？
 
 以 `greet` 为例。[应用配置](examples/flowdemo/builtin/config/default.yaml)把这个 Job 交给 `GreetStep` 执行。每次请求都会创建一个新的 Step，`Ref(Greeter)` 让它复用应用里的问候组件。
 

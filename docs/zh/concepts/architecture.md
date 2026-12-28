@@ -4,7 +4,7 @@
 
 以下追踪[源码示例](../start/quickstart.md#从源码安装并体验-flowdemo)的一次请求。只安装了发布包时，也可以追踪 [Machine](../guide/machine.md) 的一次查询。两者使用同一套应用框架。
 
-[FlowDemo](../../../examples/flowdemo/core/application.py) 用一个 `Greeter` 组件完成两件事。`languages` 列出支持的语言，`greet` 按指定语言返回问候语。这两个操作都是 [Application](https://github.com/agentscope-ai/ReMe/blob/2aaccbc5da113cd813ae5f73f0cf898691d8f4a3/reme/app/core/application.py) 里的 Job。
+[FlowDemo](../../../examples/flowdemo/core/application.py) 用一个 `Greeter` 组件完成两件事。`languages` 列出支持的语言，`greet` 按指定语言返回问候语。这两个操作都是 [Application](https://github.com/agentscope-ai/ReMe/blob/v0.5.0/reme/app/core/application.py) 里的 Job。
 
 CLI 和 HTTP 通过 `/jobs/greet` 调用问候功能，MCP 通过 `/mcp` 访问同一个服务。Python SDK 可以在进程内直接调用应用。
 

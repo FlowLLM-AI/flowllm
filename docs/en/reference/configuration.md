@@ -4,7 +4,7 @@
 
 This example uses [FlowDemo from source](../start/quickstart.md#install-from-source-and-try-flowdemo). A plain `pip install flowllm` gives you the reference app and its [Machine settings](../guide/machine.md).
 
-Save as `app.yaml`. This file extends [FlowDemo defaults](../../../examples/flowdemo/builtin/config/default.yaml). The [FlowLLM defaults](../../../flowllm/builtin/config/default.yaml) select the Machine plugin. Both apps share [framework defaults](https://github.com/agentscope-ai/ReMe/blob/2aaccbc5da113cd813ae5f73f0cf898691d8f4a3/reme/app/builtin/config/default.yaml).
+Save as `app.yaml`. This file extends [FlowDemo defaults](../../../examples/flowdemo/builtin/config/default.yaml). The [FlowLLM defaults](../../../flowllm/builtin/config/default.yaml) select the Machine plugin. Both apps share [framework defaults](https://github.com/agentscope-ai/ReMe/blob/v0.5.0/reme/app/builtin/config/default.yaml).
 
 ```yaml
 extends:
@@ -112,4 +112,4 @@ The daemon retains the original launch environment and CLI arguments. Restart ca
 | `logging.max_file_mb` / `logging.backup_count` | 50 / 5 | Per-file size limit and number of rotated application logs |
 | `logging.total_limit_mb` / `logging.task_retention_days` | 1024 / 7 | Total log size threshold for cleanup and retention in days for task logs |
 
-[Configuration models and validation](https://github.com/agentscope-ai/ReMe/blob/2aaccbc5da113cd813ae5f73f0cf898691d8f4a3/reme/app/schema/config.py) · [Built-in jobs and parameters](builtin-jobs.md) · [Documentation](../index.md)
+[Configuration models and validation](https://github.com/agentscope-ai/ReMe/blob/v0.5.0/reme/app/schema/config.py) · [Built-in jobs and parameters](builtin-jobs.md) · [Documentation](../index.md)

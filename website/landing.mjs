@@ -26,7 +26,7 @@ function hero(page, t, link) {
     <div class="headline">
       <p class="product">FlowLLM <span>v${page.version}</span></p>
       <h1>${t('One Python app.', '一套 Python 代码')} <span>${t('Four ways to call it.', '四种调用方式')}</span></h1>
-      <p class="lead">${t('Start FlowLLM to check host metrics. Build your own service with the FlowDemo example and call one job from the CLI, HTTP, MCP or Python.', '运行 FlowLLM，按需查询主机指标。跟着源码示例 FlowDemo 开发自己的服务，用 CLI、HTTP、MCP 或 Python 调用同一个 Job。')}</p>
+      <p class="lead">${t('FlowLLM is a reference app for reme.app. Define a job once in Python and call it through the CLI, HTTP, MCP or the Python SDK.', 'FlowLLM 是 reme.app 的参考应用。在 Python 里定义一次 Job，就能从终端、HTTP、MCP 或 Python SDK 调用。')}</p>
       <div class="actions"><a class="primary" href="#install">${t('Install FlowLLM', '安装 FlowLLM')}${icon('arrow')}</a>
         ${more('#examples', t('Try the source demo', '体验源码示例'))}</div>
       <p class="platform">${icon('sdk')} Python ${escape(page.python)} <span>·</span> Linux / macOS</p>
@@ -41,9 +41,9 @@ function hero(page, t, link) {
 
 function install(t, link, demo) {
   return `<section class="band" id="install"><div class="wrap block">
-    <p class="kicker">PyPI · FlowLLM</p>
-    <h2>${t('Start the reference service', '启动参考服务')}</h2>
-    <p class="lead">${t('Use two terminals in the same directory and Python environment. The release includes Machine. FlowDemo and News come from the source example below.', '两个终端使用相同目录和 Python 环境。发布包自带 Machine 插件。下面的源码示例另行提供 FlowDemo 和 News。')}</p>
+    <p class="kicker">${t('Quick start', '快速开始')} · PyPI</p>
+    <h2>${t('Install and start FlowLLM', '安装并启动 FlowLLM')}</h2>
+    <p class="lead">${t('Use two terminals in the same directory and Python environment. The package includes Machine. For the greeting demo, skip to the source install below.', '两个终端使用相同目录和 Python 环境。发布包自带 Machine 插件。要试跑问候示例，可以直接选择下方的源码安装。')}</p>
     <div class="workbench release">
       <div class="setup">
         ${codeBlock(demo.release, 'sh', t, t('Terminal A · Install and start', '终端 A · 安装并启动'))}
@@ -77,7 +77,7 @@ function examples(t, link, demo) {
   return `<section id="examples"><div class="wrap block">
     <p class="kicker">${t('From source', '从源码安装')} · FlowDemo</p>
     <h2>${t('Say hello with FlowDemo', '让 FlowDemo 说声你好')}</h2>
-    <p class="lead">${t('Start here in a fresh environment to edit the code. Install both projects from the checkout and use the same directory in both terminals. Switch clients to call the greet job.', '从这里开始也可以。用独立环境安装仓库里的两个项目，在同一目录打开两个终端，换个客户端调用问候 Job。')}</p>
+    <p class="lead">${t('Install the app and examples together in a fresh environment. Start FlowDemo in terminal A and call greet from terminal B in the same directory.', '在独立环境中同时安装应用和示例。用终端 A 启动 FlowDemo，在同一目录打开终端 B 调用 greet。')}</p>
     ${choices('client', t('Interface', '调用方式'), items)}
     <div class="workbench">
       <div class="setup">
@@ -183,6 +183,10 @@ export function landing(page, site, link) {
   const { t } = site
   return `<main id="main">
     ${hero(page, t, link)}
+    <section class="why wrap">
+      <h2>${t('Why use FlowLLM?', '为什么用 FlowLLM？')}</h2>
+      <p class="lead">${t('Reproduce an agent call in your terminal. Change one greeting template and see the result in every client. Then load the same News plugin in two apps.', '在终端复现一次 Agent 调用。改一处问候模板，在不同客户端核对结果。再给两个应用装上同一个 News 插件，比较它们的输出。')}</p>
+    </section>
     ${install(t, link, page.demo)}
     ${examples(t, link, page.demo)}
     <section class="band" id="news"><div class="wrap block">

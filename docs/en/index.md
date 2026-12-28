@@ -2,7 +2,7 @@
 
 [中文](../zh/index.md)
 
-FlowLLM is the reference app for `reme.app`, the application framework distributed in `reme-ai`. Its [Machine plugin](developers/plugins.md) collects host metrics on demand. This guide teaches the framework through that plugin and a separate greeting app.
+FlowLLM is a reference app for `reme.app`. Install it from PyPI to inspect the [Machine plugin](guide/machine.md). Install the examples from source to modify FlowDemo and call the same job from a terminal, an HTTP or MCP client and Python.
 
 | Your goal | What to install | First check |
 | --- | --- | --- |

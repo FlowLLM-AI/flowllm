@@ -8,23 +8,23 @@ In a pull request, describe the user-visible change and how you tested it. When 
 
 ## Set up your environment
 
-Use Python 3.11+ on Linux or macOS. Both applications depend on `reme-ai[core]`. Install the reference app and the greeting demo together.
+Use Python 3.11+ on Linux or macOS. Both applications use the ReMe 0.5 framework through `reme-ai[core]`. Install the reference app and the greeting demo together.
 
-If your package index lacks a compatible `reme-ai`, install a compatible local ReMe wheel first. Regular CI offers pip a wheel built from a [pinned ReMe commit](.github/actions/reme/action.yml). Release checks require the package from the index. The minimum-version job pins `reme-ai` to the lower bound in [pyproject.toml](pyproject.toml). The wheel requests the `core` extra because pip constraints cannot include extras.
+The minimum-version job installs `reme-ai` at the lower bound in [pyproject.toml](pyproject.toml). The application requests the `core` extra, so the pip constraint contains only the package name and version.
 
 ```sh
 pip install -e '.[dev]' -e ./examples
 pip check
 ```
 
-Read the [development conventions](AGENTS.md). Framework changes and general regression tests live in the ReMe repository. Use a local `reme-ai` wheel to try an unreleased change.
+Read the [development conventions](AGENTS.md). Framework changes and general regression tests live in the ReMe repository.
 
 ## Source tree
 
 | Directory | Responsibilities |
 | --- | --- |
 | [FlowLLM](flowllm/) | Public imports, package metadata and CLI entry points |
-| [Shared application framework](https://github.com/agentscope-ai/ReMe/tree/2aaccbc5da113cd813ae5f73f0cf898691d8f4a3/reme/app) | Registry, requests, configuration, components, jobs, services, plugins and tasks |
+| [Shared application framework](https://github.com/agentscope-ai/ReMe/tree/v0.5.0/reme/app) | Registry, requests, configuration, components, jobs, services, plugins and tasks |
 | [Machine plugin](flowllm/plugins/machine/) | Optional host metrics, input validation and probes |
 | [News plugin](examples/flowdemo/plugins/news/) | Optional plugin bundled with FlowDemo and registered for both applications |
 | [Example](examples/) / [Tests](tests/) | Installable FlowDemo package, unit tests, and cross-process checks |

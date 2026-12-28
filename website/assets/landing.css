@@ -45,6 +45,8 @@ h1:lang(zh) { font-size:clamp(44px,4.93vw,70px); line-height:1.22; letter-spacin
 @media(prefers-reduced-motion:reduce) { .motion { display:none } }
 
 .band { background:var(--surface) }
+.why { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr)); align-items:center; gap:20px 36px; padding-block:36px; border-top:1px solid var(--border) }
+.why h2 { margin:0; font-size:clamp(26px,3vw,40px) }
 .block { padding-block:clamp(60px,6vw,94px); text-align:center }
 .kicker { font-size:18px; font-weight:610; color:var(--link); margin-bottom:13px }
 h2 { font-size:clamp(33px,3.55vw,52px); margin-bottom:22px }

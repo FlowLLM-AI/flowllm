@@ -43,7 +43,7 @@ flowllm daemon stop
 
 要修改应用或运行示例，直接走这条路线，无需先安装发布包。在终端 A 的独立环境里同时安装参考应用（`.`）和示例项目（`./examples`）。后者提供 `flowdemo` 命令和可选的 News 插件。
 
-两个包都依赖 `reme-ai[core]`。使用本地构建的 ReMe 时，参见[开发环境](../../../CONTRIBUTING_ZH.md)。
+两个包都会自动安装 `reme-ai[core]`。测试和开发工具的安装方式见[开发环境](../../../CONTRIBUTING_ZH.md)。
 
 <!-- example setup -->
 

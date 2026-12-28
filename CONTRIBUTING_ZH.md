@@ -8,23 +8,23 @@
 
 ## 准备环境
 
-使用 Linux 或 macOS，安装 Python 3.11+。两个应用都依赖 `reme-ai[core]`。一起安装参考应用和问候示例。
+使用 Linux 或 macOS，安装 Python 3.11+。两个应用都通过 `reme-ai[core]` 使用 ReMe 0.5 的应用框架。一起安装参考应用和问候示例。
 
-如果软件源中还没有兼容的 `reme-ai`，请先安装本地构建的兼容版 ReMe wheel。常规 CI 会从[固定的 ReMe 提交](.github/actions/reme/action.yml)构建候选 wheel，供 pip 解析依赖。发布检查仅使用软件源中的版本。最低版本检查按 [pyproject.toml](pyproject.toml) 中的下限锁定 `reme-ai`。pip 的约束文件不接受可选依赖组，因此由应用 wheel 声明 `core`。
+最低版本测试按 [pyproject.toml](pyproject.toml) 的下限安装 `reme-ai`。应用依赖声明负责启用 `core`，pip 约束文件只指定包名和版本。
 
 ```sh
 pip install -e '.[dev]' -e ./examples
 pip check
 ```
 
-开发约定见 [AGENTS.md](AGENTS.md)。框架源码和通用回归测试由 ReMe 仓库维护。联调尚未发布的框架改动时，可安装本地构建的 `reme-ai` wheel。
+开发约定见 [AGENTS.md](AGENTS.md)。框架源码和通用回归测试由 ReMe 仓库维护。
 
 ## 源码地图
 
 | 目录 | 主要职责 |
 | --- | --- |
 | [FlowLLM](flowllm/) | 公开导入、包元数据和 CLI 入口 |
-| [共享应用框架](https://github.com/agentscope-ai/ReMe/tree/2aaccbc5da113cd813ae5f73f0cf898691d8f4a3/reme/app) | 注册、请求、配置、组件、任务、服务、插件和调度 |
+| [共享应用框架](https://github.com/agentscope-ai/ReMe/tree/v0.5.0/reme/app) | 注册、请求、配置、组件、任务、服务、插件和调度 |
 | [Machine 插件](flowllm/plugins/machine/) | 主机指标、输入校验和按需采样 |
 | [新闻插件](examples/flowdemo/plugins/news/) | 随 FlowDemo 安装，同一份插件清单为两个应用提供可选功能 |
 | [示例](examples/) / [测试](tests/) | 可安装的 FlowDemo、单元测试与跨进程验证 |

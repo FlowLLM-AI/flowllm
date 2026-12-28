@@ -20,38 +20,37 @@
   <a href="https://flowllm-ai.github.io/flowllm/zh/developers/readme/"><img src="https://img.shields.io/badge/-Simplified_Chinese-df8014?style=flat-square&amp;logo=googletranslate&amp;logoColor=white" alt="简体中文"></a>
 </p>
 
-## What is FlowLLM?
+## 💡 What is FlowLLM?
 
-FlowLLM is a reference application for `reme.app`. It includes a plugin for checking host metrics. This repository also contains **FlowDemo**, a small application you can run and adapt.
+How do you turn a Python function into a command, an HTTP endpoint and a tool an agent can call?
 
-The source example starts with a greeting. Define its input and behavior once in Python, then call it from the CLI, HTTP or an MCP client. The Python SDK runs the same job inside your program.
+**FlowLLM** is a reference application built on `reme.app`. Its Machine plugin shows how to collect host metrics and control which jobs clients can call. The repository includes **FlowDemo**, a smaller app you can edit. Follow its `greet` job from the request to the Python code that returns `Hello, Flow!`.
 
 <img src="https://raw.githubusercontent.com/flowllm-ai/flowllm/main/docs/figure/flowllm-design-animated.svg" width="100%" alt="CLI, HTTP and MCP call the FlowDemo service. The SDK calls the same greet job in process.">
 
-## What can you try?
+## ✨ Why use FlowLLM?
 
-| Goal | Start with | What to check |
-| --- | --- | --- |
-| Reproduce an agent’s greeting in your shell | FlowDemo | `greet` accepts the same name and language from the CLI and MCP |
-| Share a plugin between applications | [News](https://flowllm-ai.github.io/flowllm/start/news/) | The same three labels produce the same counts in either app |
-| Keep host information private | [Machine](https://flowllm-ai.github.io/flowllm/guide/machine/) | FlowLLM loads the plugin at startup and keeps `machine_status` internal by default |
+| What you want to do | How the examples help |
+| --- | --- |
+| Reproduce an agent call in a terminal | Call `greet` with the same name and language through CLI, HTTP or MCP. The Python SDK runs the same job in your process. |
+| Change the implementation once | Edit the greeting template in FlowDemo, restart it and see the new text in every client. |
+| Reuse a plugin | Load [News](https://flowllm-ai.github.io/flowllm/start/news/) in either app and count the same three source labels. |
+| Keep host data private | FlowLLM loads [Machine](https://flowllm-ai.github.io/flowllm/guide/machine/) at startup. Its `machine_status` job stays internal by default. |
 
-## Quickstart
+## 🚀 Quick start
 
-Choose one route. Use two terminals in the same Python 3.11+ environment on Linux or macOS. Neither service needs a model or API key for these examples.
+Use two terminals in the same Python 3.11+ environment on Linux or macOS. Neither example needs a model or API key. Choose **PyPI** to inspect the reference service or **source** to run the greeting demo and change its code.
 
-### Run FlowLLM from PyPI
+### Install FlowLLM from PyPI
 
-Use this route to run the reference application. You get the Machine plugin and the built-in jobs. FlowDemo and News are separate examples from the source tree.
-
-In terminal A, install the package and leave the service running.
+**Terminal A · Install and start** the reference service with its built-in Machine plugin. Leave it running.
 
 ```sh
 pip install flowllm
 flowllm start
 ```
 
-In terminal B, use the same directory and Python environment. The default address is `http://127.0.0.1:8080`.
+**Terminal B · Verify the service** from the same directory. The default address is `http://127.0.0.1:8080`.
 
 ```sh
 flowllm health_check --json
@@ -71,13 +70,15 @@ To sample metrics, follow [Read host metrics](https://flowllm-ai.github.io/flowl
 
 ### Install from source and try FlowDemo
 
-Choose this route to edit the app or try the examples. It is independent of the PyPI route. In terminal A, install both the reference app (`.`) and the example project (`./examples`) in a fresh environment. The example adds the `flowdemo` command and the optional News plugin.
+**Terminal A · Install both projects** in a fresh environment. The checkout includes FlowLLM (`.`) and a separate example package (`./examples`) containing FlowDemo and the optional News plugin.
 
 ```sh
 git clone https://github.com/FlowLLM-AI/flowllm.git
 cd flowllm
 pip install -e . -e ./examples
 ```
+
+**Terminal A · Start FlowDemo**
 
 ```sh
 flowdemo start
@@ -102,7 +103,7 @@ The first call lists `["en", "zh"]`. The second response has `Hello, Lin!` in `a
 
 [Installation and ports](https://flowllm-ai.github.io/flowllm/start/quickstart/) · [Try the web page](https://flowllm-ai.github.io/flowllm/start/web/) · [Explore the interactive examples](https://flowllm-ai.github.io/flowllm/#examples)
 
-## Give your agent access to FlowDemo
+## 🔌 Give your agent access to FlowDemo
 
 In terminal B, inspect the live input schema before you connect an agent.
 
@@ -192,7 +193,7 @@ flowdemo daemon status
 flowdemo daemon stop
 ```
 
-## Build on the example
+## 🧩 How does a greeting work?
 
 The [app configuration](https://github.com/FlowLLM-AI/flowllm/blob/main/examples/flowdemo/builtin/config/default.yaml) connects the `greet` job to `GreetStep`. Each request gets a new step. The step uses `Ref(Greeter)` to access the app’s shared greeting component.
 

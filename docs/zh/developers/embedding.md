@@ -94,4 +94,4 @@ asyncio.run(main())
 
 `daemon_client` 是 Worker 到 Daemon 的内部通道。管理 Step 声明 `Ref(BaseDaemonClient)`，由 Worker 提供已启动的 `LocalDaemonClient`，无需为这条连接单独配置端口或令牌。
 
-[插件开发](plugins.md) · [应用源码](https://github.com/agentscope-ai/ReMe/blob/2aaccbc5da113cd813ae5f73f0cf898691d8f4a3/reme/app/core/application.py) · [文档首页](../index.md)
+[插件开发](plugins.md) · [应用源码](https://github.com/agentscope-ai/ReMe/blob/v0.5.0/reme/app/core/application.py) · [文档首页](../index.md)

@@ -4,7 +4,7 @@
 
 这个例子需要[从源码安装 FlowDemo](../start/quickstart.md#从源码安装并体验-flowdemo)。单独运行 `pip install flowllm` 可以安装参考应用并使用它的 [Machine 配置](../guide/machine.md)。
 
-保存为 `app.yaml`。此例继承 [FlowDemo 默认配置](../../../examples/flowdemo/builtin/config/default.yaml)。[FlowLLM 默认配置](../../../flowllm/builtin/config/default.yaml)选择 Machine 插件。两个应用共享[框架默认配置](https://github.com/agentscope-ai/ReMe/blob/2aaccbc5da113cd813ae5f73f0cf898691d8f4a3/reme/app/builtin/config/default.yaml)。
+保存为 `app.yaml`。此例继承 [FlowDemo 默认配置](../../../examples/flowdemo/builtin/config/default.yaml)。[FlowLLM 默认配置](../../../flowllm/builtin/config/default.yaml)选择 Machine 插件。两个应用共享[框架默认配置](https://github.com/agentscope-ai/ReMe/blob/v0.5.0/reme/app/builtin/config/default.yaml)。
 
 ```yaml
 extends:
@@ -112,4 +112,4 @@ flowdemo start --env-file private.env service.port=8090
 | `logging.max_file_mb` / `logging.backup_count` | 50 / 5 | 单文件大小限制与应用日志轮转份数 |
 | `logging.total_limit_mb` / `logging.task_retention_days` | 1024 / 7 | 日志总量清理阈值与任务日志保留天数 |
 
-[配置模型与校验](https://github.com/agentscope-ai/ReMe/blob/2aaccbc5da113cd813ae5f73f0cf898691d8f4a3/reme/app/schema/config.py) · [内置 Job 与参数](builtin-jobs.md) · [文档首页](../index.md)
+[配置模型与校验](https://github.com/agentscope-ai/ReMe/blob/v0.5.0/reme/app/schema/config.py) · [内置 Job 与参数](builtin-jobs.md) · [文档首页](../index.md)

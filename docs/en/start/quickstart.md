@@ -43,7 +43,7 @@ To inspect local memory usage, follow [Read host metrics](../guide/machine.md). 
 
 Choose this route to edit the app or try the examples. It is independent of the PyPI route. In terminal A, install both the reference app (`.`) and the example project (`./examples`) in a fresh environment. The example adds the `flowdemo` command and the optional News plugin.
 
-Both packages require `reme-ai[core]`. See the [development setup](../../../CONTRIBUTING.md) for local ReMe builds.
+Both packages install `reme-ai[core]` automatically. For tests and development tools, see the [development setup](../../../CONTRIBUTING.md).
 
 <!-- example setup -->
 
