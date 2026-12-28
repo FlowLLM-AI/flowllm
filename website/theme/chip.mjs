@@ -1,3 +1,15 @@
+import { icon } from './ui.mjs'
+
+export function visual(page, title, ports) {
+  if (ports.length !== 6) throw Error('The illustration has six links')
+  return `<figure class="visual" aria-label="${title}">
+    ${page.illustration}
+    ${ports.map(([id, name, href, client]) =>
+      `<a href="${href}" class="port"${client ? ` data-client="${client}"` : ''}>${icon(id)}${name}</a>`).join('')}
+    <button type="button" class="motion" aria-label="${page.t('Pause animation', '暂停动画')}">${icon('pause')}${icon('play')}</button>
+  </figure>`
+}
+
 const face = 'M160 236 341 137Q370 121 399 137L580 236Q609 252 580 268L399 367Q370 383 341 367L160 268Q131 252 160 236Z'
 const lip = 'M145.5 252Q145.5 260 160 268L341 367Q370 383 399 367L580 268Q594.5 260 594.5 252'
 const side = lip + 'v24Q594.5 284 580 292L399 391Q370 407 341 391L160 292Q145.5 284 145.5 276Z'
@@ -22,15 +34,8 @@ function plate(index) {
   </g>`
 }
 
-// Both languages use the same wordmark, icon and illustration.
-export function brand(logo) {
-  const mark = logo.slice(0, logo.indexOf('</g>') + 4)
-    .replace('width="624"', 'width="136"').replace('624 128', '136 128') + '</svg>'
-  return { mark, illustration: chip(mark) }
-}
-
-function chip(mark) {
-  const symbol = mark.match(/<g id="mark">[\s\S]*?<\/g>/)[0].replaceAll(/ fill="[^"]+"/g, '')
+export function chip(mark) {
+  const symbol = mark.match(/<g id="[^"]+">[\s\S]*?<\/g>/)[0].replace(/id="[^"]+"/, 'id="mark"').replaceAll(/ fill="[^"]+"/g, '')
   const leads = [
     'M186 76H266Q331 76 331 141V195', 'M554 76H474Q409 76 409 141V195',
     'M86 290H251', 'M654 290H489',

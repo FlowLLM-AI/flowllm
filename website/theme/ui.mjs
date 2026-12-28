@@ -1,8 +1,12 @@
 import hljs from 'highlight.js/lib/common'
 
-export const repo = 'https://github.com/FlowLLM-AI/flowllm'
-
 const icons = {
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  reset: '<path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/>',
+  timeline: '<path d="M3 5h7m5 0h6M6 12h11M3 19h4m5 0h8" stroke-width="3"/>',
+  list: '<path d="M8 5h13M8 12h13M8 19h13M3 5h.2M3 12h.2M3 19h.2"/>',
+  download: '<path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>',
+  sliders: '<path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/>',
   pause: '<path d="M8 5v14m8-14v14" stroke-width="3"/>',
   play: '<path d="m7 5 12 7-12 7Z" fill="currentColor"/>',
   steps: '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/><path d="M6 10v5q0 3 3 3h5m-3-3 3 3-3 3"/>',
@@ -42,4 +46,18 @@ export function codeBlock(source, lang, t, label = lang) {
     <div class="code-head">${escape(label)}<button type="button" class="copy-code" aria-label="${copy}" title="${copy}">
       ${icon('copy')}${icon('check')}</button></div>
     <pre><code data-language="${escape(lang)}">${html}</code></pre></div>`
+}
+
+export function choices(name, title, items) {
+  return `<div class="choices" role="group" aria-label="${title}">${items.map(([id, label], i) =>
+    `<button type="button" data-set="${name}" value="${id}" aria-pressed="${i === 0}">${label}</button>`).join('')}</div>`
+}
+
+export function panels(name, items) {
+  return `<div class="panels" aria-live="polite">${items.map(([id, , body], i) =>
+    `<div data-show="${name}" data-value="${id}"${i ? ' hidden' : ''}>${body}</div>`).join('')}</div>`
+}
+
+export function more(url, text) {
+  return `<a class="more" href="${url}">${text}${icon('next')}</a>`
 }

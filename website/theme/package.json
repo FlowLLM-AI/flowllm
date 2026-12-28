@@ -1,0 +1,32 @@
+{
+  "name": "@flowllm-ai/docs",
+  "version": "0.1.0",
+  "description": "Bilingual static documentation and homepage components for GitHub Pages",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": "./index.mjs",
+  "files": [
+    "*.mjs",
+    "assets"
+  ],
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/FlowLLM-AI/flowllm.git",
+    "directory": "website/theme"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@fontsource-variable/geist": "5.3.1",
+    "@fontsource-variable/space-grotesk": "5.3.1",
+    "@fontsource/jetbrains-mono": "5.3.1",
+    "github-slugger": "2.0.0",
+    "highlight.js": "11.13.0",
+    "markdown-it": "15.1.0",
+    "smol-toml": "1.9.1"
+  }
+}

@@ -3,15 +3,15 @@
 @font-face{font-family:Jet;src:url(jetbrains-mono.woff2) format("woff2");font-display:swap}
 :root {
   color-scheme:light;
-  --bg:#fff; --surface:#f6f8fc; --overlay:#fff; --ink:#10192b; --body:#303949; --muted:#526076;
-  --border:#183f8421; --hover:#125acf0a; --link:#0966d2; --accent:#007e78; --key:#7140c7;
-  --code:#f8faff; --gradient:linear-gradient(108deg,#008779 3%,#0573c8 48%,#434fe1 96%);
-  --mono:Jet,ui-monospace,monospace; --bar:66px; --edge:min(2.6vw,32px);
+  --bg:#fff; --surface:#f5f8fc; --overlay:#fff; --ink:#152c45; --body:#324957; --muted:#556875;
+  --border:#183f8421; --hover:#125acf0a; --link:#006f62; --accent:#007860; --key:#7140c7;
+  --code:#f5f8fc; --gradient:linear-gradient(108deg,#00a9ad 2%,#1585f6 38%,#365afa 69%,#8043da);
+  --mono:Jet,ui-monospace,monospace; --bar:66px; --edge:clamp(18px,2.35vw,44px);
 }
 :root[data-theme=dark] {
   color-scheme:dark;
-  --bg:#05070e; --surface:#0c101b; --overlay:#111623; --ink:#f6f9ff; --body:#c5ccda; --muted:#98a3ba;
-  --border:#ffffff1c; --hover:#a7bbff12; --link:#65caff; --accent:#52ecd5; --key:#bea5ff;
+  --bg:#0c1929; --surface:#0c101b; --overlay:#122235; --ink:#f6f9ff; --body:#c5ccda; --muted:#98a3ba;
+  --border:#ffffff1c; --hover:#a7bbff12; --link:#65dfce; --accent:#52ecd5; --key:#bea5ff;
   --code:#090d18; --gradient:linear-gradient(105deg,#36f4d4 4%,#2bb9fc 43%,#6475ff 75%,#b285ff);
 }
 * { box-sizing:border-box }
@@ -34,12 +34,12 @@ code,pre,kbd { font-family:var(--mono) }
 .nav-inner,footer>div { display:flex; align-items:center; padding:0 var(--edge); gap:24px }
 .nav-inner { height:calc(var(--bar) - 1px); font-size:14px; font-weight:500; white-space:nowrap }
 .brand { display:inline-flex; align-items:center; gap:7px; font:700 21px Space,sans-serif; letter-spacing:-.045em }
-.nav-inner .brand { flex:none; width:120px }
+.nav-inner .brand { flex:none }
 .nav-inner .brand img { display:block; object-fit:contain }
 .brand:hover { color:var(--ink) }
 .tools,.tools a,.search-btn { display:flex; align-items:center }
-/* Translations share the same slots. Search takes the remaining space. */
-.tabs { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; flex:none; width:clamp(500px,38vw,560px); margin-left:auto; height:100%; color:var(--body); font-weight:550 }
+
+.tabs { display:flex; gap:clamp(20px,2vw,38px); flex:none; margin-left:auto; height:100%; color:var(--body); font-weight:550 }
 .tabs a { height:100%; display:grid; place-items:center; justify-self:center }
 .tabs a[aria-current] { box-shadow:inset 0 -2px var(--link) }
 .tabs a[aria-current],.tabs a:hover,#drawer [aria-current] { color:var(--link) }
@@ -95,7 +95,7 @@ pre { overflow:auto; padding:19px; font:14px/1.8 var(--mono); tab-size:4; color:
 .hljs-comment { color:var(--muted) }
 @media(max-width:1220px) {
   .nav-inner { gap:18px; font-size:13px }
-  .tabs { width:456px }
+  .tabs { gap:15px }
   .tools { gap:15px; padding-left:15px }
   .search-btn { padding-inline:9px }
 }
@@ -105,7 +105,7 @@ pre { overflow:auto; padding:19px; font:14px/1.8 var(--mono); tab-size:4; color:
 @media(width < 960px) {
   :root { --bar:62px; --edge:4% }
   .brand { font-size:21px; gap:5px }
-  .brand img { width:29px; height:auto }
+  .brand img:not(.wordmark) { width:29px; height:auto }
   .tabs,.tools .repo { display:none }
   .search-btn { margin-left:auto }
   .tools { padding:0; border:0; gap:18px }
@@ -121,7 +121,8 @@ pre { overflow:auto; padding:19px; font:14px/1.8 var(--mono); tab-size:4; color:
   pre code[data-language=sh] { white-space:pre-wrap; overflow-wrap:anywhere }
 }
 @media(max-width:560px) {
-  .nav-inner .brand { width:auto }
+  .nav-inner .brand { font-size:clamp(15px,5vw,20px) }
+  .brand .wordmark { width:min(120px,33vw) }
   .tools,.nav-inner { gap:clamp(4px,calc(12vw - 34px),16px) }
   .search-btn { width:36px; min-width:36px; padding:0; border:0; justify-content:center; background:none; color:var(--body) }
   .search-btn .icon { width:20px }
@@ -132,3 +133,20 @@ pre { overflow:auto; padding:19px; font:14px/1.8 var(--mono); tab-size:4; color:
 @media(prefers-reduced-motion:reduce) {
   *,*::before,*::after { scroll-behavior:auto!important; animation:none!important; transition:none!important }
 }
+.eyebrow { color:var(--link); font:600 13px/1.4 Geist,sans-serif; text-transform:uppercase; letter-spacing:.15em }
+.results .eyebrow { padding:16px 14px 6px }
+@media(max-width:360px) {
+  .nav-inner { padding-inline:10px }
+  .tools,.nav-inner { gap:3px }
+}
+
+.diagram { display:block; width:100%; margin:26px auto; cursor:zoom-in }
+.diagram:focus-visible,.diagram:hover { outline:2px solid var(--link); outline-offset:4px; border-radius:12px }
+.diagram img { margin:0 }
+.viewer { width:min(96vw,1380px); margin:auto; max-height:94dvh; padding:0 }
+.viewer .controls { display:flex; align-items:center; justify-content:space-between; padding:8px 14px; gap:8px; border-bottom:1px solid var(--border) }
+.viewer button { padding:8px 12px; font-weight:550; font-size:14px; color:var(--link); border-radius:8px }
+.viewer button:hover { background:var(--hover) }
+.viewer .canvas { max-height:calc(94dvh - 70px); overflow:auto; overscroll-behavior:contain }
+.viewer img { width:100%; height:auto; display:block }
+.viewer .expanded img { min-width:max(960px,150%) }

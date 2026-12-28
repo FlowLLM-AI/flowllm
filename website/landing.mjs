@@ -1,24 +1,10 @@
-import { icon, codeBlock, escape } from './ui.mjs'
+import { icon, codeBlock, escape, choices, panels, more, visual } from '@flowllm-ai/docs'
 
 const clients = { cli: 'CLI', http: 'HTTP', mcp: 'MCP', sdk: 'Python SDK' }
 
-function choices(name, title, items) {
-  return `<div class="choices" role="group" aria-label="${title}">${items.map(([id, label], i) =>
-    `<button type="button" data-set="${name}" value="${id}" aria-pressed="${i === 0}">${label}</button>`).join('')}</div>`
-}
-
-function panels(name, items) {
-  return `<div class="panels" aria-live="polite">${items.map(([id, , body], i) =>
-    `<div data-show="${name}" data-value="${id}"${i ? ' hidden' : ''}>${body}</div>`).join('')}</div>`
-}
-
-function more(url, text) {
-  return `<a class="more" href="${url}">${text}${icon('next')}</a>`
-}
-
 function hero(page, t, link) {
   const ports = [
-    ...Object.entries(clients).map(([id, name]) => [id, name, '#examples']),
+    ...Object.entries(clients).map(([id, name]) => [id, name, '#examples', id]),
     ['file', 'Agent Skill', '#skill'],
     ['steps', t('Jobs & steps', 'Job 与 Step'), '#request'],
   ]
@@ -31,11 +17,7 @@ function hero(page, t, link) {
         ${more('#examples', t('Try the source demo', '体验源码示例'))}</div>
       <p class="platform">${icon('sdk')} Python ${escape(page.python)} <span>·</span> Linux / macOS</p>
     </div>
-    <figure class="visual" aria-label="${t('Explore FlowLLM', '探索 FlowLLM')}">
-      ${page.illustration}
-      ${ports.map(([id, name, href]) => `<a href="${href}" class="port ${id}"${id in clients ? ` data-client="${id}"` : ''}>${icon(id)}${name}</a>`).join('')}
-      <button type="button" class="motion" aria-label="${t('Pause animation', '暂停动画')}">${icon('pause')}${icon('play')}</button>
-    </figure>
+    ${visual(page, t('Explore FlowLLM', '探索 FlowLLM'), ports)}
   </div></section>`
 }
 

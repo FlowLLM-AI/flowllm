@@ -1,5 +1,9 @@
-import { icon, escape, repo } from './ui.mjs'
-import { landing } from './landing.mjs'
+import { icon, escape } from './ui.mjs'
+
+function brand(site, root) {
+  if (site.wordmark) return `<img class="wordmark" src="${root}${site.wordmark}" alt="${site.name}" width="120" height="30">`
+  return `<img width="30" height="30" alt="" src="${root}${site.mark}">${site.name}`
+}
 
 function navigation(page, site, alternate, link) {
   const { t } = site
@@ -10,20 +14,20 @@ function navigation(page, site, alternate, link) {
   const language = t('Switch to Simplified Chinese', '切换到英文')
   return `<a class="skip" href="#main">${t('Skip to content', '跳到正文')}</a>
     <header class="navbar"><div class="nav-inner">
-      <a class="brand" href="${link('home')}" aria-label="FlowLLM ${t('home', '首页')}"><img width="31" height="29" alt="" src="${root}assets/mark.svg">FlowLLM</a>
+      <a class="brand" href="${link('home')}" aria-label="${site.name} ${t('home', '首页')}">${brand(site, root)}</a>
       <button class="search-btn" type="button" aria-label="${search}" aria-haspopup="dialog">
         ${icon('search')}<span>${search}</span><kbd>⌘ K</kbd></button>
       <nav class="tabs" aria-label="${t('Documentation', '文档')}">${tabs}</nav>
       <div class="tools">
         <a class="locale" ${alternate} aria-label="${language}" title="${language}">${icon('language')}</a>
         <button class="theme" type="button" role="switch" aria-checked="false" aria-label="${t('Dark mode', '深色模式')}"><span>${icon('sun')}${icon('moon')}</span></button>
-        <a class="repo" aria-label="GitHub" href="${repo}">${icon('github')}</a>
+        <a class="repo" aria-label="GitHub" href="${site.repo}">${icon('github')}</a>
         <button class="menu-button" type="button" aria-label="${t('Menu', '目录')}" aria-expanded="false" aria-controls="drawer">
           ${icon('menu')}${icon('close')}</button>
       </div></div>
     </header>
     <div id="drawer" hidden>
-      <nav aria-label="${t('Documentation', '文档')}">${tabs}<a href="${repo}">GitHub ${icon('external')}</a></nav>
+      <nav aria-label="${t('Documentation', '文档')}">${tabs}<a href="${site.repo}">GitHub ${icon('external')}</a></nav>
       ${page.file ? sidebar(page, site, link) : ''}
     </div>
     <dialog aria-label="${search}">
@@ -48,7 +52,9 @@ function reader(page, site, link, other) {
   const peers = [...site.pages.values()].filter(p => p.tab === page.tab)
   const i = peers.indexOf(page)
   const adjacent = (p, label) => p ? `<a href="${link(p.key)}"><small>${label}</small>${escape(p.label)}</a>` : '<span></span>'
-  const source = `<a class="source" href="${repo}/blob/main/${file}">${t('View source', '查看源码')}${icon('external')}</a>`
+  const heading = page.key === 'readme' && site.logo
+    ? `<img src="${page.root}${site.logo}" alt="${site.name}">` : escape(title)
+  const source = `<a class="source" href="${site.repo}/blob/main/${file}">${t('View source', '查看源码')}${icon('external')}</a>`
   const implementation = page.implementation
     ? `<a class="implementation" href="${page.implementation.url}">${icon('steps')}${page.implementation.label}</a>`
     : ''
@@ -61,15 +67,17 @@ function reader(page, site, link, other) {
   }).join('')
   return `<main id="main" class="docs">
     ${sidebar(page, site, link)}
-    <article>
-      <div class="breadcrumb"><a href="${link(peers[0].key)}">${page.section}</a>${icon('next')}${page.group}</div>
-      <h1>${escape(title)}</h1>
+    <article data-page="${page.key}">
+      <div class="breadcrumb"><a href="${link(peers[0].key)}">${page.section}</a>${page.group === page.section ? '' : icon('next') + page.group}</div>
+      <h1${page.titleId ? ` id="${page.titleId}"` : ''}>${heading}</h1>
       <details class="outline"><summary>${outline}</summary>${links}</details>
       ${page.article}
       <div class="sources">${source}${implementation}</div>
       <nav class="pager">${adjacent(peers[i - 1], t('Previous', '上一篇'))}${adjacent(peers[i + 1], t('Next', '下一篇'))}</nav>
     </article>
-    <aside><strong>${outline}</strong>${links}${source}</aside>
+    <aside><strong>${outline}</strong>${links}${source}
+      ${page.implementation ? `<a class="source related" href="${page.implementation.url}">${t('Implementation', '相关实现')}${icon('external')}</a>` : ''}
+    </aside>
   </main>`
 }
 
@@ -82,33 +90,37 @@ export function renderPage(page, site, other) {
     if (!target) throw Error('Missing page ' + key)
     return root + (target.url || './')
   }
-  const title = file ? escape(page.title) + ' · FlowLLM' : 'FlowLLM — ' + t('Reference app and developer guide for reme.app', 'reme.app 参考应用与开发手册')
-  const description = page.search?.[0].text.trim().slice(0, 175) || pages.get('readme').tagline
+  const description = page.search?.[0].text.trim().slice(0, 175) || pages.get('readme')?.tagline || site.title(t)
+  const title = file ? page.title + ' · ' + site.name : site.name + ' — ' + (site.title?.(t) ?? description.replace(/[.。]$/, ''))
+  const extras = site.assets?.(page) ?? []
   return `<!doctype html>
-<html lang="${lang === 'zh' ? 'zh-CN' : 'en'}" data-root="${root}" data-tab="${page.tab}" data-theme="light">
+<html lang="${lang === 'zh' ? 'zh-CN' : 'en'}" data-root="${root}" data-tab="${page.tab}" data-theme="light" data-theme-key="${site.themeKey}"${site.search ? ` data-search="${site.search}"` : ''}>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>${title}</title>
+  <title>${escape(title)}</title>
   <meta name="author" content="${escape(site.author)}">
   <meta name="description" content="${escape(description)}">
   <meta name="keywords" content="${escape(site.keywords)}">
-  <link rel="icon" type="image/svg+xml" href="${root}assets/mark.svg">
+  <link rel="icon" type="image/svg+xml" href="${root}${site.mark}">
   <link rel="alternate" ${alternate}>
   <link rel="preload" href="${root}assets/geist.woff2" as="font" type="font/woff2" crossorigin>
-  <script>try { if (localStorage.getItem('flowllm-theme') === 'dark') document.documentElement.dataset.theme = 'dark' } catch {}</script>
+  <script>try { if (localStorage.getItem(document.documentElement.dataset.themeKey) === 'dark') document.documentElement.dataset.theme = 'dark' } catch {}</script>
   <link rel="stylesheet" href="${root}assets/base.css">
-  <link rel="stylesheet" href="${root}assets/${file ? 'docs' : 'landing'}.css">
-  <script defer src="${root}assets/site.js"></script>
-  ${file ? '' : `<script defer src="${root}assets/landing.js"></script>`}
+  <link rel="stylesheet" href="${root}assets/${file ? 'docs' : 'home'}.css">
+  ${file ? '' : `<link rel="stylesheet" href="${root}assets/landing.css">`}
+  ${extras.map(asset => asset.endsWith('.css') ? `<link rel="stylesheet" href="${root}assets/${asset}">`
+    : `<script type="module" src="${root}assets/${asset}"></script>`).join('\n  ')}
+  <script type="module" src="${root}assets/site.js"></script>
+  ${file || site.landingScript === false ? '' : `<script type="module" src="${root}assets/landing.js"></script>`}
 </head>
 <body>
   ${navigation(page, site, alternate, link)}
-  ${file ? reader(page, site, link, other) : landing(page, site, link)}
-  <footer><div><a class="brand" href="${link('home')}"><img src="${root}assets/mark.svg" width="27" height="26" alt="">FlowLLM</a>
-    <span>${escape(site.author)} · <a href="${repo}/blob/main/LICENSE">Apache 2.0</a></span>
-    <a href="${link('overview')}">${t('Docs', '文档')}</a><a href="${link('flowdemo')}">FlowDemo</a><a href="${link('readme')}">README</a>
-    <a href="${link('contributing')}">${t('Contributing', '参与贡献')}</a><a href="${repo}">GitHub ${icon('external')}</a>
+  ${file ? reader(page, site, link, other) : site.landing(page, site, link)}
+  <footer><div><a class="brand" href="${link('home')}">${brand(site, root)}</a>
+    <span>${escape(site.author)} · <a href="${site.repo}/blob/main/LICENSE">Apache 2.0</a></span>
+    ${site.footer(t).map(([key, label]) => `<a href="${link(key)}">${label}</a>`).join('')}
+    <a href="${site.repo}">GitHub ${icon('external')}</a>
   </div></footer>
 </body></html>\n`
 }
