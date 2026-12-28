@@ -4,7 +4,7 @@
 
 For a quick [News count](../start/news.md), let the original request return the answer. Use a task for longer CPU work when you need an independent process and a task ID. The counter below runs in its own application.
 
-A [Task](https://github.com/agentscope-ai/ReMe/blob/ad7c0ddab389fd13e61849c92f5099cfaf4e6bb3/reme/app/task/runner.py) runs synchronous Python in a separate process. A manual invocation waits for the result in your terminal. Scheduled work is submitted by an internal Job to the running daemon.
+A [Task](https://github.com/agentscope-ai/ReMe/blob/2aaccbc5da113cd813ae5f73f0cf898691d8f4a3/reme/app/task/runner.py) runs synchronous Python in a separate process. A manual invocation waits for the result in your terminal. Scheduled work is submitted by an internal Job to the running daemon.
 
 Run Tasks on Linux or macOS. The launcher uses POSIX process groups to stop a Task and its children together.
 

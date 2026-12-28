@@ -94,4 +94,4 @@ For a [Step](../concepts/steps.md) that calls another service, declare `Ref(Base
 
 The worker uses `daemon_client` for its private connection to the daemon. It supplies a running `LocalDaemonClient` to management steps through `Ref(BaseDaemonClient)`. This connection needs no separate port or token configuration.
 
-[Develop plugins](plugins.md) · [Application source](https://github.com/agentscope-ai/ReMe/blob/ad7c0ddab389fd13e61849c92f5099cfaf4e6bb3/reme/app/core/application.py) · [Documentation](../index.md)
+[Develop plugins](plugins.md) · [Application source](https://github.com/agentscope-ai/ReMe/blob/2aaccbc5da113cd813ae5f73f0cf898691d8f4a3/reme/app/core/application.py) · [Documentation](../index.md)

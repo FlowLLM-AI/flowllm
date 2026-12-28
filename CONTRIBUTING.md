@@ -24,7 +24,7 @@ Read the [development conventions](AGENTS.md). Framework changes and general reg
 | Directory | Responsibilities |
 | --- | --- |
 | [FlowLLM](flowllm/) | Public imports, package metadata and CLI entry points |
-| [Shared application framework](https://github.com/agentscope-ai/ReMe/tree/ad7c0ddab389fd13e61849c92f5099cfaf4e6bb3/reme/app) | Registry, requests, configuration, components, jobs, services, plugins and tasks |
+| [Shared application framework](https://github.com/agentscope-ai/ReMe/tree/2aaccbc5da113cd813ae5f73f0cf898691d8f4a3/reme/app) | Registry, requests, configuration, components, jobs, services, plugins and tasks |
 | [Machine plugin](flowllm/plugins/machine/) | Optional host metrics, input validation and probes |
 | [News plugin](examples/flowdemo/plugins/news/) | Optional plugin bundled with FlowDemo and registered for both applications |
 | [Example](examples/) / [Tests](tests/) | Installable FlowDemo package, unit tests, and cross-process checks |

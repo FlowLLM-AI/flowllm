@@ -4,13 +4,15 @@
 
 这个例子需要[从源码安装 FlowDemo](../start/quickstart.md#从源码安装并体验-flowdemo)。单独运行 `pip install flowllm` 可以安装参考应用并使用它的 [Machine 配置](../guide/machine.md)。
 
-保存为 `app.yaml`。此例继承 [FlowDemo 默认配置](../../../examples/flowdemo/builtin/config/default.yaml)。[FlowLLM 默认配置](../../../flowllm/builtin/config/default.yaml)选择 Machine 插件。两个应用共享[框架默认配置](https://github.com/agentscope-ai/ReMe/blob/ad7c0ddab389fd13e61849c92f5099cfaf4e6bb3/reme/app/builtin/config/default.yaml)。
+保存为 `app.yaml`。此例继承 [FlowDemo 默认配置](../../../examples/flowdemo/builtin/config/default.yaml)。[FlowLLM 默认配置](../../../flowllm/builtin/config/default.yaml)选择 Machine 插件。两个应用共享[框架默认配置](https://github.com/agentscope-ai/ReMe/blob/2aaccbc5da113cd813ae5f73f0cf898691d8f4a3/reme/app/builtin/config/default.yaml)。
 
 ```yaml
 extends:
   - default
 workspace:
   root: .flowdemo-test
+  resource_dir: inputs
+  state_root: .flowdemo-run
   instance: demo-local
 service:
   port: 8090
@@ -28,6 +30,7 @@ language: zh
 
 ```sh
 flowdemo config check config=app.yaml
+flowdemo config explain config=app.yaml --path workspace.resource_dir
 flowdemo config explain config=app.yaml --path jobs.app.languages.expose
 flowdemo start config=app.yaml
 ```
@@ -43,12 +46,16 @@ flowdemo start config=app.yaml
 3. 按框架默认、插件默认、应用文件、命令行覆盖的顺序应用设置。映射递归合并，列表整体替换，重复的 YAML 键会报错。覆盖已有声明时使用完整名，例如 `app.languages`、`builtin.manage_service` 或 `news.news_report`。
 4. `config check` 检查引用、凭据和选中的资源，不启动服务。`config explain` 显示开放的任务、时间表和指定字段的来源。
 
-## Job 配置
+FlowLLM 和 FlowDemo 使用 `Application` 默认的 `RuntimeConfig`。Step 和 Task 通过 `ctx.config` 读取生效的配置。`jobs.app.languages` 中的 `app` 表示这个 Job 由应用声明。
+
+需要应用专有的字段时，继承 `RuntimeConfig`，在应用类中用 `config_model` 指定新类型。要增加共享路径，继承 `Workspace`，并将新类型用于配置的 `workspace` 字段。单个组件的参数放在 `components.<类型>.<实例名>.settings`，由组件的 `settings_model` 校验，通过 `self.settings` 读取。
+
+## 配置参考表
 
 | 设置 | 作用 |
 | --- | --- |
 | `language` | 帮助语言，`en` 为英文，`zh` 为中文 |
-| `app` | 应用字段，由 `settings_model` 校验 |
+| `workspace` | 应用共享目录和服务实例。用 `root`、`resource_dir`、`state_root` 和 `instance` 配置 |
 | `components` | 按类型分组的实例，使用 `backend`、`settings` 和 `refs` |
 | `jobs` | 声明有顺序的 `steps`、双语说明及请求 `defaults` |
 | `enabled` | 开启或关闭任务或时间表 |
@@ -75,7 +82,9 @@ app.greet:
 - `service.host` 和 `service.port` 默认为 `127.0.0.1:8080`。对外监听前需要设置鉴权。有效令牌可调用全部公开任务，不会开放内部任务。
 - `service.mcp.enabled` 默认开启。`service.mcp.path` 默认为 `/mcp`。前缀仅改变 MCP 工具名。
 - `service.web.enabled` 需要令牌和含 `index.html` 的静态资源。浏览器采用 Basic 认证，用户名为 `studio`。HTTP 和 MCP 使用 Bearer 认证。
-- `workspace.root` 保存应用文件，`resource_dir` 默认为 `resource`。用不同的 `workspace.instance` 区分服务，`state_root` 可将守护进程状态和日志放到独立目录。
+- `workspace.root` 保存应用数据。`workspace.resource_dir` 默认为 `resource`，必须位于工作区内。上例将资源写入 `.flowdemo-test/inputs`。
+- `workspace.state_root` 保存守护进程状态和日志，默认与 `workspace.root` 相同。每个服务使用独立的 `workspace.instance`。上例将日志写入 `.flowdemo-run/logs/demo-local`。
+- `root` 和 `state_root` 的相对路径都以启动目录为基准。省略或设为 `null` 表示使用默认值，空字符串会报错。
 
 ## CLI 环境变量
 
@@ -103,4 +112,4 @@ flowdemo start --env-file private.env service.port=8090
 | `logging.max_file_mb` / `logging.backup_count` | 50 / 5 | 单文件大小限制与应用日志轮转份数 |
 | `logging.total_limit_mb` / `logging.task_retention_days` | 1024 / 7 | 日志总量清理阈值与任务日志保留天数 |
 
-[配置模型与校验](https://github.com/agentscope-ai/ReMe/blob/ad7c0ddab389fd13e61849c92f5099cfaf4e6bb3/reme/app/schema/config.py) · [内置 Job 与参数](builtin-jobs.md) · [文档首页](../index.md)
+[配置模型与校验](https://github.com/agentscope-ai/ReMe/blob/2aaccbc5da113cd813ae5f73f0cf898691d8f4a3/reme/app/schema/config.py) · [内置 Job 与参数](builtin-jobs.md) · [文档首页](../index.md)

@@ -4,13 +4,15 @@
 
 This example uses [FlowDemo from source](../start/quickstart.md#install-from-source-and-try-flowdemo). A plain `pip install flowllm` gives you the reference app and its [Machine settings](../guide/machine.md).
 
-Save as `app.yaml`. This file extends [FlowDemo defaults](../../../examples/flowdemo/builtin/config/default.yaml). The [FlowLLM defaults](../../../flowllm/builtin/config/default.yaml) select the Machine plugin. Both apps share [framework defaults](https://github.com/agentscope-ai/ReMe/blob/ad7c0ddab389fd13e61849c92f5099cfaf4e6bb3/reme/app/builtin/config/default.yaml).
+Save as `app.yaml`. This file extends [FlowDemo defaults](../../../examples/flowdemo/builtin/config/default.yaml). The [FlowLLM defaults](../../../flowllm/builtin/config/default.yaml) select the Machine plugin. Both apps share [framework defaults](https://github.com/agentscope-ai/ReMe/blob/2aaccbc5da113cd813ae5f73f0cf898691d8f4a3/reme/app/builtin/config/default.yaml).
 
 ```yaml
 extends:
   - default
 workspace:
   root: .flowdemo-test
+  resource_dir: inputs
+  state_root: .flowdemo-run
   instance: demo-local
 service:
   port: 8090
@@ -28,6 +30,7 @@ Set the same `FLOWDEMO_TOKEN` in both terminals. Sign in to the browser as `stud
 
 ```sh
 flowdemo config check config=app.yaml
+flowdemo config explain config=app.yaml --path workspace.resource_dir
 flowdemo config explain config=app.yaml --path jobs.app.languages.expose
 flowdemo start config=app.yaml
 ```
@@ -43,12 +46,16 @@ Open `http://127.0.0.1:8090/`. Run `flowdemo greet --url http://127.0.0.1:8090 n
 3. Framework defaults, plugin defaults, application files and CLI overrides apply in order. Mappings merge recursively. Lists replace previous lists. Duplicate YAML keys fail validation. Use full names such as `app.languages`, `builtin.manage_service` or `news.news_report` when overriding an existing declaration.
 4. `config check` validates wiring, credentials and selected resources without starting the service. `config explain` reports exposed jobs, schedules and the origin of a requested path.
 
-## Job settings
+FlowLLM and FlowDemo inherit `RuntimeConfig` from `Application`. Steps and tasks read the resolved configuration through `ctx.config`. In `jobs.app.languages`, `app` identifies the application that declared the job.
+
+For application-specific fields, subclass `RuntimeConfig` and set `Application.config_model` on your subclass. For extra shared paths, extend `Workspace` and use that type for the configuration's `workspace` field. Keep provider options in `components.<type>.<name>.settings`. Each component validates them with `settings_model` and reads them through `self.settings`.
+
+## Configuration fields
 
 | Setting | Meaning |
 | --- | --- |
 | `language` | Select English or Chinese help with `en` or `zh` |
-| `app` | Application-specific fields validated by `settings_model` |
+| `workspace` | Shared paths and service identity. Set `root`, `resource_dir`, `state_root` and `instance` |
 | `components` | Instances grouped by component type. Use `backend`, `settings` and `refs` |
 | `jobs` | Declare ordered `steps`, bilingual descriptions and request `defaults` |
 | `enabled` | Turn a job or schedule on or off |
@@ -75,7 +82,9 @@ A configuration value such as `${NAME}` reads the launch environment. A missing 
 - `service.host` and `service.port` default to `127.0.0.1:8080`. Authenticate before binding to other machines. Every client with the correct token can call all published jobs. A token cannot expose an internal job.
 - `service.mcp.enabled` defaults to true. `service.mcp.path` defaults to `/mcp`. A prefix changes only the MCP tool names.
 - `service.web.enabled` requires a token and registered assets with an `index.html` file. The browser uses Basic authentication with username `studio`. HTTP and MCP use Bearer authentication.
-- `workspace.root` stores the application’s files. `resource_dir` defaults to `resource`. Use a unique `workspace.instance` for each service and `state_root` to separate daemon state and logs.
+- `workspace.root` holds application data. `workspace.resource_dir` defaults to `resource` and must stay under the root. The example stores resources in `.flowdemo-test/inputs`.
+- `workspace.state_root` holds daemon state and logs. It defaults to `workspace.root`. Give each service its own `workspace.instance`. The example writes logs to `.flowdemo-run/logs/demo-local`.
+- Relative values for `root` and `state_root` resolve from the launch directory. Omit either field or use `null` for its default. Empty strings fail validation.
 
 ## CLI environment
 
@@ -103,4 +112,4 @@ The daemon retains the original launch environment and CLI arguments. Restart ca
 | `logging.max_file_mb` / `logging.backup_count` | 50 / 5 | Per-file size limit and number of rotated application logs |
 | `logging.total_limit_mb` / `logging.task_retention_days` | 1024 / 7 | Total log size threshold for cleanup and retention in days for task logs |
 
-[Configuration models and validation](https://github.com/agentscope-ai/ReMe/blob/ad7c0ddab389fd13e61849c92f5099cfaf4e6bb3/reme/app/schema/config.py) · [Built-in jobs and parameters](builtin-jobs.md) · [Documentation](../index.md)
+[Configuration models and validation](https://github.com/agentscope-ai/ReMe/blob/2aaccbc5da113cd813ae5f73f0cf898691d8f4a3/reme/app/schema/config.py) · [Built-in jobs and parameters](builtin-jobs.md) · [Documentation](../index.md)
