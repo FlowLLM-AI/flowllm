@@ -132,20 +132,6 @@ The [bundled FlowLLM app](../../../flowllm/core/application.py) subclasses `flow
 2. The [step](../../../flowllm/plugins/machine/steps/status.py) uses `@register("machine_status_step")` and `machine = Ref(Machine)`. Its `input_model` validates the requested sections. The shared component samples only those sections, caching each for five seconds.
 3. `execute(self, ctx)` returns the metrics as `answer`. Check each entry in `answer.sections`. For example, if a GPU probe fails, the response can still include memory data.
 
-Machine also works with `pip install flowllm` alone. Run `flowllm start` and inspect `flowllm help` from another terminal. The job is enabled but hidden. Stop the service with `flowllm daemon stop`. To publish it locally, set the same private `FLOWLLM_TOKEN` in both terminals, then start the service again.
-
-```sh
-flowllm start jobs.machine_status.expose=true
-```
-
-In the other terminal, inspect the input and make a request.
-
-```sh
-flowllm help name=machine_status
-flowllm machine_status 'sections=["memory","gpu"]' --json
-flowllm daemon stop
-```
-
-A valid token grants access to every exposed job. `flowllm start 'plugins=[]'` disables Machine entirely. A CLI plugin list replaces the configured list. To enable both examples use `flowllm start 'plugins=["machine","news"]'`.
+Compare `flowllm config explain` and `flowllm config explain 'plugins=[]'`. Only the first includes `machine` in `versions.plugins`. Both omit `machine_status` from `http`. See [how to check host metrics visibility](../guide/machine.md) to find out why.
 
 [Configuration](../reference/configuration.md) · [Components](../concepts/steps.md)

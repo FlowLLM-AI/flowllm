@@ -8,7 +8,13 @@ FlowDemo includes a greeting form. Change the name in your browser, then send th
 
 [Install FlowDemo](quickstart.md#install-from-source-and-try-flowdemo). In terminal A, run this command from the repository root. A separate workspace and port let you keep the first demo running.
 
-Set the same `FLOWDEMO_TOKEN` in both terminals. Sign in to the browser as `studio` with the token as the password.
+The web page requires a token even on loopback. Generate a temporary value once with `openssl rand -hex 32`. In each of two fresh Bash or Zsh terminals, run this line, paste the same value and press Enter. Input stays hidden.
+
+```sh
+read -rs FLOWDEMO_TOKEN && export FLOWDEMO_TOKEN
+```
+
+Start the service in terminal A. If it reports `service.web requires the service token`, check that you exported the variable in the terminal where you start the service.
 
 ```sh
 flowdemo start workspace.root=.flowdemo-web service.port=8091 service.web.enabled=true
@@ -18,7 +24,7 @@ Leave the service running. See [deployment](../guide/deployment.md) and [web aut
 
 ## Greet Lin in your browser
 
-Open `http://127.0.0.1:8091/`, change the name to `Lin`, select **中文** and click **Greet**. The heading changes to **你好，Lin！**
+Open `http://127.0.0.1:8091/` and sign in as `studio` with the token as your password. Change the name to `Lin`, select **中文** and click **Greet**. The heading changes to **你好，Lin！**
 
 ## Check the same job in terminal B
 
@@ -40,5 +46,7 @@ The [application](../../../examples/flowdemo/core/application.py) declares its s
 ```sh
 flowdemo daemon stop workspace.root=.flowdemo-web
 ```
+
+Run `unset FLOWDEMO_TOKEN` in both terminals so later calls do not send this token to a different instance.
 
 [Build your first app](../developers/first-app.md) · [Interfaces](../reference/interfaces.md)

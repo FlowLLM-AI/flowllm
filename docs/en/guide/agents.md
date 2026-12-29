@@ -43,7 +43,7 @@ Refresh the tool list. The [example configuration](../../../examples/flowdemo/bu
 
 ### Management jobs
 
-Management jobs are hidden by default. Publishing `manage_service` grants control of worker restarts to anyone who can call this service.
+This exercise needs only `languages` and `greet`. Leave [management jobs](../reference/builtin-jobs.md) hidden. Publishing `manage_service` gives every authorized client control over worker restarts.
 
 ## 3. Verify the tool call
 
@@ -56,6 +56,7 @@ Check that `languages` returned `["en", "zh"]` and `greet` returned `Hello, Flow
 | The agent sees only `version`, `help` and `health_check` | Check the address and confirm you started `flowdemo` |
 | The tool appears as `flowdemo_greet` | Check `service.mcp.prefix` and client aliases. Use the name listed by the connection. |
 | The tool is visible but the call fails | Read `metadata.error` and check the token, argument types, and required fields |
-| Finished testing | Run `flowdemo daemon stop` in the same workspace |
+
+After testing, run `flowdemo daemon stop` in the launch directory.
 
 [Interfaces](../reference/interfaces.md)

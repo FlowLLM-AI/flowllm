@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="856" height="402" viewBox="0 0 856 402"
+     role="img" aria-labelledby="title desc">
+  <title id="title">One News plugin, two applications</title>
+  <desc id="desc">The installed flowdemo package publishes the same News module in two entry point groups. Both applications expose news_report when selected. Only FlowDemo includes greet. FlowLLM also loads Machine here, but keeps machine_status private. Built-in jobs are omitted.</desc>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --ink: #192e49; --dim: #455f7b; --line: #bfcede; --wire: #6b8099;
+      --blue: #225abc; --green: #067366; --orange: #a04b0e; --purple: #7052b6;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --ink: #eef4ff; --dim: #b2c7de; --line: #425970; --wire: #8ca5c1;
+        --blue: #8abaff; --green: #61dfc5; --orange: #ffbc80; --purple: #c1acff;
+      }
+    }
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif }
+    .code { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace }
+    path, line { stroke-linecap: round; stroke-linejoin: round }
+  </style>
+  <g id="distribution">
+    <rect x="193" y="7" width="470" height="68" rx="15" fill="var(--blue)" fill-opacity=".06" stroke="var(--line)" stroke-width="1.4"/>
+    <path d="M0 -14 16 -6 0 2 -16 -6Z M-16 1 0 9 16 1 M-16 8 0 16 16 8" fill="none" stroke="var(--blue)" stroke-width="2.35" transform="translate(232 40)"/>
+    <text x="266" y="35" class="code" font-size="22" font-weight="650" fill="var(--ink)">flowdemo.plugins.news</text>
+    <text x="266" y="60" font-size="18" font-weight="500" fill="var(--dim)">One module in the flowdemo package</text>
+    <path d="M428 75V89Q428 100 417 100H224Q212 100 212 112V122 M428 89Q428 100 439 100H632Q644 100 644 112V122" fill="none" stroke="var(--wire)" stroke-width="2"/>
+    <path d="M206 116l6 6 6 -6" fill="none" stroke="var(--wire)" stroke-width="2"/>
+    <path d="M638 116l6 6 6 -6" fill="none" stroke="var(--wire)" stroke-width="2"/>
+  </g>
+  <g id="flowdemo">
+    <rect x="7" y="130" width="410" height="262" rx="18" fill="none" stroke="var(--line)" stroke-width="1.4"/>
+    <rect x="8" y="131" width="408" height="74" rx="17" fill="var(--blue)" fill-opacity=".075"/>
+    <path d="M-13 -12H13Q16 -12 16 -9V9Q16 12 13 12H-13Q-16 12 -16 9V-9Q-16 -12 -13 -12Z M-10 -5 -5 0 -10 5 M0 5H8" fill="none" stroke="var(--blue)" stroke-width="2.35" transform="translate(45 168)"/>
+    <text x="77" y="162" font-size="25" font-weight="680" fill="var(--blue)">FlowDemo</text>
+    <text x="77" y="188" class="code" font-size="18" font-weight="500" fill="var(--dim)">flowdemo.plugins</text>
+    <text x="30" y="242" font-size="18" font-weight="550" fill="var(--dim)">Plugins</text>
+    <text x="146" y="242" class="code" font-size="19" font-weight="500" fill="var(--ink)">news</text>
+    <path d="M28 263h368" fill="none" stroke="var(--line)" stroke-width="1.3"/>
+    <circle cx="35" cy="296" r="5" fill="var(--green)" fill-opacity="1"/>
+    <text x="50" y="303" font-size="18" font-weight="650" fill="var(--green)">Public</text>
+    <text x="146" y="303" class="code" font-size="21" font-weight="650" fill="var(--ink)">news_report</text>
+    <circle cx="35" cy="351" r="5" fill="var(--green)" fill-opacity="1"/>
+    <text x="50" y="358" font-size="18" font-weight="650" fill="var(--green)">Public</text>
+    <text x="146" y="358" class="code" font-size="19" font-weight="500" fill="var(--ink)">greet, languages</text>
+  </g>
+  <g id="flowllm">
+    <rect x="439" y="130" width="410" height="262" rx="18" fill="none" stroke="var(--line)" stroke-width="1.4"/>
+    <rect x="440" y="131" width="408" height="74" rx="17" fill="var(--green)" fill-opacity=".075"/>
+    <path d="M-16 13V-13 M-16 13H16 M-9 5V-2 M0 5V-12 M9 5V-6" fill="none" stroke="var(--green)" stroke-width="2.35" transform="translate(477 168)"/>
+    <text x="509" y="162" font-size="25" font-weight="680" fill="var(--green)">FlowLLM</text>
+    <text x="509" y="188" class="code" font-size="18" font-weight="500" fill="var(--dim)">flowllm.plugins</text>
+    <text x="462" y="242" font-size="18" font-weight="550" fill="var(--dim)">Plugins</text>
+    <text x="578" y="242" class="code" font-size="19" font-weight="500" fill="var(--ink)">machine, news</text>
+    <path d="M460 263h368" fill="none" stroke="var(--line)" stroke-width="1.3"/>
+    <circle cx="467" cy="296" r="5" fill="var(--green)" fill-opacity="1"/>
+    <text x="482" y="303" font-size="18" font-weight="650" fill="var(--green)">Public</text>
+    <text x="578" y="303" class="code" font-size="21" font-weight="650" fill="var(--ink)">news_report</text>
+    <circle cx="467" cy="351" r="5" fill="var(--orange)" fill-opacity="0" stroke="var(--orange)" stroke-width="1.8"/>
+    <text x="482" y="358" font-size="18" font-weight="650" fill="var(--orange)">Internal</text>
+    <text x="578" y="358" class="code" font-size="19" font-weight="500" fill="var(--ink)">machine_status</text>
+  </g>
+</svg>

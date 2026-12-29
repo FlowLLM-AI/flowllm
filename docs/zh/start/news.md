@@ -15,6 +15,8 @@ flowllm plugin list name=news
 
 两份清单都应该能找到 `flowdemo.plugins.news`。[示例包](../../../examples/pyproject.toml)把同一个模块注册到 `flowdemo.plugins` 和 `flowllm.plugins` 两个入口组。两个应用都能发现 News，默认都不启用。
 
+![同一份 News 模块在两个应用的入口组注册。选中后两边都开放 news_report，FlowDemo 另有问候功能，FlowLLM 的主机指标只供内部使用。](../../figure/news.svg)
+
 ## 2. 用 FlowDemo 统计
 
 在终端 A 启动服务并选择 News。
@@ -54,7 +56,7 @@ flowdemo news_report 'sources=["A","B","A"]'
 flowllm start 'plugins=["machine","news"]'
 ```
 
-在终端 B 重复刚才的请求，再停止服务。
+在终端 B 检查两个应用的区别。`flowllm help` 应列出 `news_report`，且不包含 `greet` 和 `machine_status`。接着重复同一条统计请求，再停止服务。
 
 ```sh
 flowllm news_report 'sources=["A","B","A"]'

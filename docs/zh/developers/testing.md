@@ -9,11 +9,12 @@
 ```sh
 pip install -e '.[dev]' -e ./examples
 pip show flowdemo
+flowdemo plugin list name=news
 flowllm plugin list name=news
 flowllm config check 'plugins=["news"]'
 ```
 
-检查插件清单。`distribution` 应为 `flowdemo`，`module` 应为 `flowdemo.plugins.news`。默认计划里 `selected` 是 `false`。最后一条命令显式选择插件并检查配置，不启动服务。修改入口后重新安装[示例项目](../../../examples/pyproject.toml)，修改[清单](../../../examples/flowdemo/plugins/news/plugin.yaml)后重启服务。
+两份清单的 `distribution` 都应为 `flowdemo`，`module` 都应为 `flowdemo.plugins.news`。默认计划中 `selected` 是 `false`。最后一条命令显式选择插件，检查配置后退出。修改入口后重新安装[示例项目](../../../examples/pyproject.toml)。修改[清单](../../../examples/flowdemo/plugins/news/plugin.yaml)后重启服务。
 
 ## 2. 区分发现、启用和权限
 
@@ -30,7 +31,6 @@ flowllm config check 'plugins=["news"]'
 
 ```sh
 python -m pytest tests/integration/test_flowdemo.py -q -k news
-python -m pytest tests/unit/test_distributions.py -q
 ```
 
-[集成测试](../../../tests/integration/test_flowdemo.py)启动临时服务，核对 CLI、HTTP、MCP 与应用内调用的结果，也会直接加载两份插件指南里的 YAML。[打包测试](../../../tests/unit/test_distributions.py)会发现缺失的入口和资源。发布前按[贡献指南](../../../CONTRIBUTING_ZH.md)构建并检查两个 wheel。只有参考应用对外发布。
+[集成测试](../../../tests/integration/test_flowdemo.py)启动临时服务，核对 CLI、HTTP、MCP 与应用内调用的结果，也会直接加载两份插件指南里的 YAML。发布前按[贡献指南](../../../CONTRIBUTING_ZH.md)构建主包和示例包，再用[检查脚本](../../../scripts/check_distributions.py)核对两个包的入口和资源。只有参考应用对外发布。

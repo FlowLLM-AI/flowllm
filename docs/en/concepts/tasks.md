@@ -81,7 +81,7 @@ The parent receives each return value directly. Each child gets a separate task 
 
 ## 3. Submit from a schedule
 
-Save as `counter.yaml`. Publishing `manage_task` is optional and lets clients inspect and stop managed tasks. Set a private `COUNTER_TOKEN` in both terminals before trying this version.
+Save as `counter.yaml`. This example publishes `manage_task` so terminal B can inspect and stop tasks. Generate a temporary token with `openssl rand -hex 32`. Run `read -rs COUNTER_TOKEN && export COUNTER_TOKEN` in both terminals, paste the same value and press Enter.
 
 ```yaml
 jobs:
@@ -115,7 +115,7 @@ python -c 'from counter_app import CounterApp; CounterApp.cli()' manage_task --u
 
 `ctx.tasks.submit` returns a task ID. A submission without a daemon fails. The same schedule, task name and validated parameters reuse a matching unfinished task. A later tick after completion gets a new ID. Use the schedule’s `last_run.task_ids` to trace submissions.
 
-Execution records keep the source in `schedule_name`, such as `app.count_every_minute`. Pause state and task deduplication use the same identity. A scheduled Step can still submit tasks when `manage_task` is hidden. Clients use that job to inspect and control tasks already submitted.
+In the `items` returned by `list`, find `origin.schedule_name` equal to `app.count_every_minute`. Pass that item’s `task_id` to `get`. Inspect `progress.step` while running and `result.done` on completion. Expect `100` here. Hiding `manage_task` prevents remote inspection and control through that job. The scheduled Step can still submit tasks.
 
 ## 4. Restarts and shutdown
 
@@ -126,5 +126,7 @@ A worker restart leaves managed tasks running. A daemon exit ends its managed pr
 ```sh
 python -c 'from counter_app import CounterApp; CounterApp.cli()' daemon stop
 ```
+
+Run `unset COUNTER_TOKEN` in both terminals.
 
 [Manage tasks](../reference/builtin-jobs.md) · [Deployment](../guide/deployment.md)

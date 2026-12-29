@@ -27,7 +27,7 @@ Look under `answer.sections`. For a successful memory probe, `memory.data.used_b
 
 ## 3. Read the next sample
 
-Each section is cached for five seconds. Compare `network.sampled_at` across two calls. The first sample has no previous counter, so a rate can be `null`. Wait for the cache to expire and query the same worker.
+Each section is cached for five seconds. `answer.sampled_at` records when the snapshot was assembled. Compare `answer.sections.network.sampled_at` and `metadata.worker_id` to tell whether a fresh probe ran on the same worker. The first sample lacks a previous counter, so a rate can be `null`. Wait for the cache to expire and retry.
 
 ```sh
 sleep 6

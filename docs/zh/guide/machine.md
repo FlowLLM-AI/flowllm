@@ -27,7 +27,7 @@ flowllm machine_status 'sections=["memory","network"]' --json
 
 ## 3. 读取下一次采样
 
-每类指标独立缓存 5 秒。比较两次调用的 `network.sampled_at`。由于第一次采样缺少用来比较的计数，速率可能是 `null`。等缓存过期后再次查询同一个 Worker。
+每类指标独立缓存 5 秒。`answer.sampled_at` 表示组装快照的时间。要确认网络探针是否重新采样，比较两次的 `answer.sections.network.sampled_at` 和 `metadata.worker_id`。首次采样缺少可比较的计数，速率可能为 `null`。等缓存过期后再查同一个 Worker。
 
 ```sh
 sleep 6

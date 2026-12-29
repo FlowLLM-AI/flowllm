@@ -132,20 +132,6 @@ jobs:
 2. [Step](../../../flowllm/plugins/machine/steps/status.py) 使用 `@register("machine_status_step")` 注册，`machine = Ref(Machine)` 注入已启动的实例。`input_model` 校验请求的指标列表。共享组件按需采样，每类结果缓存五秒。
 3. `execute(self, ctx)` 的返回值进入 `answer`。分别查看 `answer.sections` 中每项的状态。例如，GPU 探测失败时仍可读取内存数据。
 
-只安装发布包 `pip install flowllm` 也能使用 Machine。启动 `flowllm start` 后，从另一终端运行 `flowllm help`，此时 Job 已启用，但对外不可见。执行 `flowllm daemon stop` 停服。若要在本地开放查询，在两个终端中设置相同的私密 `FLOWLLM_TOKEN`，再重启服务。
-
-```sh
-flowllm start jobs.machine_status.expose=true
-```
-
-在另一个终端查看参数并调用。
-
-```sh
-flowllm help name=machine_status
-flowllm machine_status 'sections=["memory","gpu"]' --json
-flowllm daemon stop
-```
-
-有效令牌可以调用所有公开 Job。`flowllm start 'plugins=[]'` 会完全停用 Machine。CLI 指定的插件列表替换默认列表。要同时启用两个示例，执行 `flowllm start 'plugins=["machine","news"]'`。
+将 `flowllm config explain` 与 `flowllm config explain 'plugins=[]'` 的结果对照。前者在 `versions.plugins` 里有 `machine`，后者没有。两次的 `http` 列表里都没有 `machine_status`。检查[主机指标的可见性](../guide/machine.md)可以确认原因。
 
 [配置](../reference/configuration.md) · [组件](../concepts/steps.md)

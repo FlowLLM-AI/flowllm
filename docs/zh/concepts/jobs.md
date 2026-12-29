@@ -59,7 +59,7 @@ asyncio.run(main())
 
 ## 为已有 Job 配置调度
 
-保存为 `timer.yaml` 并运行 `flowdemo start config=timer.yaml`。启动时立即问候一次，后续沿用相同参数。用完后，在另一个终端进入启动目录，执行 `flowdemo daemon stop config=timer.yaml`。
+保存为 `timer.yaml`。运行 `flowdemo config explain config=timer.yaml --path schedules.hello`，确认 `schedules` 中有 `hello`。再运行 `flowdemo start config=timer.yaml`。调度器启动时执行一次 `greet`，之后每分钟执行一次。问候结果不会打印到客户端。
 
 ```yaml
 extends:
@@ -72,6 +72,8 @@ schedules:
     interval_seconds: 60
     on_start: true
 ```
+
+如果已按[部署指南](../guide/deployment.md)配置令牌并在启动时开放 `jobs.manage_jobs.expose=true`，可在终端 B 执行 `flowdemo manage_jobs action=get name=greet`。查找 `full_name` 为 `app.hello` 的时间表，检查 `last_run.success` 和 `next_run_at`。结束后在启动目录执行 `flowdemo daemon stop config=timer.yaml`。
 
 每天北京时间 09:00 运行时，把 `interval_seconds` 换成 `cron: "0 9 * * *"` 和 `timezone: Asia/Shanghai`。`on_start` 也可指定另一个启动任务。省略时不额外执行。时间表的 `enabled: false` 同时关闭启动和后续调度。只允许内部和调度调用的 Job 使用 `expose: false`。
 

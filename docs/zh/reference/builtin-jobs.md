@@ -110,7 +110,7 @@ HTTP 和 MCP 都先发出重启回执，再通知守护进程切换 Worker。回
 | --- | --- | --- | --- |
 | `status` | — | `restart_id` | 当前状态，可跟踪一次重启 |
 | `get_launch` | — | — | 当前启动参数、声明的环境变量，敏感值脱敏 |
-| `restart` | — | `expected_worker_id`、`env`、`cli_args` | 校验覆盖设置并请求替换工作进程 |
+| `restart` | — | `expected_worker_id`、`env`、`cli_args` | [整组替换传入的启动设置](../guide/deployment.md)，通过预检后请求更换 Worker |
 | `diagnose` | — | — | 状态、心跳距今秒数和近期事件 |
 | `logs` | — | `cursor`、`limit=50`、`source=worker` | 应用日志，`source` 可选 `daemon` 或 `worker` |
 | `history` | — | `cursor`、`limit=50` | 服务生命周期记录 |

@@ -36,6 +36,6 @@ Replace Flow with the requested name. Report the returned greeting.
 For MCP use `languages` with {} and `greet` with {"name":"Flow","language":"en"}.
 ```
 
-Keep tokens in the agent’s environment. Published jobs can change when plugins or deployment settings change. Verify both commands after updates. Use `--output` to save a job’s answer if needed.
+In a fresh session, ask the agent to greet Lin in English. Its [tool trace](agents.md) should show a language lookup followed by `name=Lin` and `language=en`. A greeting for Flow suggests the example name was copied literally. Keep credentials in the agent’s environment.
 
 [Job interfaces](../reference/interfaces.md)

@@ -43,7 +43,7 @@ flowdemo greet name=Flow language=zh
 
 ### 管理类 Job
 
-管理任务默认隐藏。开放 `manage_service` 后，任何能调用服务的人都可以控制工作进程重启。
+这个练习只用 `languages` 和 `greet`。保留[管理 Job](../reference/builtin-jobs.md) 的默认隐藏设置。开放 `manage_service` 会允许所有已获服务访问权的客户端重启 Worker。
 
 ## 3. 验证实际调用
 
@@ -56,6 +56,7 @@ flowdemo greet name=Flow language=zh
 | 只看到 `version`、`help` 和 `health_check` | 检查地址，确认启动的是 `flowdemo` |
 | 工具显示为 `flowdemo_greet` | 核对 `service.mcp.prefix` 和客户端别名，按连接实际列出的名称调用 |
 | 找得到工具，调用失败 | 查看 `metadata.error`，确认令牌、参数类型和必填字段 |
-| 示例结束 | 回到同一工作区执行 `flowdemo daemon stop` |
+
+验证完毕，在启动目录执行 `flowdemo daemon stop`。
 
 [接口参考](../reference/interfaces.md)

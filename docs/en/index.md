@@ -2,12 +2,12 @@
 
 [中文](../zh/index.md)
 
-FlowLLM is a Python application framework. Install it from PyPI to inspect the [Machine plugin](guide/machine.md). Install the examples from source to modify FlowDemo and call the same job from a terminal, an HTTP or MCP client and Python.
+FlowLLM is a Python application framework. Choose an application to start. The published package installs `flowllm`. The example project installs `flowdemo`. The two commands launch different services on the same default port, 8080.
 
 | Your goal | What to install | First check |
 | --- | --- | --- |
 | Start a local reference service | `pip install flowllm` | Run `flowllm start` in terminal A and `flowllm health_check --json` in terminal B |
-| Learn how a job works | [Source checkout](start/quickstart.md#install-from-source-and-try-flowdemo) | `flowdemo greet name=Flow` returns `Hello, Flow!` |
+| Learn how a job works | [Source checkout](start/quickstart.md#install-from-source-and-try-flowdemo) | After running `flowdemo start`, `flowdemo greet name=Flow` returns `Hello, Flow!` |
 | Share a plugin across both apps | [Source checkout with News](start/news.md) | The same list yields the same counts in both hosts |
 
 [FlowDemo](../../examples/README.md) is a small app built with the framework. It adds two **jobs** to the framework defaults. `languages` lists the languages you can use and `greet` returns a greeting. Both jobs use the same [Python component](../../examples/flowdemo/core/components/greeter.py).
@@ -38,7 +38,6 @@ FlowLLM is a Python application framework. Install it from PyPI to inspect the [
 - [Troubleshooting](guide/troubleshooting.md) · Check readiness and trace a failed call.
 
 ## Developers
-
 
 - [Build your first app](developers/first-app.md) · Start with the greeting example and publish your own jobs.
 - [Embed an app](developers/embedding.md) · Reuse resources and logging in the host process.

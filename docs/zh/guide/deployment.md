@@ -121,15 +121,22 @@ flowllm manage_jobs action=list
 
 ### 3. 查看和覆盖重启参数
 
-修改前先查看启动参数。服务仅显示应用声明的环境变量及服务令牌变量，敏感值以 `{"keep":true}` 表示。省略字段会保留原值。使用 `cli_args` 和 `env` 修改设置。替换正在运行的工作进程前会先检查新配置。
+先用 `get_launch` 查看启动参数。下例省略 `cli_args` 和 `env`，沿用上次成功启动的设置。等 `flowllm health_check` 返回 `ready=true` 且 `worker_id` 更新后，再做下一步。
 
 ```sh
 flowllm manage_service action=get_launch
-flowllm daemon restart cli_args.logging.level=INFO
+flowllm daemon restart
 flowllm daemon status
 ```
 
-守护进程沿用上次成功启动的 CLI 参数和环境变量。每次重启或故障恢复时，应用都会重新读取指定的 YAML。预检失败时，原工作进程继续服务。
+要改变启动参数，先核对 `get_launch` 的返回值。每个字段按整组替换。
+
+| 传给 `restart` 的字段 | 省略 | 传入新映射 | 传入 `{}` |
+| --- | --- | --- | --- |
+| `cli_args` | 保留启动参数 | 重新列出仍要用的 `config`、端口和 Job 开关等 | 清空命令行覆盖项 |
+| `env` | 保留可编辑的变量 | 重列仍需保留的变量，敏感值可原样使用 `{"keep":true}` | 清空可编辑的变量 |
+
+例如，只传 `cli_args.logging.level=INFO` 会丢掉上一步命令中的 `jobs.manage_service.expose=true`，下一步的 `drain` 将无法远程调用。重启或故障恢复时会重新读取选中的 YAML。预检失败时，原 Worker 继续服务。
 
 如果原工作进程停止后才发现新端口被占用，恢复时会丢弃这次失败的 CLI 覆盖参数。如果端口写在 YAML 里，每次重试仍会读取该端口。重试耗尽后服务保持离线。释放端口或修正 YAML 后，在同一工作区运行 `flowllm daemon restart`。切换工作区请先停止守护进程，再启动服务。
 

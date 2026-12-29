@@ -121,15 +121,22 @@ Anyone holding the token can use all published actions. Keep management jobs hid
 
 ### 3. Inspect and override a restart
 
-Inspect the launch arguments before making changes. The service discloses only environment names declared by the application and the service token variable. Secret values use `{"keep":true}`. Leave an argument out to preserve it. Supply `cli_args` and `env` to change settings. The new configuration is checked before the running worker is replaced.
+Inspect the launch settings with `get_launch`. This example omits `cli_args` and `env` to reuse the last successful launch. Wait for `flowllm health_check` to report `ready=true` and a new `worker_id` before continuing.
 
 ```sh
 flowllm manage_service action=get_launch
-flowllm daemon restart cli_args.logging.level=INFO
+flowllm daemon restart
 flowllm daemon status
 ```
 
-The daemon reuses the CLI arguments and environment from the last successful launch. The application rereads the selected YAML on every restart and recovery attempt. If preflight fails, the current worker keeps serving.
+To change the launch settings, review `get_launch` first. Each field replaces a complete group of values.
+
+| Field on `restart` | Omitted | New mapping | `{}` |
+| --- | --- | --- | --- |
+| `cli_args` | Reuse launch arguments | Include every override you still need, such as `config`, port and job visibility | Clear CLI overrides |
+| `env` | Reuse editable variables | Include every variable to retain. Keep masked values with `{"keep":true}` | Clear editable variables |
+
+For example, sending only `cli_args.logging.level=INFO` drops `jobs.manage_service.expose=true` from the previous command. The remote `drain` call below would then fail. Restarts and recovery attempts reread the selected YAML. If preflight fails, the current worker keeps serving.
 
 If the new port is busy after the old worker stops, a failed CLI override is discarded. A port set in YAML still applies on each retry. If retries run out, the service stays offline. Free the port or correct the YAML, then run `flowllm daemon restart` in the same workspace. Stop and start the daemon when moving workspaces.
 

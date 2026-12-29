@@ -44,10 +44,12 @@ Worker 就绪时，某个定时任务仍可能已停止。用 `manage_jobs actio
 ```sh
 flowllm manage_service action=diagnose
 flowllm manage_service action=logs source=worker limit=20
-flowllm version
-flowllm manage_jobs action=history name=version limit=5
+flowllm version --json
+flowllm manage_jobs action=history name=version limit=5 --json
 flowllm manage_jobs action=stats name=version
 ```
+
+在 `version` 的 `metadata` 中复制 `execution_id`，然后在 `history` 的 `answer.items` 里查找同一个 ID。如果期间更换过 Worker，先比较两份响应的 `metadata.worker_id`。
 
 如果业务 Step 提交了任务，从 `metadata.task_ids` 取 ID，开启任务管理后使用 `manage_task action=get` 查看 `origin` 和 `result`。任务输出在 `manage_task action=logs` 中单独查询。
 

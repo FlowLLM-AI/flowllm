@@ -15,6 +15,8 @@ flowllm plugin list name=news
 
 Both listings should identify `flowdemo.plugins.news`. The [example package](../../../examples/pyproject.toml) registers the same module under `flowdemo.plugins` and `flowllm.plugins`. Installing it lets each app find News. Neither app enables it by default.
 
+![Both entry point groups load the same News module. With News selected, both apps expose news_report. FlowDemo adds greetings. FlowLLM keeps machine_status internal.](../../figure/news.svg)
+
 ## 2. Run the count in FlowDemo
 
 In terminal A, select News at startup.
@@ -54,7 +56,7 @@ Stop the first service with `flowdemo daemon stop` in terminal B. Both apps defa
 flowllm start 'plugins=["machine","news"]'
 ```
 
-In terminal B, repeat the same request and stop the service.
+In terminal B, inspect the new service before repeating the request. `flowllm help` should list `news_report` and omit both `greet` and `machine_status`. Repeat the count and stop the service.
 
 ```sh
 flowllm news_report 'sources=["A","B","A"]'

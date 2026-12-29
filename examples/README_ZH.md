@@ -61,7 +61,7 @@ flowdemo greet name=Flow language=zh
 flowdemo run 'plugins=["news"]' news_report 'sources=["A","B","A"]'
 ```
 
-结果为 `{"A": 2, "B": 1}`。插件只统计请求中的数据。参见[插件教程](../docs/zh/developers/plugins.md)，了解如何在 FlowDemo 和 FlowLLM 服务中启用它。
+结果为 `{"A": 2, "B": 1}`。这次 `run` 只统计当前请求。要在两个服务中使用同一插件，请按[切换应用的步骤](../docs/zh/start/news.md)验证。
 
 ## 接入 Agent
 

@@ -9,6 +9,15 @@
 [问候模块](../../../examples/flowdemo/core/steps/greetings.py)统一声明输入字段。每次调用创建新的 Step，两个 Step 复用此应用中的同一个 [Greeter](../../../examples/flowdemo/core/components/greeter.py)。
 
 ```python
+from typing import Literal
+
+from pydantic import Field
+
+from flowllm import BaseStep, JobContext, Ref, Request, register
+
+from ..components import Greeter
+
+
 class GreetRequest(Request):
     name: str = Field(default="flowllm", min_length=1)
     language: Literal["en", "zh"] = "en"
@@ -21,6 +30,14 @@ class GreetStep(BaseStep):
 
     async def execute(self, ctx: JobContext[GreetRequest]):
         return self.greeter.greet(ctx.request.name, ctx.request.language)
+
+
+@register("languages_step")
+class LanguagesStep(BaseStep):
+    greeter = Ref(Greeter)
+
+    async def execute(self, ctx):
+        return list(self.greeter.templates)
 ```
 
 `GreetRequest` 拒绝未知字段、空姓名和不支持的语言。`input_model` 同时驱动参数校验、CLI 帮助与 MCP 工具发现。`execute` 直接返回答案。
@@ -91,12 +108,13 @@ curl --json '{"name":"Flow"}' "${FLOWDEMO_URL:-http://127.0.0.1:8080}/jobs/greet
 新应用直接依赖 `flowllm`。
 
 1. 新建项目目录 `myapp/`，把 [FlowDemo](../../../examples/) 的 `pyproject.toml`、`README.md` 和内层 `flowdemo/` 包复制进去。把内层包改名为 `myapp/`。如果只保留问候功能，删除 `myapp/plugins/`、两份插件入口声明和 News 的包资源声明。
-2. 如果保留 News，先移除 `flowllm.plugins` 入口，避免重复发布同名插件。在 `pyproject.toml`、`myapp/core/application.py`、`myapp/__init__.py`、`myapp/__init__.pyi` 和 `myapp/_exports.py` 中把 `flowdemo` 改为 `myapp`，`FlowDemo` 改为 `MyApp`。
-3. 确认命令行入口为 `myapp:MyApp.cli`。在 `myapp/_version.py` 设置版本号，在 `MyApp` 设置 Logo，在 `myapp/builtin/config/default.yaml` 设置默认配置。应用名决定了 `MYAPP_TOKEN`、`MYAPP_URL` 和 `myapp.plugins` 入口组。
+2. 如果保留 News，先移除 `flowllm.plugins` 入口，避免重复发布同名插件。在 `pyproject.toml`、`myapp/core/application.py`、`myapp/core/__init__.py`、`myapp/__init__.py`、`myapp/__init__.pyi` 和 `myapp/_exports.py` 中把 `flowdemo` 改为 `myapp`，`FlowDemo` 改为 `MyApp`。
+3. 在 `myapp/core/__init__.py` 核对 `from .application import MyApp` 和 `__all__`。命令行入口 `myapp:MyApp.cli` 要经过这里。更新 `myapp/_version.py`、`myapp/static/index.html` 的页面标题和 `myapp/builtin/config/default.yaml`。应用名决定了 `MYAPP_TOKEN`、`MYAPP_URL` 和 `myapp.plugins` 入口组。
 4. 在含有 `pyproject.toml` 的新项目目录中运行以下命令。
 
 ```sh
 pip install -e .
+myapp config check
 myapp start
 ```
 

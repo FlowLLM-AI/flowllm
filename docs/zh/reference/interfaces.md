@@ -89,15 +89,19 @@ curl --json '{"name":"Flow"}' "${FLOWDEMO_URL:-http://127.0.0.1:8080}/jobs/greet
 
 ### SSE
 
-在同一个 POST 请求上添加 `Accept: text/event-stream`。Step 可以主动发送进度。简单问候只返回结束事件。[流式示例](../concepts/jobs.md)
+在默认本地服务上运行同一条问候请求，使用 `-N` 让 curl 收到事件就输出。
+
+```sh
+curl -N -H 'Accept: text/event-stream' --json '{"name":"Flow"}' "${FLOWDEMO_URL:-http://127.0.0.1:8080}/jobs/greet"
+```
+
+[问候 Step](../../../examples/flowdemo/core/steps/greetings.py) 直接返回结果，全程只有一个 `done` 事件。这里省略执行元数据。
 
 ```text
-data: {"event":"data","data":"Hello"}
-
 data: {"event":"done","data":{"success":true,"answer":"Hello, Flow!","metadata":{}}}
 ```
 
-示例省略执行元数据。最后一条 `done` 携带完整响应，包括错误。等待时可能收到 `: ping`。若流中断且没有收到 `done`，则无法确认结果。
+[主动发送进度的 Step](../concepts/jobs.md) 会在 `done` 前产生 `data` 事件。`: ping` 只是保活消息。最终响应在 `done.data` 中，先检查 `success`。连接断开且未收到 `done` 时，结果未知。
 
 ## MCP
 
@@ -161,6 +165,4 @@ asyncio.run(main())
 
 ## 同端口提供页面
 
-在应用类中声明 `web_assets="flowdemo:static"`，安装包需包含 `index.html` 和静态资源。如果前面的服务仍在运行，先执行 `flowdemo daemon stop`。设置 `FLOWDEMO_TOKEN` 后运行 `flowdemo start service.web.enabled=true`，打开 `http://127.0.0.1:8080/`。浏览器用 `studio` 和服务令牌登录。页面和 CLI 共用 `/jobs/greet` 与服务令牌。浏览器响应精简了元数据。见[配置](configuration.md)和[页面示例](../start/web.md)。
-
-[HTTP 实现](https://github.com/agentscope-ai/ReMe/blob/app-v0.1.0/app/src/services/http.py) · [内置 Job](builtin-jobs.md)
+在[应用类](../../../examples/flowdemo/core/application.py)中声明 `web_assets = "flowdemo:static"`。安装包需包含 `index.html` 和引用的资源。[浏览器登录](../start/web.md)使用 Basic 认证。页面与 CLI 都调用 `POST /jobs/greet`，浏览器收到的响应会精简元数据。

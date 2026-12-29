@@ -2,17 +2,13 @@
 
 [中文](../../zh/concepts/architecture.md)
 
-Follow the [source example](../start/quickstart.md#install-from-source-and-try-flowdemo) below, or use [Machine](../guide/machine.md) to trace a job in the published application. Both rely on the same application framework.
-
-[FlowDemo](../../../examples/flowdemo/core/application.py) uses one `Greeter` component for two jobs. `languages` lists supported languages and `greet` returns a greeting in the chosen language. Both jobs belong to the same [Application](../../../flowllm/core/application.py).
-
-The CLI and HTTP clients call `/jobs/greet`. MCP clients reach the same service at `/mcp`. The Python SDK can call the application directly in the current process.
+After [installing FlowDemo](../start/quickstart.md#install-from-source-and-try-flowdemo), trace `flowdemo greet name=Flow` to `Hello, Flow!`. Find `backends` and `defaults` in the [application](../../../examples/flowdemo/core/application.py). Follow `jobs.greet.steps` in the [default configuration](../../../examples/flowdemo/builtin/config/default.yaml) to `greet_step`, the key on the decorated class in the [greeting module](../../../examples/flowdemo/core/steps/greetings.py).
 
 ![Remote CLI, HTTP, and MCP share HttpService. The embedded SDK calls the app directly. Both paths run the greet job and return the greeting from GreetStep.](../../figure/architecture.svg)
 
 ## How a request runs
 
-Run `flowdemo start` in terminal A and call `flowdemo greet name=Flow` in terminal B. Follow that request through the application.
+Run `flowdemo start` in terminal A and `flowdemo greet name=Flow --json` in terminal B. Compare `metadata.job` and `answer` with the steps below.
 
 | Part | Role in the greeting example |
 | --- | --- |

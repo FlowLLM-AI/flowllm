@@ -26,7 +26,7 @@ jobs:
 language: zh
 ```
 
-在两个终端设置相同的 `FLOWDEMO_TOKEN`，浏览器登录时使用用户名 `studio` 和该令牌。
+这里启用了网页。先按[网页登录步骤](../start/web.md)在两个终端设置相同的 `FLOWDEMO_TOKEN`，再做配置检查。打开本页指定的 8090 端口，用 `studio` 和该令牌登录。
 
 ```sh
 flowdemo config check config=app.yaml

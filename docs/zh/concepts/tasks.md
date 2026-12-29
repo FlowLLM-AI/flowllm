@@ -81,7 +81,7 @@ python -c 'from counter_app import CounterApp; CounterApp.cli()' task count_pair
 
 ## 3. 通过调度提交
 
-保存为 `counter.yaml`。可选的 `manage_task` 允许客户端查看和停止托管任务。运行本例前请在两个终端设置相同的私有 `COUNTER_TOKEN`。
+保存为 `counter.yaml`。本例开放 `manage_task` 以便从终端 B 查看和停止任务。用 `openssl rand -hex 32` 生成临时令牌。在两个终端分别运行 `read -rs COUNTER_TOKEN && export COUNTER_TOKEN`，粘贴同一个值后回车。
 
 ```yaml
 jobs:
@@ -115,7 +115,7 @@ python -c 'from counter_app import CounterApp; CounterApp.cli()' manage_task --u
 
 `ctx.tasks.submit` 返回任务 ID。缺少守护进程时提交失败。同一时间表、同名任务和相同的校验后参数会复用尚未结束的任务。完成后下次触发获得新的 ID。可通过时间表的 `last_run.task_ids` 跟踪实际提交。
 
-记录中的 `schedule_name` 带有来源，例如应用声明的 `app.count_every_minute`。暂停状态和未完成任务的去重也使用该完整名称。管理 Job 仅用于查看和控制已提交的任务。即使关闭 `manage_task`，定时 Step 仍然可以提交任务。
+从 `list` 的 `items` 中选取 `origin.schedule_name` 为 `app.count_every_minute` 的记录，把同一项的 `task_id` 传给 `get`。运行时看 `progress.step`，结束后看 `result.done`，本例应为 `100`。关闭 `manage_task` 后，定时 Step 仍能提交任务，远程客户端将无法再通过它查看和控制任务。
 
 ## 4. 重启与关闭
 
@@ -126,5 +126,7 @@ python -c 'from counter_app import CounterApp; CounterApp.cli()' manage_task --u
 ```sh
 python -c 'from counter_app import CounterApp; CounterApp.cli()' daemon stop
 ```
+
+在两个终端执行 `unset COUNTER_TOKEN`。
 
 [管理任务](../reference/builtin-jobs.md) · [部署](../guide/deployment.md)

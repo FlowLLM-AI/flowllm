@@ -26,7 +26,7 @@ jobs:
 language: en
 ```
 
-Set the same `FLOWDEMO_TOKEN` in both terminals. Sign in to the browser as `studio` with that token.
+This file enables the web UI. Follow [the browser sign-in steps](../start/web.md) to set the same `FLOWDEMO_TOKEN` in both terminals before checking the configuration. Use `studio` and that token on port 8090 for this example.
 
 ```sh
 flowdemo config check config=app.yaml

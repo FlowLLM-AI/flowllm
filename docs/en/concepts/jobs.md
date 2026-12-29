@@ -59,7 +59,7 @@ Expect `Hello Flow`, two `data` events and a `done` event with the complete resp
 
 ## Schedule an existing job
 
-Save as `timer.yaml` and run `flowdemo start config=timer.yaml`. The first greeting runs at startup. Later greetings use the same parameters. When done, run `flowdemo daemon stop config=timer.yaml` in a second terminal from the launch directory.
+Save as `timer.yaml`. Run `flowdemo config explain config=timer.yaml --path schedules.hello` and look for `hello` under `schedules`. Start with `flowdemo start config=timer.yaml`. The scheduler runs `greet` at startup and once a minute thereafter. No client receives the scheduled greeting.
 
 ```yaml
 extends:
@@ -72,6 +72,8 @@ schedules:
     interval_seconds: 60
     on_start: true
 ```
+
+If you configured a token and started with `jobs.manage_jobs.expose=true` as described in [deployment](../guide/deployment.md), run `flowdemo manage_jobs action=get name=greet` in terminal B. Find the schedule with `full_name` set to `app.hello` and check `last_run.success` and `next_run_at`. Finish with `flowdemo daemon stop config=timer.yaml` in the launch directory.
 
 Use `cron: "0 9 * * *"` with `timezone: Asia/Shanghai` in place of `interval_seconds` for a daily 09:00 run. A named `on_start` selects another job for initialization. Omitting `on_start` skips the extra run. Setting `enabled: false` on the schedule suppresses both startup and future runs. To keep a job callable only by internal code and the scheduler, set `expose: false` on the job.
 

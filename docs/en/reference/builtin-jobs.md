@@ -110,7 +110,7 @@ Repeated `drain` or `resume` calls leave the requested state in place. An overla
 | --- | --- | --- | --- |
 | `status` | — | `restart_id` | Current status, optionally tracking one restart |
 | `get_launch` | — | — | Effective CLI arguments, declared environment and masked secrets |
-| `restart` | — | `expected_worker_id`, `env`, `cli_args` | Validate overrides and request worker replacement |
+| `restart` | — | `expected_worker_id`, `env`, `cli_args` | [Replace each supplied group of launch settings](../guide/deployment.md), validate, then request a worker replacement |
 | `diagnose` | — | — | State, seconds since the last heartbeat, and recent events |
 | `logs` | — | `cursor`, `limit=50`, `source=worker` | Application logs. Set `source` to `daemon` or `worker` |
 | `history` | — | `cursor`, `limit=50` | Service lifecycle history |

@@ -44,10 +44,12 @@ A ready worker can still have a failed schedule. Check `manage_jobs action=get n
 ```sh
 flowllm manage_service action=diagnose
 flowllm manage_service action=logs source=worker limit=20
-flowllm version
-flowllm manage_jobs action=history name=version limit=5
+flowllm version --json
+flowllm manage_jobs action=history name=version limit=5 --json
 flowllm manage_jobs action=stats name=version
 ```
+
+Copy `execution_id` from the `version` response’s `metadata` and find that ID under `answer.items` in the history response. If the worker may have restarted, compare `metadata.worker_id` in the two responses first.
 
 If a step submitted work, get the ID from `metadata.task_ids`. If task management is enabled, use `manage_task action=get` to inspect `origin` and `result`. Read process output separately with `manage_task action=logs`.
 

@@ -2,9 +2,9 @@
 
 [中文](../../zh/concepts/steps.md)
 
-Compare a greeting with a [source count](../start/news.md). Each step gets a request. The greeting uses a shared [Greeter](../../../examples/flowdemo/core/components/greeter.py), and the report uses a shared [SourceCounter](../../../examples/flowdemo/plugins/news/components/counter.py). The counter creates a new tally for each call, so one client’s counts never enter the next request.
+In [FlowDemo](../developers/first-app.md), `greet` and `languages` share one [Greeter](../../../examples/flowdemo/core/components/greeter.py). It holds two greeting templates. The caller’s name belongs to one request. Each invocation gets a new Step and context.
 
-[FlowDemo](../developers/first-app.md) creates a new Step for each invocation. Its two jobs share the same Greeter component.
+[News](../start/news.md) reuses a [SourceCounter](../../../examples/flowdemo/plugins/news/components/counter.py) in the same way. It builds a fresh tally for each call. Pass `["A","A"]` and then `["A"]`. The second call returns `{"A": 1}`.
 
 ## Share a component
 
@@ -43,7 +43,7 @@ class Welcome(BaseStep):
         return self.greeter.greet(ctx.values["person"], ctx.request.language)
 ```
 
-Add `welcome` under `jobs` in the same app. Restart and run `flowdemo welcome name=ada --json`. Look for `Hello, Ada!` and `metadata.language`.
+Merge `welcome` into the existing `jobs` in `examples/flowdemo/builtin/config/default.yaml`. Run `flowdemo run welcome name=ada --json` and check for `"Hello, Ada!"` in `answer` and `"en"` in `metadata.language`. After restarting the service, compare with `flowdemo welcome name=ada --json`.
 
 ```yaml
 jobs:

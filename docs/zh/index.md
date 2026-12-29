@@ -2,12 +2,12 @@
 
 [English](../en/index.md)
 
-FlowLLM 是一个 Python 应用框架。通过 PyPI 安装可体验[主机指标插件](guide/machine.md)。从源码安装示例后，可以修改 FlowDemo，分别通过终端、HTTP、MCP 和 Python 调用同一个 Job。
+FlowLLM 是一个 Python 应用框架。第一次使用时，先选一个应用。`flowllm` 随发布包安装，`flowdemo` 是仓库里的示例。两条命令启动的是不同服务，默认都监听 8080。
 
 | 要完成的事 | 安装方式 | 第一次验证 |
 | --- | --- | --- |
 | 启动本地参考服务 | `pip install flowllm` | 终端 A 运行 `flowllm start`，终端 B 运行 `flowllm health_check --json` |
-| 弄懂一个 Job 的执行过程 | [从源码安装](start/quickstart.md#从源码安装并体验-flowdemo) | `flowdemo greet name=Flow` 返回 `Hello, Flow!` |
+| 弄懂一个 Job 的执行过程 | [从源码安装](start/quickstart.md#从源码安装并体验-flowdemo) | 运行 `flowdemo start` 后，`flowdemo greet name=Flow` 返回 `Hello, Flow!` |
 | 两个应用共用一个插件 | [安装带 News 的源码示例](start/news.md) | 对同一列表计数，两边结果相同 |
 
 [FlowDemo](../../examples/README_ZH.md) 是用 `flowllm` 写的示例应用。应用提供的每个操作叫作一个 **Job**。默认启用两个业务 Job，`languages` 列出可用语言，`greet` 按姓名和语言生成问候。它们共用一个 [Python 组件](../../examples/flowdemo/core/components/greeter.py)。
@@ -38,7 +38,6 @@ FlowLLM 是一个 Python 应用框架。通过 PyPI 安装可体验[主机指标
 - [监控与问题排查](guide/troubleshooting.md) · 检查就绪状态，追踪一次失败的请求。
 
 ## 开发者
-
 
 - [开发第一个应用](developers/first-app.md) · 从问候示例出发，发布自己的 Job。
 - [嵌入已有应用](developers/embedding.md) · 在宿主进程复用资源和日志。

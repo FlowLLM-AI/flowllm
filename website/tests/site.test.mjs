@@ -253,6 +253,12 @@ test('PyPI starts the reference app before the independent source tutorial', () 
       const code = examples.find(block => block.includes(probe))
       assert.ok(code && landing.includes(code), probe)
     }
+    const stream = examples.find(code => code.startsWith('data: '))
+    assert.ok(stream, 'missing greeting event')
+    const event = JSON.parse(stream.slice('data: '.length))
+    assert.equal(event.event, 'done')
+    assert.equal(event.data.answer, 'Hello, Flow!')
+    assert.equal(event.data.success, true)
     const api = read(prefix + 'reference/interfaces/index.html')
     assert.match(api, /<details id="example-\d+">\s*<summary>.*<\/summary>\s*<div class="code-block">/)
   }
@@ -419,6 +425,7 @@ test('web walkthrough uses its own workspace and the homepage traces the actual 
   for (const prefix of ['', 'zh/']) {
     const page = pages.get(prefix + 'start/web/')
     assert.deepEqual(page.blocks, [
+      'read -rs FLOWDEMO_TOKEN && export FLOWDEMO_TOKEN',
       'flowdemo start workspace.root=.flowdemo-web service.port=8091 service.web.enabled=true',
       'FLOWDEMO_URL=http://127.0.0.1:8091 flowdemo greet name=Lin language=zh',
       'flowdemo daemon stop workspace.root=.flowdemo-web',
@@ -459,6 +466,18 @@ test('developer examples match the application and plugin sources in both langua
   }
 })
 
+test('renaming the example preserves the public class and the maintenance runbook preserves management jobs', () => {
+  for (const prefix of ['', 'zh/']) {
+    const app = pages.get(prefix + 'developers/first-app/')
+    assert.ok(app.inline.has('myapp/core/__init__.py'))
+    assert.ok(app.blocks.some(code => code.includes('myapp config check\nmyapp start')))
+    const steps = pages.get(prefix + 'guide/deployment/').blocks
+    const restart = steps.find(code => code.includes('action=get_launch'))
+    assert.ok(restart.split('\n').includes('flowllm daemon restart'))
+    assert.ok(steps.some(code => code.includes('action=drain expected_worker_id=')))
+  }
+})
+
 test('the troubleshooting guide enables machine_status before sampling and stops the service', () => {
   for (const prefix of ['', 'zh/']) {
     const { blocks, inline } = pages.get(prefix + 'guide/troubleshooting/')
@@ -473,6 +492,7 @@ test('both editions share runnable News commands and keep Machine private by def
   for (const prefix of ['', 'zh/']) {
     const news = pages.get(prefix + 'start/news/')
     const machine = pages.get(prefix + 'guide/machine/')
+    assert.ok(news.refs.some(([file]) => file === 'figure/news.svg'))
     assert.deepEqual(JSON.parse(news.blocks.find(code => code.startsWith('{'))), { A: 2, B: 1 })
     for (const command of ['flowdemo start \'plugins=["news"]\'', 'flowdemo news_report \'sources=["A","B","A"]\'']) {
       assert.ok(news.blocks.includes(command))

@@ -36,6 +36,6 @@ description: 需要用指定语言问候某人时使用 FlowDemo。
 使用 MCP 时调用 `languages`，参数为 {}，然后调用 `greet`，参数为 {"name":"Flow","language":"zh"}。
 ```
 
-令牌放在 Agent 的环境变量中。更新插件或部署配置后，重新核对这两条命令是否开放。需要保存任务答案时可以用 `--output`。
+用新会话验证。让 Agent 用中文问候 Lin，在[调用记录](agents.md)里应看到先查语言、再传 `name=Lin` 和 `language=zh`。如果结果仍是 Flow，检查 Skill 是否把示例姓名当成了固定值。令牌只保存在 Agent 的环境变量中。
 
 [任务接口](../reference/interfaces.md)

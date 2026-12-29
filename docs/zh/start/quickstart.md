@@ -86,10 +86,8 @@ flowdemo start
 
 | 场景 | 终端 A 启动 | 终端 B 调用 |
 | --- | --- | --- |
-| 显式指定默认地址 | `flowdemo start service.host=127.0.0.1 service.port=8080` | `flowdemo greet name=Flow` |
 | 8080 已被占用 | `flowdemo start service.port=8090` | `FLOWDEMO_URL=http://127.0.0.1:8090 flowdemo greet name=Flow` |
 | 同时运行第二个实例 | `flowdemo start workspace.root=.demo2 service.port=8091` | `FLOWDEMO_URL=http://127.0.0.1:8091 flowdemo greet name=Flow` |
-| 用 JSON 一次设置多个字段 | `flowdemo start 'service={"host":"127.0.0.1","port":8090}'` | `FLOWDEMO_URL=http://127.0.0.1:8090 flowdemo greet name=Flow` |
 | 启用令牌鉴权 | `FLOWDEMO_TOKEN='<token>' flowdemo start` | `FLOWDEMO_TOKEN='<token>' flowdemo greet name=Flow` |
 | 自定义服务端令牌变量 | `DEMO_TOKEN='<token>' flowdemo start service.token_env=DEMO_TOKEN` | `FLOWDEMO_TOKEN='<token>' flowdemo greet name=Flow` |
 
@@ -106,7 +104,7 @@ flowdemo start
 FLOWDEMO_TOKEN='<token>' flowdemo start service.host=127.0.0.1 service.port=8090 workspace.root=.demo2
 ```
 
-终端 B 使用同一个令牌。下面的 CLI 和 HTTP 调用都会返回 `你好，Flow！`。
+终端 B 使用同一个令牌。CLI 直接输出 `你好，Flow！`，HTTP 响应的 `answer` 字段包含同一句话。
 
 ```sh
 export FLOWDEMO_URL=http://127.0.0.1:8090
@@ -121,7 +119,7 @@ MCP 客户端连接 `http://127.0.0.1:8090/mcp`，用同一个 Bearer 令牌调�
 
 </details>
 
-**选择公开的任务**
+**调整 Job 可见性和 MCP 工具名**
 
 | 场景 | 终端 A 启动 | 效果 |
 | --- | --- | --- |
@@ -179,14 +177,10 @@ CLI 输出 `Hello, Flow!`。加 `--json` 可查看[完整响应](../reference/in
 | 场景 | 命令 | `answer` 或文件内容 |
 | --- | --- | --- |
 | 全部使用默认值 | `flowdemo greet` | `Hello, flowllm!` |
-| 只改语言 | `flowdemo greet language=zh` | `你好，flowllm！` |
-| 指定英文 | `flowdemo greet name=Flow language=en` | `Hello, Flow!` |
-| 指定中文 | `flowdemo greet name=Flow language=zh` | `你好，Flow！` |
 | 名字包含空格 | `flowdemo greet 'name=Flow User'` | `Hello, Flow User!` |
 | 把数字当作名字 | `flowdemo greet 'name="123"'` | `Hello, 123!` |
 | 保存问候语 | `flowdemo greet name=Flow --output greeting.txt` | 文件内容为 `Hello, Flow!` |
 | 不启动服务，直接运行一次 | `flowdemo run greet name=Flow language=zh` | `你好，Flow！` |
-| 本地运行并保存结果 | `flowdemo run greet name=Flow --output greeting.txt` | 写入 `greeting.txt` 后退出 |
 
 CLI 会先把 `key=value` 中的值当作 JSON 解析。如果名字全是数字，请保留数字两边的双引号。`name` 不能为空。默认配置下，可用 `flowdemo help name=greet` 查看参数，用 `flowdemo languages` 查看支持的语言。
 

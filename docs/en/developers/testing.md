@@ -9,11 +9,12 @@ Use the [News walkthrough](../start/news.md) as a control before trying your own
 ```sh
 pip install -e '.[dev]' -e ./examples
 pip show flowdemo
+flowdemo plugin list name=news
 flowllm plugin list name=news
 flowllm config check 'plugins=["news"]'
 ```
 
-The listing should show `distribution` as `flowdemo`, `module` as `flowdemo.plugins.news` and `selected` as `false` for the default plan. The last command checks an explicit selection without starting a service. After changing entry points, reinstall the [example project](../../../examples/pyproject.toml). After changing the [manifest](../../../examples/flowdemo/plugins/news/plugin.yaml), restart the service.
+Check both listings for `distribution` equal to `flowdemo` and `module` equal to `flowdemo.plugins.news`. Expect `selected` to be `false` in the default plan. The final command checks an explicit selection and exits. Reinstall the [example project](../../../examples/pyproject.toml) after editing entry points. Restart the service after editing its [manifest](../../../examples/flowdemo/plugins/news/plugin.yaml).
 
 ## 2. Separate discovery from permission
 
@@ -30,7 +31,6 @@ Use the [internal-only configuration](plugins.md) and check that the default job
 
 ```sh
 python -m pytest tests/integration/test_flowdemo.py -q -k news
-python -m pytest tests/unit/test_distributions.py -q
 ```
 
-The [integration tests](../../../tests/integration/test_flowdemo.py) start temporary services and compare CLI, HTTP and MCP against the embedded behavior. They also load the YAML from both editions of the plugin guide. The [archive tests](../../../tests/unit/test_distributions.py) reject missing entry points and resources. Before releasing, [build and inspect both wheels](../../../CONTRIBUTING.md#build-and-release). Only the reference app is published.
+The [integration tests](../../../tests/integration/test_flowdemo.py) start temporary services and compare CLI, HTTP and MCP against the embedded behavior. They also load the YAML from both editions of the plugin guide. Before releasing, [build both distributions](../../../CONTRIBUTING.md#build-and-release) and use the [archive checker](../../../scripts/check_distributions.py) to verify their entry points and packaged resources. Only the reference app is published.

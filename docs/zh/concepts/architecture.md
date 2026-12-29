@@ -2,17 +2,13 @@
 
 [English](../../en/concepts/architecture.md)
 
-以下追踪[源码示例](../start/quickstart.md#从源码安装并体验-flowdemo)的一次请求。只安装了发布包时，也可以追踪 [Machine](../guide/machine.md) 的一次查询。两者使用同一套应用框架。
-
-[FlowDemo](../../../examples/flowdemo/core/application.py) 用一个 `Greeter` 组件完成两件事。`languages` 列出支持的语言，`greet` 按指定语言返回问候语。这两个操作都是 [Application](../../../flowllm/core/application.py) 里的 Job。
-
-CLI 和 HTTP 通过 `/jobs/greet` 调用问候功能，MCP 通过 `/mcp` 访问同一个服务。Python SDK 可以在进程内直接调用应用。
+在[安装 FlowDemo](../start/quickstart.md#从源码安装并体验-flowdemo) 后，从 `flowdemo greet name=Flow` 追踪到 `Hello, Flow!`。先在 [应用入口](../../../examples/flowdemo/core/application.py) 找到 `backends` 和 `defaults`，再打开[默认配置](../../../examples/flowdemo/builtin/config/default.yaml)查找 `jobs.greet.steps`。其中的 `greet_step` 对应[问候模块](../../../examples/flowdemo/core/steps/greetings.py)里用 `@register` 标记的类。
 
 ![CLI、HTTP 和 MCP 共用 HttpService，进程内 SDK 直接进入 Application。JobManager 调用 greet，GreetStep 生成问候语。](../../figure/architecture.svg)
 
 ## 一次请求如何执行
 
-在终端 A 执行 `flowdemo start`，终端 B 运行 `flowdemo greet name=Flow`。我们沿着这条命令看一次请求。
+终端 A 运行 `flowdemo start`，终端 B 运行 `flowdemo greet name=Flow --json`。用响应中的 `metadata.job` 和 `answer` 对照下表。
 
 | 谁负责 | 在问候示例里做什么 |
 | --- | --- |

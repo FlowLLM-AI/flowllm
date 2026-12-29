@@ -9,6 +9,15 @@ Use [FlowDemo](../../../examples/) as a working project. [Install it](../start/q
 [The greeting module](../../../examples/flowdemo/core/steps/greetings.py) declares the input fields once. Each request gets a new Step. Both steps use the same [Greeter](../../../examples/flowdemo/core/components/greeter.py) in this application.
 
 ```python
+from typing import Literal
+
+from pydantic import Field
+
+from flowllm import BaseStep, JobContext, Ref, Request, register
+
+from ..components import Greeter
+
+
 class GreetRequest(Request):
     name: str = Field(default="flowllm", min_length=1)
     language: Literal["en", "zh"] = "en"
@@ -21,6 +30,14 @@ class GreetStep(BaseStep):
 
     async def execute(self, ctx: JobContext[GreetRequest]):
         return self.greeter.greet(ctx.request.name, ctx.request.language)
+
+
+@register("languages_step")
+class LanguagesStep(BaseStep):
+    greeter = Ref(Greeter)
+
+    async def execute(self, ctx):
+        return list(self.greeter.templates)
 ```
 
 `GreetRequest` rejects unknown fields, empty names and unsupported languages. `input_model` drives validation, CLI help and MCP discovery. `execute` returns the answer.
@@ -91,12 +108,13 @@ If authentication is enabled, add `-H "Authorization: Bearer $FLOWDEMO_TOKEN"` t
 Use the same `flowllm` dependency in your own package.
 
 1. Create a project directory called `myapp/`. Copy `pyproject.toml`, `README.md` and the inner `flowdemo/` package from [FlowDemo](../../../examples/) into it. Rename the inner package to `myapp/`. For a greeting-only application, remove `myapp/plugins/`, both plugin entry point tables and the News package-data line.
-2. If keeping News, remove the `flowllm.plugins` entry to avoid publishing the same plugin name twice. Replace `flowdemo` with `myapp` and `FlowDemo` with `MyApp` in `pyproject.toml`, `myapp/core/application.py`, `myapp/__init__.py`, `myapp/__init__.pyi` and `myapp/_exports.py`.
-3. Check the CLI entry is `myapp:MyApp.cli`. Set the version in `myapp/_version.py`, the logo on `MyApp` and defaults in `myapp/builtin/config/default.yaml`. The new app name selects `MYAPP_TOKEN`, `MYAPP_URL` and the `myapp.plugins` entry point group.
+2. If keeping News, remove the `flowllm.plugins` entry to avoid publishing the same plugin name twice. Replace `flowdemo` with `myapp` and `FlowDemo` with `MyApp` in `pyproject.toml`, `myapp/core/application.py`, `myapp/core/__init__.py`, `myapp/__init__.py`, `myapp/__init__.pyi` and `myapp/_exports.py`.
+3. Check `from .application import MyApp` and `__all__` in `myapp/core/__init__.py`. The `myapp:MyApp.cli` entry point imports the class through that file. Update `myapp/_version.py`, the page title in `myapp/static/index.html` and the defaults in `myapp/builtin/config/default.yaml`. The app name selects `MYAPP_TOKEN`, `MYAPP_URL` and the `myapp.plugins` entry point group.
 4. Run these commands in the new project directory containing `pyproject.toml`.
 
 ```sh
 pip install -e .
+myapp config check
 myapp start
 ```
 

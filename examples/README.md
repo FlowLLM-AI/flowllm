@@ -61,7 +61,7 @@ The [interface examples](../docs/en/reference/interfaces.md) call the same job f
 flowdemo run 'plugins=["news"]' news_report 'sources=["A","B","A"]'
 ```
 
-The result is `{"A": 2, "B": 1}`. The plugin only counts items supplied in the request. See the [plugin guide](../docs/en/developers/plugins.md) to enable it in FlowDemo and FlowLLM services.
+The result is `{"A": 2, "B": 1}`. This `run` counts only the current request. To verify the same plugin in two running services, follow [the News walkthrough](../docs/en/start/news.md).
 
 ## Connect an agent
 

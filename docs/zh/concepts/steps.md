@@ -2,9 +2,9 @@
 
 [English](../../en/concepts/steps.md)
 
-比较一句问候和一次[来源统计](../start/news.md)。每次调用都有一份独立请求。问候复用 [Greeter](../../../examples/flowdemo/core/components/greeter.py)，统计复用 [SourceCounter](../../../examples/flowdemo/plugins/news/components/counter.py)。后者每次调用都重新计数，前一位用户的结果不会进入下一次请求。
+[FlowDemo](../developers/first-app.md) 里的 `greet` 和 `languages` 共用一个 [Greeter](../../../examples/flowdemo/core/components/greeter.py)。它保存两份问候模板。调用 `greet` 时，姓名只属于这一次请求。下次调用会创建新的 Step 和上下文。
 
-[FlowDemo](../developers/first-app.md) 每次调用都创建新的 Step。两个任务共用同一个 Greeter 组件。
+[News](../start/news.md) 用同样的方法复用 [SourceCounter](../../../examples/flowdemo/plugins/news/components/counter.py)。每次计数都新建一个计数表。先传 `["A","A"]`，再传 `["A"]`，第二次得到 `{"A": 1}`。
 
 ## 共享组件
 
@@ -43,7 +43,7 @@ class Welcome(BaseStep):
         return self.greeter.greet(ctx.values["person"], ctx.request.language)
 ```
 
-在应用的 `jobs` 下新增 `welcome`。重启后执行 `flowdemo welcome name=ada --json`，检查 `Hello, Ada!` 和 `metadata.language`。
+将 `welcome` 合并到 `examples/flowdemo/builtin/config/default.yaml` 已有的 `jobs` 下。先运行 `flowdemo run welcome name=ada --json`，应看到 `answer` 为 `"Hello, Ada!"`，`metadata.language` 为 `"en"`。重启服务后可用 `flowdemo welcome name=ada --json` 对照同一结果。
 
 ```yaml
 jobs:

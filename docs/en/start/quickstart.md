@@ -86,10 +86,8 @@ Pick one row. Start the service in terminal A, then run the matching command in 
 
 | Goal | Terminal A · Start | Terminal B · Call |
 | --- | --- | --- |
-| Set the default address explicitly | `flowdemo start service.host=127.0.0.1 service.port=8080` | `flowdemo greet name=Flow` |
 | Use another port if 8080 is busy | `flowdemo start service.port=8090` | `FLOWDEMO_URL=http://127.0.0.1:8090 flowdemo greet name=Flow` |
 | Run a second instance alongside the first | `flowdemo start workspace.root=.demo2 service.port=8091` | `FLOWDEMO_URL=http://127.0.0.1:8091 flowdemo greet name=Flow` |
-| Set several fields with a JSON object | `flowdemo start 'service={"host":"127.0.0.1","port":8090}'` | `FLOWDEMO_URL=http://127.0.0.1:8090 flowdemo greet name=Flow` |
 | Require a token | `FLOWDEMO_TOKEN='<token>' flowdemo start` | `FLOWDEMO_TOKEN='<token>' flowdemo greet name=Flow` |
 | Choose a different server token variable | `DEMO_TOKEN='<token>' flowdemo start service.token_env=DEMO_TOKEN` | `FLOWDEMO_TOKEN='<token>' flowdemo greet name=Flow` |
 
@@ -106,7 +104,7 @@ Start the service in its own workspace in terminal A.
 FLOWDEMO_TOKEN='<token>' flowdemo start service.host=127.0.0.1 service.port=8090 workspace.root=.demo2
 ```
 
-Use the same token in terminal B. Both the CLI and HTTP calls return `Hello, Flow!`.
+Use the same token in terminal B. The CLI prints `Hello, Flow!`. The HTTP response carries the same text in `answer`.
 
 ```sh
 export FLOWDEMO_URL=http://127.0.0.1:8090
@@ -121,7 +119,7 @@ When finished, run `flowdemo daemon stop workspace.root=.demo2` in the launch di
 
 </details>
 
-**Choose which jobs to publish**
+**Change job visibility and MCP tool names**
 
 | Goal | Terminal A · Start | Result |
 | --- | --- | --- |
@@ -179,14 +177,10 @@ The CLI prints `Hello, Flow!`. Add `--json` for [all response fields](../referen
 | Goal | Command | `answer` or file contents |
 | --- | --- | --- |
 | Use both defaults | `flowdemo greet` | `Hello, flowllm!` |
-| Change only the language | `flowdemo greet language=zh` | `你好，flowllm！` |
-| Select English explicitly | `flowdemo greet name=Flow language=en` | `Hello, Flow!` |
-| Greet someone in Chinese | `flowdemo greet name=Flow language=zh` | `你好，Flow！` |
 | Pass a name with spaces | `flowdemo greet 'name=Flow User'` | `Hello, Flow User!` |
 | Pass digits as a name | `flowdemo greet 'name="123"'` | `Hello, 123!` |
 | Save the greeting | `flowdemo greet name=Flow --output greeting.txt` | The file contains `Hello, Flow!` |
 | Run once without a service | `flowdemo run greet name=Flow language=en` | `Hello, Flow!` |
-| Run locally and save the result | `flowdemo run greet name=Flow --output greeting.txt` | Writes `greeting.txt` and exits |
 
 The CLI first tries to parse the value after `=` as JSON. Keep the double quotes around a numeric name to pass it as text. The name must be nonempty. With the default settings, run `flowdemo help name=greet` to inspect the arguments or `flowdemo languages` to list the available languages.
 

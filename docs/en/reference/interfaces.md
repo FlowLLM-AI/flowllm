@@ -89,15 +89,19 @@ A successful ordinary request returns HTTP 200. An accepted service restart retu
 
 ### SSE
 
-Send `Accept: text/event-stream` with the same POST body. Steps can emit progress. A simple greeting emits only the final event. [Streaming example](../concepts/jobs.md)
+Send the same greeting to the default local service. The `-N` option tells curl to print each event as it arrives.
+
+```sh
+curl -N -H 'Accept: text/event-stream' --json '{"name":"Flow"}' "${FLOWDEMO_URL:-http://127.0.0.1:8080}/jobs/greet"
+```
+
+The [greeting step](../../../examples/flowdemo/core/steps/greetings.py) returns its answer directly. You get a single `done` event. Execution metadata is omitted here.
 
 ```text
-data: {"event":"data","data":"Hello"}
-
 data: {"event":"done","data":{"success":true,"answer":"Hello, Flow!","metadata":{}}}
 ```
 
-The example omits execution metadata. The final `done` carries a complete response, including errors. A connection may receive `: ping` while waiting. An interrupted stream without `done` has no confirmed outcome.
+A [step that emits progress](../concepts/jobs.md) sends `data` events before `done`. Ignore `: ping` keepalives. Read `success` in the final response at `done.data`. If the connection closes before `done`, the outcome is unknown.
 
 ## MCP
 
@@ -161,6 +165,4 @@ A cancelled job reports `metadata.error.code=cancelled`. A cancellation leaves f
 
 ## Web on the service port
 
-Set `web_assets = "flowdemo:static"` in Python. The package must include `index.html` and its assets. If the earlier service is still running, stop it with `flowdemo daemon stop`. Set `FLOWDEMO_TOKEN`, run `flowdemo start service.web.enabled=true` and open `http://127.0.0.1:8080/`. Sign in as `studio` with the service token. The browser and CLI both use `/jobs/greet` and the same service token. Browser responses include less metadata. See [configuration](configuration.md) and the [web walkthrough](../start/web.md).
-
-[HTTP implementation](https://github.com/agentscope-ai/ReMe/blob/app-v0.1.0/app/src/services/http.py) · [Built-in jobs](builtin-jobs.md)
+Declare `web_assets = "flowdemo:static"` on the [application class](../../../examples/flowdemo/core/application.py). Include `index.html` and its assets in the package. The [web walkthrough](../start/web.md) uses HTTP Basic authentication. The form and CLI both call `POST /jobs/greet`. Browser responses include less metadata.

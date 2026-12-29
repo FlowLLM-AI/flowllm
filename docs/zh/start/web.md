@@ -8,7 +8,13 @@ FlowDemo 自带一个问候页面。先在浏览器里换个名字，再从命�
 
 [安装 FlowDemo](quickstart.md#从源码安装并体验-flowdemo) 后，在终端 A 的仓库根目录执行以下命令。这次使用独立工作区和端口，可以保留原来的示例服务。
 
-两个终端都要设置相同的 `FLOWDEMO_TOKEN`。浏览器登录时使用用户名 `studio` 和该令牌。
+开启网页后，即使只监听本机也必须提供令牌。先用 `openssl rand -hex 32` 生成一次临时值。在两个新开的 Bash 或 Zsh 终端分别运行下面一行，粘贴同一个值后按回车。输入时屏幕不显示令牌。
+
+```sh
+read -rs FLOWDEMO_TOKEN && export FLOWDEMO_TOKEN
+```
+
+在终端 A 启动。若看到 `service.web requires the service token`，请检查启动命令所在终端是否已导出变量。
 
 ```sh
 flowdemo start workspace.root=.flowdemo-web service.port=8091 service.web.enabled=true
@@ -18,7 +24,7 @@ flowdemo start workspace.root=.flowdemo-web service.port=8091 service.web.enable
 
 ## 在浏览器里问候 Lin
 
-打开 `http://127.0.0.1:8091/`，把名字改成 `Lin`，选择「中文」，点击 **Greet**。页面标题会变成 **你好，Lin！**
+打开 `http://127.0.0.1:8091/`，用用户名 `studio` 和刚才的令牌登录。把名字改成 `Lin`，选择「中文」，点击 **Greet**。页面标题会变成 **你好，Lin！**
 
 ## 在终端 B 核对同一个 Job
 
@@ -40,5 +46,7 @@ CLI 也会输出 `你好，Lin！`。两种请求都执行 `GreetStep`，同一�
 ```sh
 flowdemo daemon stop workspace.root=.flowdemo-web
 ```
+
+最后在两个终端执行 `unset FLOWDEMO_TOKEN`，避免后续调用把临时令牌发给其他实例。
 
 [开发第一个应用](../developers/first-app.md) · [调用接口](../reference/interfaces.md)
