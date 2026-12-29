@@ -16,24 +16,32 @@ def test_plugin_imports_in_fresh_process(tmp_path, name):
 import logging, os, sys
 root = logging.getLogger()
 before = dict(os.environ), root.level, root.handlers.copy()
-if sys.argv[1] == "flowllm":
+name = sys.argv[1]
+if name == "flowllm":
     from flowllm import FlowLLMApp as Host
     from flowllm.core import FlowLLMApp
     assert Host is FlowLLMApp
-    empty = Host.plan({"plugins": []})
-    assert not empty.plugins.loaded and "machine_status" not in empty.config.jobs
-    assert not any(n.startswith("flowllm.plugins.") for n in sys.modules)
-    assert Host.plan({}).plugins.loaded["machine"]["module"] == "flowllm.plugins"
-    assert {"flowdemo", "flowllm.plugins.components.machine.gpu"}.isdisjoint(sys.modules)
+    default = "machine"
 else:
     from flowdemo import FlowDemo as Host
-    assert not Host.plan({}).plugins.loaded
-assert before == (dict(os.environ), root.level, root.handlers)
+    default = "greeting"
+
+empty = Host.plan({"plugins": []})
+assert not empty.plugins.loaded
+assert {"greet", "languages", "machine_status", "news_report"}.isdisjoint(empty.config.jobs)
+assert not any(module.startswith(("flowllm.plugins.", "flowdemo.plugins.")) for module in sys.modules)
+loaded = Host.plan({}).plugins.loaded
+assert list(loaded) == [default]
+assert loaded[default]["module"] == f"{name}.plugins.{default}"
 assert {"reme", "reme_engine", "flowdemo.plugins.news"}.isdisjoint(sys.modules)
+if name == "flowllm":
+    assert {"flowdemo", "flowllm.plugins.machine.components.machine.gpu"}.isdisjoint(sys.modules)
+
 assert Host.plan({"plugins": ["news"]}).plugins.loaded["news"]["module"] == "flowdemo.plugins.news"
 assert "flowdemo.plugins.news" in sys.modules
-if sys.argv[1] == "flowllm":
-    assert "flowdemo.core" not in sys.modules
+if name == "flowllm":
+    assert "flowdemo.plugins.greeting" not in sys.modules
+assert before == (dict(os.environ), root.level, root.handlers)
 """
     subprocess.run([sys.executable, "-c", script, name], check=True, cwd=tmp_path)
 

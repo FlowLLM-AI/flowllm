@@ -2,7 +2,7 @@
 
 [English](../../en/guide/machine.md)
 
-参考应用自带 [Machine 插件](../../../flowllm/plugins/plugin.yaml)，采样对象是运行服务的主机。用 [pip 安装 FlowLLM](../start/quickstart.md) 或从源码安装参考应用即可，无需安装 FlowDemo 或 News。
+参考应用自带 [Machine 插件](../../../flowllm/plugins/machine/plugin.yaml)，采样对象是运行服务的主机。用 [pip 安装 FlowLLM](../start/quickstart.md) 或从源码安装参考应用即可，无需安装 FlowDemo 或 News。
 
 ## 1. 确认谁能调用
 
@@ -43,4 +43,4 @@ flowllm daemon stop
 | `unsupported` | 当前主机没有探针支持的设备。例如，`no_devices` 表示 GPU 采集工具未返回显卡。 |
 | 请求参数错误 | 使用非空且[不含重复值的类别列表](../reference/builtin-jobs.md)。省略 `sections` 会查询全部七类指标。 |
 
-[请求模型](../../../flowllm/plugins/schema/machine.py)先校验类别名称，通过后 [Step](../../../flowllm/plugins/steps/machine_status.py) 再调用组件采样。下次直接执行 `flowllm start` 时，指标会恢复原先的可见性。要区分主机和 Worker 的资源占用，可查阅[监控与排障](troubleshooting.md)。
+[请求模型](../../../flowllm/plugins/machine/schema/machine.py)先校验类别名称，通过后 [Step](../../../flowllm/plugins/machine/steps/machine_status.py) 再调用组件采样。下次直接执行 `flowllm start` 时，指标会恢复原先的可见性。要区分主机和 Worker 的资源占用，可查阅[监控与排障](troubleshooting.md)。

@@ -10,83 +10,113 @@ In [pyproject.toml](../../../examples/pyproject.toml), `news` is the command-lin
 
 ```toml
 [project.entry-points."flowdemo.plugins"]
+greeting = "flowdemo.plugins.greeting"
 news = "flowdemo.plugins.news"
 
 [project.entry-points."flowllm.plugins"]
 news = "flowdemo.plugins.news"
 ```
 
-The plugin imports its types from `flowllm` and depends directly on `flowllm`. Both entries point to one plugin. The package includes `plugin.yaml` in the wheel, and its lazy application import lets FlowLLM load News without importing the greeting code. Use `FlowLLMApp.plugin_group()` to check the entry point group. The framework replaces hyphens with underscores, so `finance-mcp` discovers plugins under `finance_mcp.plugins`.
+The host discovers plugins through `FlowLLMApp.plugin_group()`. FlowDemo owns Greeting. Both hosts can select News. Each plugin package has its own manifest and imports public types from `flowllm`. Loading News leaves the greeting code unloaded.
 
-Include the plugin manifest alongside FlowDemo’s default configuration and web assets.
+Include both manifests, the application configuration and the web assets in the wheel.
 
 ```toml
 [tool.setuptools.package-data]
-flowdemo = ["builtin/config/default.yaml", "static/index.html", "static/assets/*"]
+flowdemo = ["py.typed", "builtin/config/default.yaml", "static/index.html", "static/assets/*"]
+"flowdemo.plugins.greeting" = ["plugin.yaml"]
 "flowdemo.plugins.news" = ["plugin.yaml"]
 ```
 
-## 2. Implement a component and a step
+## 2. Define a component, request and step
 
-`flowdemo/plugins/news/components/counter.py`
+Start in [components/counter/](../../../examples/flowdemo/plugins/news/components/counter/). Declare the contract in `base.py` and register a concrete implementation in `sources.py`.
 
 ```python
-"""Count articles per source."""
+"""Contract for news counters."""
+
+from abc import ABC, abstractmethod
+
+from flowllm import BaseComponent
+
+
+class BaseCounter(BaseComponent, ABC):
+    component_type = "counter"
+
+    @abstractmethod
+    def count(self, sources: list[str]) -> dict[str, int]:
+        """Return the number of articles per source."""
+```
+
+```python
+"""Count articles by source."""
 
 from collections import Counter
 
-from flowllm import BaseComponent, register
+from flowllm import register
+
+from .base import BaseCounter
 
 
 @register("sources")
-class SourceCounter(BaseComponent):
-    component_type = "counter"
-
-    def count(self, sources):
+class SourceCounter(BaseCounter):
+    def count(self, sources: list[str]) -> dict[str, int]:
         return dict(Counter(sources))
 ```
 
-Re-export `SourceCounter` with `from .counter import SourceCounter` and `__all__ = ["SourceCounter"]` in `flowdemo/plugins/news/components/__init__.py`. The Step can import it from the component package.
-
-`flowdemo/plugins/news/steps/report.py`
+Export both types from [counter/__init__.py](../../../examples/flowdemo/plugins/news/components/counter/__init__.py). Keep the request in [schema/report.py](../../../examples/flowdemo/plugins/news/schema/report.py).
 
 ```python
-from flowllm import BaseStep, Ref, Request, register
+"""Inputs for the news report."""
 
-from ..components import SourceCounter
+from flowllm import Request
 
 
-class Report(Request):
+class NewsReportRequest(Request):
     sources: list[str]
+```
+
+The [Step](../../../examples/flowdemo/plugins/news/steps/report.py) receives validated fields and references the counter by its base class. The manifest chooses the implementation.
+
+```python
+"""Summarize the sources of a batch of news items."""
+
+from flowllm import BaseStep, JobContext, Ref, register
+
+from ..components.counter import BaseCounter
+from ..schema import NewsReportRequest
 
 
-@register("count_news")
-class CountNews(BaseStep):
-    input_model = Report
-    counter = Ref(SourceCounter)
+@register("news_report_step")
+class NewsReportStep(BaseStep):
+    input_model = NewsReportRequest
+    counter = Ref(BaseCounter)
 
-    async def execute(self, ctx):
+    async def execute(self, ctx: JobContext[NewsReportRequest]) -> dict[str, int]:
         return self.counter.count(ctx.request.sources)
 ```
 
-The [manifest](../../../examples/flowdemo/plugins/news/plugin.yaml) lists the modules defining decorated classes. `components.counter` and `steps.report` resolve relative to `flowdemo.plugins.news`. Put only plugin-owned components, jobs and schedules under `defaults`.
+The [manifest](../../../examples/flowdemo/plugins/news/plugin.yaml) resolves `components.counter.sources` and `steps.report` relative to `flowdemo.plugins.news`. List the modules that define the registered classes. Use `defaults` for this plugin’s components, jobs and schedules.
 
 A plugin schedule can target its own jobs in `job` and `on_start`. Define cross-plugin schedules in application YAML. A schedule keeps its full name in execution records and pause state, so a different plugin that later uses the same short name starts independently.
 
 ```yaml
 backends:
-  - components.counter
+  - components.counter.sources
   - steps.report
+
 defaults:
   components:
     counter:
       default:
         backend: sources
+
   jobs:
     news_report:
       description: Count items by news source.
+      description_zh: 按新闻来源统计条数。
       steps:
-        - backend: count_news
+        - backend: news_report_step
 ```
 
 ## 3. Install and try it
@@ -96,8 +126,8 @@ Use the [source checkout](../start/quickstart.md). In the repository root, insta
 ```sh
 pip install -e . -e ./examples
 flowdemo plugin list name=news
-flowdemo config check 'plugins=["news"]'
-flowdemo start 'plugins=["news"]'
+flowdemo config check 'plugins=["greeting","news"]'
+flowdemo start 'plugins=["greeting","news"]'
 ```
 
 In terminal B call both jobs, then stop the service in the launch directory.
@@ -126,19 +156,19 @@ jobs:
 
 ## How the Machine plugin works
 
-[FlowLLMApp](../../../flowllm/core/application.py) selects `machine` through [default.yaml](../../../flowllm/builtin/config/default.yaml). The [entry point](../../../pyproject.toml) maps the plugin name to its package with `machine = "flowllm.plugins"`. FlowLLM ships one plugin, so its [manifest](../../../flowllm/plugins/plugin.yaml) lives directly in `flowllm/plugins/`. For independently selectable plugins in one distribution, give each its own entry point, directory and manifest.
+[FlowLLMApp](../../../flowllm/core/application.py) selects `machine` in [default.yaml](../../../flowllm/builtin/config/default.yaml). The [entry point](../../../pyproject.toml) maps `machine` to `flowllm.plugins.machine`. The [manifest](../../../flowllm/plugins/machine/plugin.yaml), components, schema and steps live together under `plugins/machine/`.
 
 | Location | Responsibility |
 | --- | --- |
-| [plugin.yaml](../../../flowllm/plugins/plugin.yaml) | Lists the modules that define the registered classes and configures the default Machine instance and internal `machine_status` job. |
-| [schema/machine.py](../../../flowllm/plugins/schema/machine.py) | `MachineStatusRequest` checks section names and rejects empty lists and duplicates. Omitting the list selects all sections. |
-| [steps/machine_status.py](../../../flowllm/plugins/steps/machine_status.py) | Declares the request with `input_model`, gets the component through `Ref(BaseMachine)` and passes the validated `ctx.request` to it. |
-| [components/machine/base.py](../../../flowllm/plugins/components/machine/base.py) | `BaseMachine` defines the single-section `read` contract, shares concurrent probes, caches results for five seconds and isolates failures. |
-| [components/machine/local.py](../../../flowllm/plugins/components/machine/local.py) | `LocalMachine(BaseMachine)` registers as `@register("local")`. It reads local counters and loads [GPU probes](../../../flowllm/plugins/components/machine/gpu/) on demand. |
+| [plugin.yaml](../../../flowllm/plugins/machine/plugin.yaml) | Lists the modules that define the registered classes and configures the default Machine instance and internal `machine_status` job. |
+| [schema/machine.py](../../../flowllm/plugins/machine/schema/machine.py) | `MachineStatusRequest` checks section names and rejects empty lists and duplicates. Omitting the list selects all sections. |
+| [steps/machine_status.py](../../../flowllm/plugins/machine/steps/machine_status.py) | Declares the request with `input_model`, gets the component through `Ref(BaseMachine)` and passes the validated `ctx.request` to it. |
+| [components/machine/base.py](../../../flowllm/plugins/machine/components/machine/base.py) | `BaseMachine` defines the single-section `read` contract, shares concurrent probes, caches results for five seconds and isolates failures. |
+| [components/machine/local.py](../../../flowllm/plugins/machine/components/machine/local.py) | `LocalMachine(BaseMachine)` registers as `@register("local")`. It reads local counters and loads [GPU probes](../../../flowllm/plugins/machine/components/machine/gpu/) on demand. |
 
 To change how a section is read, subclass `BaseMachine` and implement `read(key)`. This synchronous method runs in a worker thread and returns `(status, data, reason)`. Different sections may run concurrently. Register the backend, add its module to `backends` and set `components.machine.default.backend` to its registered name. The [backend substitution test](../../../tests/unit/test_machine.py) uses the same step with a simulated machine.
 
-The manifest resolves `components.machine.local` and `steps.machine_status` relative to `flowllm.plugins`. Package exports simplify Python imports. Registration still needs the module that defines the class. The step returns metrics in `answer`. Inspect each entry in `answer.sections` separately. A failed GPU probe can still leave valid memory readings.
+The manifest resolves `components.machine.local` and `steps.machine_status` relative to `flowllm.plugins.machine`. Package exports simplify Python imports. Registration still needs the module that defines the class. The step returns metrics in `answer`. Inspect each entry in `answer.sections` separately. A failed GPU probe can still leave valid memory readings.
 
 Compare `flowllm config explain` and `flowllm config explain 'plugins=[]'`. Only the first includes `machine` in `versions.plugins`. Both omit `machine_status` from `http`. See [how to check host metrics visibility](../guide/machine.md) to find out why.
 

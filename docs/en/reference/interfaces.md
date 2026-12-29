@@ -52,7 +52,7 @@ curl --json '{"name":"Flow"}' "${FLOWDEMO_URL:-http://127.0.0.1:8080}/jobs/greet
 # curl -H "Authorization: Bearer $FLOWDEMO_TOKEN" --json '{"name":"Flow"}' "${FLOWDEMO_URL:-http://127.0.0.1:8080}/jobs/greet"
 ```
 
-Send `POST /jobs/<job_name>` with a JSON object and include `Authorization: Bearer <token>` if required. Models extending `Request` reject unknown fields. [GreetRequest](../../../examples/flowdemo/core/steps/greetings.py) supplies defaults and restrictions for the same fields across all clients.
+Send `POST /jobs/<job_name>` with a JSON object and include `Authorization: Bearer <token>` if required. Models extending `Request` reject unknown fields. [GreetRequest](../../../examples/flowdemo/plugins/greeting/steps/greetings.py) supplies defaults and restrictions for the same fields across all clients.
 
 ### Response fields
 
@@ -95,7 +95,7 @@ Send the same greeting to the default local service. The `-N` option tells curl 
 curl -N -H 'Accept: text/event-stream' --json '{"name":"Flow"}' "${FLOWDEMO_URL:-http://127.0.0.1:8080}/jobs/greet"
 ```
 
-The [greeting step](../../../examples/flowdemo/core/steps/greetings.py) returns its answer directly. You get a single `done` event. Execution metadata is omitted here.
+The [greeting step](../../../examples/flowdemo/plugins/greeting/steps/greetings.py) returns its answer directly. You get a single `done` event. Execution metadata is omitted here.
 
 ```text
 data: {"event":"done","data":{"success":true,"answer":"Hello, Flow!","metadata":{}}}

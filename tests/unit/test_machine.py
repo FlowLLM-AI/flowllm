@@ -10,8 +10,8 @@ import pytest
 from pydantic import ValidationError
 
 from flowllm import FlowLLMApp, register
-from flowllm.plugins.components.machine import BaseMachine, LocalMachine, base, local
-from flowllm.plugins.schema import ProbeResult, Section
+from flowllm.plugins.machine.components.machine import BaseMachine, LocalMachine, base, local
+from flowllm.plugins.machine.schema import ProbeResult, Section
 
 
 @register("fixed")

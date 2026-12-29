@@ -2,7 +2,7 @@
 
 [中文](../../zh/concepts/architecture.md)
 
-After [installing FlowDemo](../start/quickstart.md#install-from-source-and-try-flowdemo), trace `flowdemo greet name=Flow` to `Hello, Flow!`. Find `backends` and `defaults` in the [application](../../../examples/flowdemo/core/application.py). Follow `jobs.greet.steps` in the [default configuration](../../../examples/flowdemo/builtin/config/default.yaml) to `greet_step`, the key on the decorated class in the [greeting module](../../../examples/flowdemo/core/steps/greetings.py).
+After [installing FlowDemo](../start/quickstart.md#install-from-source-and-try-flowdemo), try `flowdemo greet name=Flow`. The [application](../../../examples/flowdemo/core/application.py) points to a [default configuration](../../../examples/flowdemo/builtin/config/default.yaml) that selects `greeting`. Follow `defaults.jobs.greet.steps` in the [manifest](../../../examples/flowdemo/plugins/greeting/plugin.yaml) to `greet_step` in the [greeting module](../../../examples/flowdemo/plugins/greeting/steps/greetings.py).
 
 ![Remote CLI, HTTP, and MCP share HttpService. The embedded SDK calls the app directly. Both paths run the greet job and return the greeting from GreetStep.](../../figure/architecture.svg)
 
@@ -16,7 +16,7 @@ Run `flowdemo start` in terminal A and `flowdemo greet name=Flow --json` in term
 | Application | `FlowDemo` extends `FlowLLMApp`. Each instance has its own configuration, registry, components, and job manager. |
 | Job | `greet` validates `name` and `language` and runs the configured steps in order. |
 | Step | Each call creates a new `GreetStep` with its own context. |
-| Component | `Greeter` selects a greeting by language. `LanguagesStep` reads the same catalog. |
+| Component | `LocalGreeter` selects a greeting by language. `LanguagesStep` reads the same catalog. |
 | Response | `answer` contains the greeting and `metadata` describes the call. |
 
 Steps in a job share validated input and intermediate values. [Response metadata](../reference/interfaces.md) includes the execution ID and duration. Use `flowdemo help` to inspect the published jobs.
@@ -28,9 +28,9 @@ Start with the scope of the change. For example, a new way to collect host metri
 | Goal | Where to make the change |
 | --- | --- |
 | Create an application | Subclass [FlowLLMApp](../../../flowllm/core/application.py). Set `app_name` for the application identity and `defaults` for its packaged configuration. |
-| Select plugins | Choose plugins in the [application configuration](../../../flowllm/builtin/config/default.yaml). Declare implementation modules and plugin defaults in the [manifest](../../../flowllm/plugins/plugin.yaml). |
-| Define inputs and execution order | The [schema](../../../flowllm/plugins/schema/machine.py) validates the request. The [step](../../../flowllm/plugins/steps/machine_status.py) reads `ctx.request` and calls a component. The job configuration orders the steps. |
-| Share state or replace an implementation | [BaseMachine](../../../flowllm/plugins/components/machine/base.py) manages caching and concurrent requests. [LocalMachine](../../../flowllm/plugins/components/machine/local.py) reads local metrics. The step depends on `Ref(BaseMachine)`. |
+| Select plugins | Choose plugins in the [application configuration](../../../flowllm/builtin/config/default.yaml). Declare implementation modules and plugin defaults in the [manifest](../../../flowllm/plugins/machine/plugin.yaml). |
+| Define inputs and execution order | The [schema](../../../flowllm/plugins/machine/schema/machine.py) validates the request. The [step](../../../flowllm/plugins/machine/steps/machine_status.py) reads `ctx.request` and calls a component. The job configuration orders the steps. |
+| Share state or replace an implementation | [BaseMachine](../../../flowllm/plugins/machine/components/machine/base.py) manages caching and concurrent requests. [LocalMachine](../../../flowllm/plugins/machine/components/machine/local.py) reads local metrics. The step depends on `Ref(BaseMachine)`. |
 
 Import public types from [flowllm](../../../flowllm/__init__.py) and the CLI parser, services and clients from [flowllm.core](../../../flowllm/core/__init__.py). Package initializers only expose names. The `reme-app` runtime handles registration, scheduling and process management.
 

@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-FlowDemo 是用 `flowllm` 开发的双语问候应用。`languages` 和 `greet` 两个 Job 共用一个 [Greeter 组件](flowdemo/core/components/greeter.py)和一份[应用配置](flowdemo/builtin/config/default.yaml)。
+FlowDemo 是用 `flowllm` 开发的双语问候应用。`languages` 和 `greet` 两个 Job 共用一个 [LocalGreeter 组件](flowdemo/plugins/greeting/components/greeter/local.py)和一份[问候插件清单](flowdemo/plugins/greeting/plugin.yaml)。
 
 从同一份源码安装 FlowLLM 和 FlowDemo。FlowDemo 直接继承 `FlowLLMApp`，使用自己的默认配置，按需启用随示例安装的 News 插件。详见[源码安装指南](../docs/zh/start/quickstart.md)。
 

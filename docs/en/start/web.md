@@ -41,7 +41,7 @@ The CLI prints `你好，Lin！`. Both clients run `GreetStep` with the same tok
 
 ## Inspect the code and stop the service
 
-The [application](../../../examples/flowdemo/core/application.py) declares its static assets. The [configuration](../../../examples/flowdemo/builtin/config/default.yaml) lists the jobs available to the page. In terminal B, return to the launch directory and stop this instance.
+The [application](../../../examples/flowdemo/core/application.py) declares its static assets. The [configuration](../../../examples/flowdemo/plugins/greeting/plugin.yaml) lists the jobs available to the page. In terminal B, return to the launch directory and stop this instance.
 
 ```sh
 flowdemo daemon stop workspace.root=.flowdemo-web

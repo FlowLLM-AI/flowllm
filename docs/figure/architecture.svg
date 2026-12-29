@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="434" viewBox="0 0 1000 434"
      role="img" aria-labelledby="title desc" text-anchor="middle">
   <title id="title">How FlowDemo runs a greeting</title>
-  <desc id="desc">The remote CLI and HTTP use POST /jobs/greet. MCP uses /mcp on the same HTTP service. An embedded SDK calls its own application directly. Both follow the same job logic, validate the name and language, and use the shared Greeter component.</desc>
+  <desc id="desc">The remote CLI and HTTP use POST /jobs/greet. MCP uses /mcp on the same HTTP service. An embedded SDK calls its own application directly. Both follow the same job logic, validate the name and language, and use the shared greeter component.</desc>
   <defs>
     <style>
       :root {
@@ -118,7 +118,7 @@
     <path class="rule" d="M724 240h224"/>
     <path class="icon" transform="translate(675 268) scale(1.167)" d="M7 7l-5 5 5 5M17 7l5 5-5 5M14 3l-4 18"/>
     <text x="724" y="279" class="label" text-anchor="start">GreetStep</text>
-    <text x="724" y="306" class="note" text-anchor="start">Call the shared Greeter</text>
+    <text x="724" y="306" class="note" text-anchor="start">Call the shared greeter</text>
     <path class="wire" d="M689 304v39" marker-end="url(#arrow)"/>
     <path class="rule" d="M724 324h224"/>
     <path class="icon teal" transform="translate(675 352) scale(1.167)" d="M4 12l5 5L20 6"/>

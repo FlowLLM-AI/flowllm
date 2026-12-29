@@ -34,7 +34,7 @@
     <text x="77" y="162" font-size="25" font-weight="680" fill="var(--blue)">FlowDemo</text>
     <text x="77" y="188" class="code" font-size="18" font-weight="500" fill="var(--dim)">flowdemo.plugins</text>
     <text x="30" y="242" font-size="18" font-weight="550" fill="var(--dim)">Plugins</text>
-    <text x="146" y="242" class="code" font-size="19" font-weight="500" fill="var(--ink)">news</text>
+    <text x="146" y="242" class="code" font-size="19" font-weight="500" fill="var(--ink)">greeting, news</text>
     <path d="M28 263h368" fill="none" stroke="var(--line)" stroke-width="1.3"/>
     <circle cx="35" cy="296" r="5" fill="var(--green)" fill-opacity="1"/>
     <text x="50" y="303" font-size="18" font-weight="650" fill="var(--green)">Public</text>

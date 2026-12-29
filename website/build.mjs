@@ -10,10 +10,10 @@ const implementations = {
   news: 'examples/flowdemo/plugins/news/steps/report.py',
   web: 'examples/flowdemo/static/assets/demo.js',
   architecture: 'examples/flowdemo/builtin/config/default.yaml',
-  steps: 'examples/flowdemo/core/components/greeter.py',
-  jobs: 'examples/flowdemo/core/steps/greetings.py',
-  machine: 'flowllm/plugins/components/machine/local.py',
-  skill: 'examples/flowdemo/core/steps/greetings.py',
+  steps: 'examples/flowdemo/plugins/greeting/components/greeter/local.py',
+  jobs: 'examples/flowdemo/plugins/greeting/steps/greetings.py',
+  machine: 'flowllm/plugins/machine/components/machine/local.py',
+  skill: 'examples/flowdemo/plugins/greeting/steps/greetings.py',
   agents: 'tests/integration/test_flowdemo.py',
   deployment: 'flowllm/builtin/config/default.yaml',
   troubleshooting: 'tests/integration/test_flowllm.py',
@@ -25,7 +25,7 @@ const implementations = {
   contributing: '.github/workflows/ci-python-tests.yml',
   interfaces: 'tests/integration/test_flowdemo.py',
   configuration: 'examples/flowdemo/builtin/config/default.yaml',
-  'builtin-jobs': 'flowllm/plugins/plugin.yaml',
+  'builtin-jobs': 'flowllm/plugins/machine/plugin.yaml',
 }
 
 function setupDemo({ lang, pages, home }) {

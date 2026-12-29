@@ -15,6 +15,7 @@ classifiers = ["Private :: Do Not Upload"]
 flowdemo = "flowdemo:FlowDemo.cli"
 
 [project.entry-points."flowdemo.plugins"]
+greeting = "flowdemo.plugins.greeting"
 news = "flowdemo.plugins.news"
 
 [project.entry-points."flowllm.plugins"]
@@ -31,5 +32,6 @@ include = ["flowdemo", "flowdemo.*"]
 namespaces = false
 
 [tool.setuptools.package-data]
-flowdemo = ["builtin/config/default.yaml", "static/index.html", "static/assets/*"]
+flowdemo = ["py.typed", "builtin/config/default.yaml", "static/index.html", "static/assets/*"]
+"flowdemo.plugins.greeting" = ["plugin.yaml"]
 "flowdemo.plugins.news" = ["plugin.yaml"]

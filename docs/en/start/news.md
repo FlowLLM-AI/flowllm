@@ -19,12 +19,12 @@ Both listings should identify `flowdemo.plugins.news`. The [example package](../
 
 ## 2. Run the count in FlowDemo
 
-In terminal A, select News at startup.
+In terminal A, select Greeting and News. An explicit plugin list replaces the default selection.
 
 <!-- example newsStart -->
 
 ```sh
-flowdemo start 'plugins=["news"]'
+flowdemo start 'plugins=["greeting","news"]'
 ```
 
 In terminal B, check that greetings still work, then count the three items.
@@ -46,7 +46,7 @@ flowdemo news_report 'sources=["A","B","A"]'
 {"A": 2, "B": 1}
 ```
 
-The [step](../../../examples/flowdemo/plugins/news/steps/report.py) takes a list of strings. Its [counter](../../../examples/flowdemo/plugins/news/components/counter.py) groups equal strings within that request. Try `flowdemo news_report 'sources=["A"]'`. The next result contains only `A` with a count of one.
+The [step](../../../examples/flowdemo/plugins/news/steps/report.py) takes a list of strings. Its [counter](../../../examples/flowdemo/plugins/news/components/counter/sources.py) groups equal strings within that request. Try `flowdemo news_report 'sources=["A"]'`. The next result contains only `A` with a count of one.
 
 ## 3. Keep Machine when switching apps
 

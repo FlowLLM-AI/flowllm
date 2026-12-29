@@ -1,4 +1,4 @@
-"""Greeting application and its built-in jobs."""
+"""FlowDemo application."""
 
 from .application import FlowDemo
 

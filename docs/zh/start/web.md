@@ -41,7 +41,7 @@ CLI 也会输出 `你好，Lin！`。两种请求都执行 `GreetStep`，同一�
 
 ## 查看实现并停止服务
 
-[应用定义](../../../examples/flowdemo/core/application.py)声明静态资源目录。[应用配置](../../../examples/flowdemo/builtin/config/default.yaml)声明对外开放的 Job。在终端 B 回到启动目录，停止这次示例使用的服务。
+[应用定义](../../../examples/flowdemo/core/application.py)声明静态资源目录。[应用配置](../../../examples/flowdemo/plugins/greeting/plugin.yaml)声明对外开放的 Job。在终端 B 回到启动目录，停止这次示例使用的服务。
 
 ```sh
 flowdemo daemon stop workspace.root=.flowdemo-web

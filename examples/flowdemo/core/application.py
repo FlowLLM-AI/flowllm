@@ -3,8 +3,6 @@
 from flowllm import FlowLLMApp
 
 from .._version import __version__
-from .components import greeter
-from .steps import greetings
 
 
 class FlowDemo(FlowLLMApp):
@@ -13,4 +11,3 @@ class FlowDemo(FlowLLMApp):
     logo = "FlowDemo"
     defaults = "flowdemo:builtin/config/default.yaml"
     web_assets = "flowdemo:static"
-    backends = (greeter, greetings)

@@ -39,7 +39,7 @@ flowdemo start config=app.yaml
 
 ## 配置从哪里来
 
-每个 `FlowLLMApp` 子类选择自己的模块和资源。[FlowDemo](../../../examples/flowdemo/core/application.py) 用 `backends` 列出直接定义 `@register` 类的模块，用 `defaults` 指向 `flowdemo:builtin/config/default.yaml`，用 `web_assets` 声明静态文件。
+[FlowDemo](../../../examples/flowdemo/core/application.py) 用 `defaults` 指向 `flowdemo:builtin/config/default.yaml`，用 `web_assets` 声明静态资源。默认选择 `greeting` 插件。它的[清单](../../../examples/flowdemo/plugins/greeting/plugin.yaml)在 `backends` 中列出直接定义 `@register` 类的模块。
 
 1. 省略 `config` 时读取应用提供的默认文件。指定文件后读取该文件。需要叠加在默认配置上时，文件内写 `extends: [default]`，或者在命令行使用 `config=default,app.yaml`。
 2. 多个配置文件按顺序合并插件选择。命令行传入 `plugins='["news"]'` 可整体替换选择，`plugins='[]'` 表示不选插件。框架展开 `requires`，每个依赖只加载一次。

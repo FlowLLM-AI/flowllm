@@ -1,13 +1,16 @@
 backends:
-  - components.counter
+  - components.counter.sources
   - steps.report
+
 defaults:
   components:
     counter:
       default:
         backend: sources
+
   jobs:
     news_report:
       description: Count items by news source.
+      description_zh: 按新闻来源统计条数。
       steps:
-        - backend: count_news
+        - backend: news_report_step

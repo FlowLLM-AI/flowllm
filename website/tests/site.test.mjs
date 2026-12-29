@@ -448,11 +448,19 @@ test('web walkthrough uses its own workspace and the homepage traces the actual 
 
 test('developer examples match the application and plugin sources in both languages', () => {
   const examples = {
-    'first-app': ['examples/flowdemo/core/steps/greetings.py', 'examples/flowdemo/core/application.py', 'examples/flowdemo/builtin/config/default.yaml'],
+    'first-app': [
+      'examples/flowdemo/plugins/greeting/schema/greet.py',
+      'examples/flowdemo/plugins/greeting/steps/greetings.py',
+      'examples/flowdemo/core/application.py',
+      'examples/flowdemo/builtin/config/default.yaml',
+      'examples/flowdemo/plugins/greeting/plugin.yaml',
+    ],
     plugins: [
       'examples/pyproject.toml',
       'examples/pyproject.toml',
-      'examples/flowdemo/plugins/news/components/counter.py',
+      'examples/flowdemo/plugins/news/components/counter/base.py',
+      'examples/flowdemo/plugins/news/components/counter/sources.py',
+      'examples/flowdemo/plugins/news/schema/report.py',
       'examples/flowdemo/plugins/news/steps/report.py',
       'examples/flowdemo/plugins/news/plugin.yaml',
     ],
@@ -496,7 +504,7 @@ test('both editions share runnable News commands and keep Machine private by def
     const machine = pages.get(prefix + 'guide/machine/')
     assert.ok(news.refs.some(([file]) => file === 'figure/news.svg'))
     assert.deepEqual(JSON.parse(news.blocks.find(code => code.startsWith('{'))), { A: 2, B: 1 })
-    for (const command of ['flowdemo start \'plugins=["news"]\'', 'flowdemo news_report \'sources=["A","B","A"]\'']) {
+    for (const command of ['flowdemo start \'plugins=["greeting","news"]\'', 'flowdemo news_report \'sources=["A","B","A"]\'']) {
       assert.ok(news.blocks.includes(command))
       assert.ok(pages.get(prefix).blocks.includes(command))
     }
@@ -521,7 +529,7 @@ test('the overview remains usable without animation and never calls out to other
   assert.match(figure, /prefers-reduced-motion:no-preference/)
   assert.match(figure, /prefers-color-scheme:dark/)
   assert.doesNotMatch(figure, /<(script|image|foreignObject)\b|href="(?!#)/)
-  for (const name of ['FlowDemo', 'GreetStep', 'Greeter', 'Hello, Flow!', '/jobs/greet', '/mcp']) {
+  for (const name of ['FlowDemo', 'GreetStep', 'LocalGreeter', 'Hello, Flow!', '/jobs/greet', '/mcp']) {
     assert.ok(figure.includes(name), name)
   }
   for (const prefix of ['', 'zh/']) {

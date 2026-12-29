@@ -52,7 +52,7 @@ curl --json '{"name":"Flow"}' "${FLOWDEMO_URL:-http://127.0.0.1:8080}/jobs/greet
 # curl -H "Authorization: Bearer $FLOWDEMO_TOKEN" --json '{"name":"Flow"}' "${FLOWDEMO_URL:-http://127.0.0.1:8080}/jobs/greet"
 ```
 
-向 `POST /jobs/<job_name>` 发送 JSON 对象。按需设置 `Authorization: Bearer <token>`。继承 `Request` 的模型拒绝未知字段。[GreetRequest](../../../examples/flowdemo/core/steps/greetings.py) 为所有调用入口提供相同的默认值和约束。
+向 `POST /jobs/<job_name>` 发送 JSON 对象。按需设置 `Authorization: Bearer <token>`。继承 `Request` 的模型拒绝未知字段。[GreetRequest](../../../examples/flowdemo/plugins/greeting/steps/greetings.py) 为所有调用入口提供相同的默认值和约束。
 
 ### 响应字段
 
@@ -95,7 +95,7 @@ curl --json '{"name":"Flow"}' "${FLOWDEMO_URL:-http://127.0.0.1:8080}/jobs/greet
 curl -N -H 'Accept: text/event-stream' --json '{"name":"Flow"}' "${FLOWDEMO_URL:-http://127.0.0.1:8080}/jobs/greet"
 ```
 
-[问候 Step](../../../examples/flowdemo/core/steps/greetings.py) 直接返回结果，全程只有一个 `done` 事件。这里省略执行元数据。
+[问候 Step](../../../examples/flowdemo/plugins/greeting/steps/greetings.py) 直接返回结果，全程只有一个 `done` 事件。这里省略执行元数据。
 
 ```text
 data: {"event":"done","data":{"success":true,"answer":"Hello, Flow!","metadata":{}}}

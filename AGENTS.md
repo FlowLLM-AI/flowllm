@@ -12,7 +12,7 @@ Use [FlowDemo](examples/) to check CLI, HTTP, MCP and Python SDK behavior. Follo
 - FlowLLM owns the public API, CLI application, Machine plugin, examples and developer guide. The independent `reme-app` package owns the runtime.
 - Run `pip install -e '.[dev]' -e ./examples`. Expose developer contracts from `flowllm`. Only the framework bindings import `reme_app`.
 - Subclass `FlowLLMApp` and set `app_name`. Declare application modules with `backends`, packaged defaults with `defaults` (declaring `app_name` starts without inherited defaults) and browser assets with `web_assets`. Register implementations where defined with `@register("name")`. Use `__all__` for public exports.
-- Package a [plugin](docs/en/developers/plugins.md) with one `plugin.yaml` and a `flowllm.plugins` entry point. The single example distribution exposes the same optional News plugin under both `flowdemo.plugins` and `flowllm.plugins`. Installing a distribution makes it discoverable. Only selected plugins and their dependencies load.
+- Give each [plugin](docs/en/developers/plugins.md) a package under `plugins/<name>/` with one `plugin.yaml`, `components/`, `steps/` and `schema/`. Declare its package in the host entry point group and its defining modules in the manifest. FlowLLM selects Machine. FlowDemo selects Greeting and also provides optional News under both `flowdemo.plugins` and `flowllm.plugins`. Installing a distribution makes it discoverable. Only selected plugins and their dependencies load.
 
 ## Runtime boundaries
 

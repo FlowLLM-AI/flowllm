@@ -44,9 +44,9 @@ repos:
         name: Ruff lint and import sorting
         entry: ruff check --fix --exit-non-zero-on-fix
         language: system
-        types_or: [python, pyi]
+        types: [python]
       - id: ruff-format
         name: Ruff format
         entry: ruff format
         language: system
-        types_or: [python, pyi]
+        types: [python]

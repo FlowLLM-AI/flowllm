@@ -10,7 +10,7 @@ FlowLLM 是一个 Python 应用框架。第一次使用时，先选一个应用�
 | 弄懂一个 Job 的执行过程 | [从源码安装](start/quickstart.md#从源码安装并体验-flowdemo) | 运行 `flowdemo start` 后，`flowdemo greet name=Flow` 返回 `Hello, Flow!` |
 | 两个应用共用一个插件 | [安装带 News 的源码示例](start/news.md) | 对同一列表计数，两边结果相同 |
 
-[FlowDemo](../../examples/README_ZH.md) 是用 `flowllm` 写的示例应用。应用提供的每个操作叫作一个 **Job**。默认启用两个业务 Job，`languages` 列出可用语言，`greet` 按姓名和语言生成问候。它们共用一个 [Python 组件](../../examples/flowdemo/core/components/greeter.py)。
+[FlowDemo](../../examples/README_ZH.md) 是用 `flowllm` 写的示例应用。应用提供的每个操作叫作一个 **Job**。默认启用两个业务 Job，`languages` 列出可用语言，`greet` 按姓名和语言生成问候。它们共用一个 [Python 组件](../../examples/flowdemo/plugins/greeting/components/greeter/local.py)。
 
 ![同一问候任务的四种调用方式](../figure/flowllm-design-animated.svg)
 

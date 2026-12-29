@@ -197,7 +197,7 @@ flowdemo daemon stop
 
 ## 🧩 一句问候是怎么生成的？
 
-以 `greet` 为例。[应用配置](examples/flowdemo/builtin/config/default.yaml)把这个 Job 交给 `GreetStep` 执行。每次请求都会创建一个新的 Step，`Ref(Greeter)` 让它复用应用里的问候组件。
+以 `greet` 为例。[问候插件清单](examples/flowdemo/plugins/greeting/plugin.yaml)把这个 Job 交给 `GreetStep` 执行。每次请求都会创建一个新的 Step，`Ref(BaseGreeter)` 让它复用应用里的问候组件。
 
 <!-- example tool -->
 
@@ -205,13 +205,13 @@ flowdemo daemon stop
 @register("greet_step")
 class GreetStep(BaseStep):
     input_model = GreetRequest
-    greeter = Ref(Greeter)
+    greeter = Ref(BaseGreeter)
 
-    async def execute(self, ctx: JobContext[GreetRequest]):
+    async def execute(self, ctx: JobContext[GreetRequest]) -> str:
         return self.greeter.greet(ctx.request.name, ctx.request.language)
 ```
 
-试着把 [`Greeter.templates`](examples/flowdemo/core/components/greeter.py) 中的中文模板改成 `欢迎你，{name}！`。重新启动服务，在终端 B 运行 `flowdemo greet name=Flow language=zh`，就能看到 **欢迎你，Flow！**。HTTP 和 MCP 调用也会得到新的问候语。 切换应用前，用 `flowdemo daemon stop` 停止服务。
+试着把 [`LocalGreeter.templates`](examples/flowdemo/plugins/greeting/components/greeter/local.py) 中的中文模板改成 `欢迎你，{name}！`。重新启动服务，在终端 B 运行 `flowdemo greet name=Flow language=zh`，就能看到 **欢迎你，Flow！**。HTTP 和 MCP 调用也会得到新的问候语。 切换应用前，用 `flowdemo daemon stop` 停止服务。
 
 ## 在参考应用中复用 News
 

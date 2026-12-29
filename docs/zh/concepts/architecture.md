@@ -2,7 +2,7 @@
 
 [English](../../en/concepts/architecture.md)
 
-在[安装 FlowDemo](../start/quickstart.md#从源码安装并体验-flowdemo) 后，从 `flowdemo greet name=Flow` 追踪到 `Hello, Flow!`。先在 [应用入口](../../../examples/flowdemo/core/application.py) 找到 `backends` 和 `defaults`，再打开[默认配置](../../../examples/flowdemo/builtin/config/default.yaml)查找 `jobs.greet.steps`。其中的 `greet_step` 对应[问候模块](../../../examples/flowdemo/core/steps/greetings.py)里用 `@register` 标记的类。
+[安装 FlowDemo](../start/quickstart.md#从源码安装并体验-flowdemo) 后，试试 `flowdemo greet name=Flow`。[应用入口](../../../examples/flowdemo/core/application.py) 的 `defaults` 指向[默认配置](../../../examples/flowdemo/builtin/config/default.yaml)，它选择 `greeting` 插件。[清单](../../../examples/flowdemo/plugins/greeting/plugin.yaml) 的 `defaults.jobs.greet.steps` 引用 `greet_step`，[问候模块](../../../examples/flowdemo/plugins/greeting/steps/greetings.py) 注册了这个 Step。
 
 ![CLI、HTTP 和 MCP 共用 HttpService，进程内 SDK 直接进入 Application。JobManager 调用 greet，GreetStep 生成问候语。](../../figure/architecture.svg)
 
@@ -16,7 +16,7 @@
 | 应用 | `FlowDemo` 继承 `FlowLLMApp`，每个实例持有自己的配置、注册表、组件和 Job 管理器 |
 | Job | `greet` 校验 `name` 和 `language`，按顺序执行配置中的 Step |
 | Step | 每次调用新建一个 `GreetStep`，读取本次请求的姓名和语言 |
-| Component | `Greeter` 按语言选择问候语。`LanguagesStep` 从同一个组件读取语言列表 |
+| Component | `LocalGreeter` 按语言选择问候语。`LanguagesStep` 从同一个组件读取语言列表 |
 | Response | `answer` 保存问候语，`metadata` 包含本次调用的信息 |
 
 一个任务里的 Step 共享校验后的输入和中间值。[响应元数据](../reference/interfaces.md)包含执行 ID 和耗时。用 `flowdemo help` 查看开放的任务。
@@ -28,9 +28,9 @@
 | 要做的事 | 改哪里 |
 | --- | --- |
 | 创建一个应用 | 继承 [FlowLLMApp](../../../flowllm/core/application.py)，用 `app_name` 定义应用身份，用 `defaults` 选择自己的默认配置。 |
-| 决定启用哪些插件 | 在[应用配置](../../../flowllm/builtin/config/default.yaml)里选择插件。在[插件清单](../../../flowllm/plugins/plugin.yaml)里声明实现模块和插件自己的默认值。 |
-| 定义任务的输入和执行顺序 | [schema](../../../flowllm/plugins/schema/machine.py) 校验请求。[Step](../../../flowllm/plugins/steps/machine_status.py) 读取 `ctx.request` 并调用组件。Job 配置决定 Step 顺序。 |
-| 在请求间共享状态或替换实现 | [BaseMachine](../../../flowllm/plugins/components/machine/base.py) 管理缓存和并发。[LocalMachine](../../../flowllm/plugins/components/machine/local.py) 读取本机指标。Step 用 `Ref(BaseMachine)` 声明依赖。 |
+| 决定启用哪些插件 | 在[应用配置](../../../flowllm/builtin/config/default.yaml)里选择插件。在[插件清单](../../../flowllm/plugins/machine/plugin.yaml)里声明实现模块和插件自己的默认值。 |
+| 定义任务的输入和执行顺序 | [schema](../../../flowllm/plugins/machine/schema/machine.py) 校验请求。[Step](../../../flowllm/plugins/machine/steps/machine_status.py) 读取 `ctx.request` 并调用组件。Job 配置决定 Step 顺序。 |
+| 在请求间共享状态或替换实现 | [BaseMachine](../../../flowllm/plugins/machine/components/machine/base.py) 管理缓存和并发。[LocalMachine](../../../flowllm/plugins/machine/components/machine/local.py) 读取本机指标。Step 用 `Ref(BaseMachine)` 声明依赖。 |
 
 应用开发者从 [flowllm](../../../flowllm/__init__.py) 导入公共类型，从 [flowllm.core](../../../flowllm/core/__init__.py) 导入命令行解析器、服务和客户端。包入口只负责导出。通用的注册、调度和进程管理由 `reme-app` 提供。
 

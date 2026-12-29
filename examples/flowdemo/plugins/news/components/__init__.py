@@ -1,5 +1,3 @@
-"""Local news counters."""
+"""Resources owned by the News plugin."""
 
-from .counter import SourceCounter
-
-__all__ = ["SourceCounter"]
+__all__ = []

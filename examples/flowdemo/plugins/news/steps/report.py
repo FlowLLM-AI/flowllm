@@ -1,16 +1,15 @@
-from flowllm import BaseStep, Ref, Request, register
+"""Summarize the sources of a batch of news items."""
 
-from ..components import SourceCounter
+from flowllm import BaseStep, JobContext, Ref, register
+
+from ..components.counter import BaseCounter
+from ..schema import NewsReportRequest
 
 
-class Report(Request):
-    sources: list[str]
+@register("news_report_step")
+class NewsReportStep(BaseStep):
+    input_model = NewsReportRequest
+    counter = Ref(BaseCounter)
 
-
-@register("count_news")
-class CountNews(BaseStep):
-    input_model = Report
-    counter = Ref(SourceCounter)
-
-    async def execute(self, ctx):
+    async def execute(self, ctx: JobContext[NewsReportRequest]) -> dict[str, int]:
         return self.counter.count(ctx.request.sources)

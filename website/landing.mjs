@@ -122,7 +122,7 @@ function request(t, link, demo) {
   const stages = [
     ['job', 'Job', demo.job, t('The application finds greet in its job configuration, validates name and language, then runs its steps in order.', '应用根据配置找到 greet，校验 name 和 language，然后按顺序执行配置中的 Step。'), 'jobs'],
     ['step', 'Step', demo.step + '.execute()', t('Each request gets a new step. It reads the name and language, then calls the shared greeting component.', '每次调用都会创建一个新 Step，读取本次请求的名字和语言，再调用共享的问候组件。'), 'steps'],
-    ['component', 'Component', 'Greeter', t('Greeter holds the greeting templates. The languages job reads the available languages from this same instance.', 'Greeter 保存不同语言的问候模板。另一个 Job 叫作 languages，它从同一个组件读取语言列表。'), 'first-app'],
+    ['component', 'Component', 'LocalGreeter', t('LocalGreeter holds the greeting templates. The languages job reads the available languages from this same instance.', 'LocalGreeter 保存不同语言的问候模板。另一个 Job 叫作 languages，它从同一个组件读取语言列表。'), 'first-app'],
   ]
   const detail = (line, description, key) =>
     `<h3><code>${escape(line)}</code></h3><p>${description}</p>${more(link(key), t('Read the guide', '查看对应文档'))}`

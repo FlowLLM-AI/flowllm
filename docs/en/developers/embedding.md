@@ -43,7 +43,7 @@ async def main():
 asyncio.run(main())
 ```
 
-The application closes its components when the block exits. For a standalone probe, import `LocalMachine` with `from flowllm.plugins.components.machine import LocalMachine` and use `async with LocalMachine() as machine`. Only one instance should run schedules for a shared archive.
+The application closes its components when the block exits. For a standalone probe, import `LocalMachine` with `from flowllm.plugins.machine.components.machine import LocalMachine` and use `async with LocalMachine() as machine`. Only one instance should run schedules for a shared archive.
 
 Pass the job name positionally to `call` or `stream` so that `job_name` remains available as a request field. Local code can call private jobs. Calls made from an authenticated route inherit the caller’s access within that application. Use a service client to call another application.
 

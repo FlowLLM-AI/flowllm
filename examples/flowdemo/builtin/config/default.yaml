@@ -1,17 +1,2 @@
-# Both jobs use the same local Greeter instance named default.
-components:
-  greeter:
-    default:
-      backend: local
-
-jobs:
-  greet:
-    description: Greet a person by name in English or Chinese.
-    description_zh: 按姓名用中文或英文问候用户。
-    steps:
-      - backend: greet_step
-  languages:
-    description: List the language codes accepted by greet.
-    description_zh: 列出 greet 支持的语言代码。
-    steps:
-      - backend: languages_step
+plugins:
+  - greeting

@@ -6,41 +6,50 @@ Use [FlowDemo](../../../examples/) as a working project. [Install it](../start/q
 
 ## Define the request and behavior
 
-[The greeting module](../../../examples/flowdemo/core/steps/greetings.py) declares the input fields once. Each request gets a new Step. Both steps use the same [Greeter](../../../examples/flowdemo/core/components/greeter.py) in this application.
+Declare the input once in [schema/greet.py](../../../examples/flowdemo/plugins/greeting/schema/greet.py). The same fields drive validation, CLI help and MCP discovery.
 
 ```python
+"""Validate the greeting inputs."""
+
 from typing import Literal
 
 from pydantic import Field
 
-from flowllm import BaseStep, JobContext, Ref, Request, register
-
-from ..components import Greeter
+from flowllm import Request
 
 
 class GreetRequest(Request):
     name: str = Field(default="flowllm", min_length=1)
     language: Literal["en", "zh"] = "en"
+```
+
+Each request creates a new [Step](../../../examples/flowdemo/plugins/greeting/steps/greetings.py). Both steps reference [BaseGreeter](../../../examples/flowdemo/plugins/greeting/components/greeter/base.py) and share one [LocalGreeter](../../../examples/flowdemo/plugins/greeting/components/greeter/local.py) instance.
+
+```python
+"""List the available languages and greet a person."""
+
+from flowllm import BaseStep, JobContext, Ref, register
+
+from ..components.greeter import BaseGreeter
+from ..schema import GreetRequest
 
 
 @register("greet_step")
 class GreetStep(BaseStep):
     input_model = GreetRequest
-    greeter = Ref(Greeter)
+    greeter = Ref(BaseGreeter)
 
-    async def execute(self, ctx: JobContext[GreetRequest]):
+    async def execute(self, ctx: JobContext[GreetRequest]) -> str:
         return self.greeter.greet(ctx.request.name, ctx.request.language)
 
 
 @register("languages_step")
 class LanguagesStep(BaseStep):
-    greeter = Ref(Greeter)
+    greeter = Ref(BaseGreeter)
 
-    async def execute(self, ctx):
-        return list(self.greeter.templates)
+    async def execute(self, ctx: JobContext) -> list[str]:
+        return self.greeter.languages()
 ```
-
-`GreetRequest` rejects unknown fields, empty names and unsupported languages. `input_model` drives validation, CLI help and MCP discovery. `execute` returns the answer.
 
 ## Declare the application
 
@@ -48,14 +57,14 @@ class LanguagesStep(BaseStep):
 
 - `app_name` determines the workspace, environment prefix and plugin group. It also supplies the startup banner if you omit `logo`.
 - `defaults` selects the application configuration. FlowLLM selects Machine and FlowDemo selects greetings. A new `app_name` without `defaults` uses only the framework defaults. Omit `app_name` to extend the same app and inherit its configuration.
-- `backends` lists the modules that define the decorated classes. `__all__` controls ordinary Python exports.
+- `web_assets` points to the files the optional web service serves.
 
 ```python
+"""A bilingual greeting application built with FlowLLM."""
+
 from flowllm import FlowLLMApp
 
 from .._version import __version__
-from .components import greeter
-from .steps import greetings
 
 
 class FlowDemo(FlowLLMApp):
@@ -64,31 +73,41 @@ class FlowDemo(FlowLLMApp):
     logo = "FlowDemo"
     defaults = "flowdemo:builtin/config/default.yaml"
     web_assets = "flowdemo:static"
-    backends = (greeter, greetings)
 ```
 
 ## Configure jobs
 
-The [application defaults](../../../examples/flowdemo/builtin/config/default.yaml) select a backend for each instance. `Ref(Greeter)` automatically selects the default instance.
+The [application defaults](../../../examples/flowdemo/builtin/config/default.yaml) select the Greeting plugin.
 
 ```yaml
-# Both jobs use the same local Greeter instance named default.
-components:
-  greeter:
-    default:
-      backend: local
+plugins:
+  - greeting
+```
 
-jobs:
-  greet:
-    description: Greet a person by name in English or Chinese.
-    description_zh: 按姓名用中文或英文问候用户。
-    steps:
-      - backend: greet_step
-  languages:
-    description: List the language codes accepted by greet.
-    description_zh: 列出 greet 支持的语言代码。
-    steps:
-      - backend: languages_step
+The [plugin manifest](../../../examples/flowdemo/plugins/greeting/plugin.yaml) lists the defining modules, selects the `local` backend and binds both jobs. `Ref(BaseGreeter)` uses the instance named `default`.
+
+```yaml
+backends:
+  - components.greeter.local
+  - steps.greetings
+
+defaults:
+  components:
+    greeter:
+      default:
+        backend: local
+
+  jobs:
+    greet:
+      description: Greet a person by name in English or Chinese.
+      description_zh: 按姓名用中文或英文问候用户。
+      steps:
+        - backend: greet_step
+    languages:
+      description: List the language codes accepted by greet.
+      description_zh: 列出 greet 支持的语言代码。
+      steps:
+        - backend: languages_step
 ```
 
 Set `expose: false` to keep a job available only internally. With `expose: true`, CLI, HTTP and MCP use the same request model.
@@ -109,9 +128,9 @@ If authentication is enabled, add `-H "Authorization: Bearer $FLOWDEMO_TOKEN"` t
 
 Use the same `flowllm` dependency in your own package.
 
-1. Create a project directory called `myapp/`. Copy `pyproject.toml`, `README.md` and the inner `flowdemo/` package from [FlowDemo](../../../examples/) into it. Rename the inner package to `myapp/`. For a greeting-only application, remove `myapp/plugins/`, both plugin entry point tables and the News package-data line.
-2. If keeping News, remove the `flowllm.plugins` entry to avoid publishing the same plugin name twice. Replace `flowdemo` with `myapp` and `FlowDemo` with `MyApp` in `pyproject.toml`, `myapp/core/application.py`, `myapp/core/__init__.py`, `myapp/__init__.py`, `myapp/__init__.pyi` and `myapp/_exports.py`.
-3. Check `from .application import MyApp` and `__all__` in `myapp/core/__init__.py`. The `myapp:MyApp.cli` entry point imports the class through that file. Update `myapp/_version.py`, the page title in `myapp/static/index.html` and the defaults in `myapp/builtin/config/default.yaml`. The app name selects `MYAPP_TOKEN`, `MYAPP_URL` and the `myapp.plugins` entry point group.
+1. Create a `myapp/` project directory. Copy `pyproject.toml`, `README.md` and the inner `flowdemo/` package from [FlowDemo](../../../examples/) into it. Rename the inner package to `myapp/`.
+2. Remove the `flowllm.plugins` entry point group to avoid registering News twice in FlowLLM. For greetings alone, also delete `myapp/plugins/news/`, the application’s `news` entry and its News package-data line. Keep `greeting`.
+3. Replace `flowdemo` with `myapp` and `FlowDemo` with `MyApp` in `pyproject.toml`, `myapp/core/application.py`, `myapp/core/__init__.py` and `myapp/__init__.py`. Check the imports and `__all__` in both initializers. Update `myapp/_version.py` and the title in `myapp/static/index.html`. The app name determines `MYAPP_TOKEN`, `MYAPP_URL` and the `myapp.plugins` entry point group.
 4. Run these commands in the new project directory containing `pyproject.toml`.
 
 ```sh
@@ -127,6 +146,6 @@ myapp greet name=Flow language=en
 myapp daemon stop
 ```
 
-Once you see `Hello, Flow!`, write your own components in `myapp/core/components/` and steps in `myapp/core/steps/` and assemble jobs in `myapp/builtin/config/default.yaml`.
+To change the greeting, edit `components/`, `schema/` and `steps/` in `myapp/plugins/greeting/`. Assemble the jobs in its `plugin.yaml`.
 
 Next → [Write an agent Skill](../guide/skill.md)

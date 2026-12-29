@@ -39,7 +39,7 @@ Open `http://127.0.0.1:8090/`. Run `flowdemo greet --url http://127.0.0.1:8090 n
 
 ## Configuration sources
 
-Each `FlowLLMApp` subclass selects its own modules and resources. [FlowDemo](../../../examples/flowdemo/core/application.py) lists the modules that define its `@register` classes in `backends`, points `defaults` to `flowdemo:builtin/config/default.yaml` and declares its static files in `web_assets`.
+[FlowDemo](../../../examples/flowdemo/core/application.py) sets `defaults` to `flowdemo:builtin/config/default.yaml` and declares its static files in `web_assets`. The default selects `greeting`. Its [manifest](../../../examples/flowdemo/plugins/greeting/plugin.yaml) lists the modules that define registered classes under `backends`.
 
 1. Without `config`, the framework reads the application default when present. A named file selects that file. Use `extends: [default]` inside it, or `config=default,app.yaml` on the command line, to build on the packaged default.
 2. Configuration files combine plugin selections in order. A CLI list such as `plugins='["news"]'` replaces the selection. `plugins='[]'` selects no plugins. The framework resolves `requires` and loads each dependency once.

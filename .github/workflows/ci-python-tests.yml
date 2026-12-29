@@ -116,9 +116,9 @@ jobs:
           assert not FlowLLMApp.plan({"plugins": []}).plugins.loaded
           assert files("flowllm").joinpath("py.typed").is_file()
           assert files("flowllm").joinpath("builtin/config/default.yaml").is_file()
-          assert files("flowllm.plugins").joinpath("plugin.yaml").is_file()
+          assert files("flowllm.plugins.machine").joinpath("plugin.yaml").is_file()
           plan = FlowLLMApp.plan({}, managed=True)
-          from flowllm.plugins.components.machine import BaseMachine, LocalMachine
+          from flowllm.plugins.machine.components.machine import BaseMachine, LocalMachine
           assert plan.registry.get("machine", "local") is LocalMachine
           assert issubclass(LocalMachine, BaseMachine)
           config = plan.config

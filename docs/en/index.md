@@ -10,7 +10,7 @@ FlowLLM is a Python application framework. Choose an application to start. The p
 | Learn how a job works | [Source checkout](start/quickstart.md#install-from-source-and-try-flowdemo) | After running `flowdemo start`, `flowdemo greet name=Flow` returns `Hello, Flow!` |
 | Share a plugin across both apps | [Source checkout with News](start/news.md) | The same list yields the same counts in both hosts |
 
-[FlowDemo](../../examples/README.md) is a small app built with the framework. It adds two **jobs** to the framework defaults. `languages` lists the languages you can use and `greet` returns a greeting. Both jobs use the same [Python component](../../examples/flowdemo/core/components/greeter.py).
+[FlowDemo](../../examples/README.md) is a small app built with the framework. It adds two **jobs** to the framework defaults. `languages` lists the languages you can use and `greet` returns a greeting. Both jobs use the same [Python component](../../examples/flowdemo/plugins/greeting/components/greeter/local.py).
 
 ![One greeting job through CLI, MCP, HTTP and SDK](../figure/flowllm-design-animated.svg)
 

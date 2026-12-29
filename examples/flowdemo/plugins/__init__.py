@@ -1,3 +1,3 @@
-"""Optional plugins shipped with FlowDemo."""
+"""FlowDemo plugin manifests. Implementations load on demand."""
 
 __all__ = []

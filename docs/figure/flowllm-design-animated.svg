@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 460" role="img" aria-labelledby="title desc">
   <title id="title">One greeting, four ways to call it</title>
-  <desc id="desc">CLI and HTTP use POST /jobs/greet. MCP reaches the same FlowDemo service through /mcp. The Python SDK calls the app in process. The greet job runs GreetStep, which uses a shared Greeter to return Hello, Flow!</desc>
+  <desc id="desc">CLI and HTTP use POST /jobs/greet. MCP reaches the same FlowDemo service through /mcp. The Python SDK calls the app in process. The greet job runs GreetStep, which uses a shared LocalGreeter to return Hello, Flow!</desc>
   <defs>
     <style>
       :root {
@@ -174,7 +174,7 @@
     <text class="small" x="854" y="187">Step</text>
     <text class="mono" x="854" y="215">GreetStep</text>
     <text class="small" x="854" y="259">Component</text>
-    <text class="mono" x="854" y="287">Greeter</text>
+    <text class="mono" x="854" y="287">LocalGreeter</text>
   </g>
   <rect x="30" y="373" width="1020" height="64" rx="17" style="fill:var(--card);stroke:var(--frame);stroke-width:1.5"/>
   <path d="m57 394 10 11-10 11" class="icon blue"/>

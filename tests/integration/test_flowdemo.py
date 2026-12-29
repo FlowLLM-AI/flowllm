@@ -22,7 +22,7 @@ def check_greeting(response):
 async def test_embedded_demo(tmp_path):
     async with FlowDemo(launch=tmp_path) as app:
         assert isinstance(app, FlowLLMApp)
-        assert not app.plugins.loaded
+        assert set(app.plugins.loaded) == {"greeting"}
         assert "machine_status" not in app.config.jobs
         check_greeting((await app.call("greet", **ARGS)).model_dump())
         assert (await app.call("greet")).answer == "Hello, flowllm!"
@@ -54,11 +54,13 @@ async def test_news_across_interfaces(tmp_path, serve, host):
     async with host(launch=tmp_path, plugins=["news"]) as app:
         assert set(app.plugins.loaded) == {"news"}
         assert (await app.call("news_report", **request)).answer == expected
-        if host is FlowDemo:
-            check_greeting((await app.call("greet", **ARGS)).model_dump())
+        assert {"greet", "languages", "machine_status"}.isdisjoint(app.config.jobs)
 
     token = "news-test"
-    with serve(host.app_name, 'plugins=["news"]', token=token) as (http, cli):
+    selection = 'plugins=["greeting","news"]' if host is FlowDemo else 'plugins=["machine","news"]'
+    with serve(host.app_name, selection, token=token) as (http, cli):
+        if host is FlowDemo:
+            check_greeting(cli("greet", "name=Flow"))
         assert cli("news_report", 'sources=["A","B","A"]')["answer"] == expected
         assert http.post("/jobs/news_report", json=request).json()["answer"] == expected
 

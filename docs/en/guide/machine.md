@@ -2,7 +2,7 @@
 
 [中文](../../zh/guide/machine.md)
 
-The reference app includes [Machine](../../../flowllm/plugins/plugin.yaml). It samples the computer running the service. Use [FlowLLM from PyPI](../start/quickstart.md) or install the bundled application from source. This walkthrough needs neither FlowDemo nor News.
+The reference app includes [Machine](../../../flowllm/plugins/machine/plugin.yaml). It samples the computer running the service. Use [FlowLLM from PyPI](../start/quickstart.md) or install the bundled application from source. This walkthrough needs neither FlowDemo nor News.
 
 ## 1. Check visibility
 
@@ -43,4 +43,4 @@ flowllm daemon stop
 | `unsupported` | The host has no supported device for this probe. For example, `no_devices` means the GPU tools returned no cards. |
 | Invalid request | Use [distinct section names](../reference/builtin-jobs.md) in a nonempty list. Omit `sections` to sample all seven. |
 
-The [request model](../../../flowllm/plugins/schema/machine.py) checks the section names before the [step](../../../flowllm/plugins/steps/machine_status.py) asks the component to sample them. The next plain `flowllm start` uses the original visibility settings. See [troubleshooting](troubleshooting.md) to distinguish host readings from worker metrics.
+The [request model](../../../flowllm/plugins/machine/schema/machine.py) checks the section names before the [step](../../../flowllm/plugins/machine/steps/machine_status.py) asks the component to sample them. The next plain `flowllm start` uses the original visibility settings. See [troubleshooting](troubleshooting.md) to distinguish host readings from worker metrics.

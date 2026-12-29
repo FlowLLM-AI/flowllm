@@ -6,41 +6,50 @@
 
 ## 定义输入和行为
 
-[问候模块](../../../examples/flowdemo/core/steps/greetings.py)统一声明输入字段。每次调用创建新的 Step，两个 Step 复用此应用中的同一个 [Greeter](../../../examples/flowdemo/core/components/greeter.py)。
+在 [schema/greet.py](../../../examples/flowdemo/plugins/greeting/schema/greet.py) 定义一次输入。校验、CLI 帮助和 MCP 工具发现共用这些字段。
 
 ```python
+"""Validate the greeting inputs."""
+
 from typing import Literal
 
 from pydantic import Field
 
-from flowllm import BaseStep, JobContext, Ref, Request, register
-
-from ..components import Greeter
+from flowllm import Request
 
 
 class GreetRequest(Request):
     name: str = Field(default="flowllm", min_length=1)
     language: Literal["en", "zh"] = "en"
+```
+
+每次请求都创建新的 [Step](../../../examples/flowdemo/plugins/greeting/steps/greetings.py)。两个 Step 依赖 [BaseGreeter](../../../examples/flowdemo/plugins/greeting/components/greeter/base.py) 接口，共用一个 [LocalGreeter](../../../examples/flowdemo/plugins/greeting/components/greeter/local.py) 实例。
+
+```python
+"""List the available languages and greet a person."""
+
+from flowllm import BaseStep, JobContext, Ref, register
+
+from ..components.greeter import BaseGreeter
+from ..schema import GreetRequest
 
 
 @register("greet_step")
 class GreetStep(BaseStep):
     input_model = GreetRequest
-    greeter = Ref(Greeter)
+    greeter = Ref(BaseGreeter)
 
-    async def execute(self, ctx: JobContext[GreetRequest]):
+    async def execute(self, ctx: JobContext[GreetRequest]) -> str:
         return self.greeter.greet(ctx.request.name, ctx.request.language)
 
 
 @register("languages_step")
 class LanguagesStep(BaseStep):
-    greeter = Ref(Greeter)
+    greeter = Ref(BaseGreeter)
 
-    async def execute(self, ctx):
-        return list(self.greeter.templates)
+    async def execute(self, ctx: JobContext) -> list[str]:
+        return self.greeter.languages()
 ```
-
-`GreetRequest` 拒绝未知字段、空姓名和不支持的语言。`input_model` 同时驱动参数校验、CLI 帮助与 MCP 工具发现。`execute` 直接返回答案。
 
 ## 声明应用
 
@@ -48,14 +57,14 @@ class LanguagesStep(BaseStep):
 
 - `app_name` 决定工作目录、环境变量前缀和插件入口组。省略 `logo` 时，启动横幅显示应用名。
 - `defaults` 指向应用的默认配置。FlowLLM 默认启用 Machine，FlowDemo 默认提供问候功能。子类声明 `app_name` 并省略 `defaults` 时只使用框架默认配置。扩展同一个应用时，省略 `app_name` 就能沿用父类配置。
-- `backends` 列出直接定义装饰类的模块。`__all__` 控制普通 Python 导出。
+- `web_assets` 指向可选 Web 服务的静态资源。
 
 ```python
+"""A bilingual greeting application built with FlowLLM."""
+
 from flowllm import FlowLLMApp
 
 from .._version import __version__
-from .components import greeter
-from .steps import greetings
 
 
 class FlowDemo(FlowLLMApp):
@@ -64,31 +73,41 @@ class FlowDemo(FlowLLMApp):
     logo = "FlowDemo"
     defaults = "flowdemo:builtin/config/default.yaml"
     web_assets = "flowdemo:static"
-    backends = (greeter, greetings)
 ```
 
 ## 配置任务
 
-[应用默认配置](../../../examples/flowdemo/builtin/config/default.yaml)为每个实例选择后端。`Ref(Greeter)` 自动选择默认实例。
+[应用默认配置](../../../examples/flowdemo/builtin/config/default.yaml)选择问候插件。
 
 ```yaml
-# Both jobs use the same local Greeter instance named default.
-components:
-  greeter:
-    default:
-      backend: local
+plugins:
+  - greeting
+```
 
-jobs:
-  greet:
-    description: Greet a person by name in English or Chinese.
-    description_zh: 按姓名用中文或英文问候用户。
-    steps:
-      - backend: greet_step
-  languages:
-    description: List the language codes accepted by greet.
-    description_zh: 列出 greet 支持的语言代码。
-    steps:
-      - backend: languages_step
+[插件清单](../../../examples/flowdemo/plugins/greeting/plugin.yaml)列出定义实现的模块，选择 `local` 后端并组装两个任务。`Ref(BaseGreeter)` 取名为 `default` 的实例。
+
+```yaml
+backends:
+  - components.greeter.local
+  - steps.greetings
+
+defaults:
+  components:
+    greeter:
+      default:
+        backend: local
+
+  jobs:
+    greet:
+      description: Greet a person by name in English or Chinese.
+      description_zh: 按姓名用中文或英文问候用户。
+      steps:
+        - backend: greet_step
+    languages:
+      description: List the language codes accepted by greet.
+      description_zh: 列出 greet 支持的语言代码。
+      steps:
+        - backend: languages_step
 ```
 
 内部任务使用 `expose: false`。公开任务的 CLI、HTTP 和 MCP 调用共用一份输入模型。
@@ -109,9 +128,9 @@ curl --json '{"name":"Flow"}' "${FLOWDEMO_URL:-http://127.0.0.1:8080}/jobs/greet
 
 新应用直接依赖 `flowllm`。
 
-1. 新建项目目录 `myapp/`，把 [FlowDemo](../../../examples/) 的 `pyproject.toml`、`README.md` 和内层 `flowdemo/` 包复制进去。把内层包改名为 `myapp/`。如果只保留问候功能，删除 `myapp/plugins/`、两份插件入口声明和 News 的包资源声明。
-2. 如果保留 News，先移除 `flowllm.plugins` 入口，避免重复发布同名插件。在 `pyproject.toml`、`myapp/core/application.py`、`myapp/core/__init__.py`、`myapp/__init__.py`、`myapp/__init__.pyi` 和 `myapp/_exports.py` 中把 `flowdemo` 改为 `myapp`，`FlowDemo` 改为 `MyApp`。
-3. 在 `myapp/core/__init__.py` 核对 `from .application import MyApp` 和 `__all__`。命令行入口 `myapp:MyApp.cli` 要经过这里。更新 `myapp/_version.py`、`myapp/static/index.html` 的页面标题和 `myapp/builtin/config/default.yaml`。应用名决定了 `MYAPP_TOKEN`、`MYAPP_URL` 和 `myapp.plugins` 入口组。
+1. 新建项目目录 `myapp/`，把 [FlowDemo](../../../examples/) 的 `pyproject.toml`、`README.md` 和内层 `flowdemo/` 包复制进去。把内层包改名为 `myapp/`。
+2. 删除 `flowllm.plugins` 入口组，避免向 FlowLLM 重复注册 News。只需要问候时，再删除 `myapp/plugins/news/`、应用入口组的 `news` 行和 News 的包资源声明，保留 `greeting`。
+3. 在 `pyproject.toml`、`myapp/core/application.py`、`myapp/core/__init__.py`、`myapp/__init__.py` 中将 `flowdemo` 改为 `myapp`，`FlowDemo` 改为 `MyApp`。检查两个初始化文件的导入和 `__all__`。更新 `myapp/_version.py` 和 `myapp/static/index.html` 的标题。应用名决定 `MYAPP_TOKEN`、`MYAPP_URL` 和 `myapp.plugins` 入口组。
 4. 在含有 `pyproject.toml` 的新项目目录中运行以下命令。
 
 ```sh
@@ -127,6 +146,6 @@ myapp greet name=Flow language=zh
 myapp daemon stop
 ```
 
-看到 `你好，Flow！` 后，就可以在 `myapp/core/components/` 和 `myapp/core/steps/` 里分别写自己的组件和 Step，在 `myapp/builtin/config/default.yaml` 里组装 Job。
+在 `myapp/plugins/greeting/` 下分别修改 `components/`、`schema/` 和 `steps/`，在同一目录的 `plugin.yaml` 中组装任务。
 
 下一步 → [编写 Skill](../guide/skill.md)

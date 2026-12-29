@@ -19,12 +19,12 @@ flowllm plugin list name=news
 
 ## 2. 用 FlowDemo 统计
 
-在终端 A 启动服务并选择 News。
+在终端 A 同时选择 Greeting 和 News。命令行给出的插件列表会替换默认选择。
 
 <!-- example newsStart -->
 
 ```sh
-flowdemo start 'plugins=["news"]'
+flowdemo start 'plugins=["greeting","news"]'
 ```
 
 在终端 B 确认问候仍然可用，再统计这三条消息。
@@ -46,7 +46,7 @@ flowdemo news_report 'sources=["A","B","A"]'
 {"A": 2, "B": 1}
 ```
 
-[Step](../../../examples/flowdemo/plugins/news/steps/report.py) 接收字符串列表，[计数组件](../../../examples/flowdemo/plugins/news/components/counter.py)把本次请求中相同的字符串归为一组。再试一次 `flowdemo news_report 'sources=["A"]'`，结果只剩 A，数量为 1。
+[Step](../../../examples/flowdemo/plugins/news/steps/report.py) 接收字符串列表，[计数组件](../../../examples/flowdemo/plugins/news/components/counter/sources.py)把本次请求中相同的字符串归为一组。再试一次 `flowdemo news_report 'sources=["A"]'`，结果只剩 A，数量为 1。
 
 ## 3. 切换应用时保留 Machine
 

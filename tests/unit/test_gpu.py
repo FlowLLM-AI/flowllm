@@ -8,7 +8,7 @@ from unittest.mock import patch
 import pytest
 
 from flowllm import FlowLLMApp
-from flowllm.plugins.components.machine import gpu
+from flowllm.plugins.machine.components.machine import gpu
 
 
 @pytest.fixture

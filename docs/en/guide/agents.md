@@ -39,7 +39,7 @@ If the command is missing, check `command -v flowdemo`. For a remote service, se
 | Authentication | The local default needs no token. Configure a bearer token if the service requires one. |
 | Tool and arguments | Call `languages` with `{}`, then `greet` with `{"name":"Flow","language":"en"}` |
 
-Refresh the tool list. The [example configuration](../../../examples/flowdemo/builtin/config/default.yaml) publishes `greet` and `languages` over MCP. For an agent in a container, use an address reachable from that container and configure access as described in [Deployment](deployment.md).
+Refresh the tool list. The [example configuration](../../../examples/flowdemo/plugins/greeting/plugin.yaml) publishes `greet` and `languages` over MCP. For an agent in a container, use an address reachable from that container and configure access as described in [Deployment](deployment.md).
 
 ### Management jobs
 

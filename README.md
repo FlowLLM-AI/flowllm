@@ -197,7 +197,7 @@ flowdemo daemon stop
 
 ## 🧩 How does a greeting work?
 
-The [app configuration](https://github.com/FlowLLM-AI/flowllm/blob/main/examples/flowdemo/builtin/config/default.yaml) connects the `greet` job to `GreetStep`. Each request gets a new step. The step uses `Ref(Greeter)` to access the app’s shared greeting component.
+The [Greeting manifest](https://github.com/FlowLLM-AI/flowllm/blob/main/examples/flowdemo/plugins/greeting/plugin.yaml) connects the `greet` job to `GreetStep`. Each request gets a new step. The step uses `Ref(BaseGreeter)` to access the app’s shared greeting component.
 
 <!-- example tool -->
 
@@ -205,13 +205,13 @@ The [app configuration](https://github.com/FlowLLM-AI/flowllm/blob/main/examples
 @register("greet_step")
 class GreetStep(BaseStep):
     input_model = GreetRequest
-    greeter = Ref(Greeter)
+    greeter = Ref(BaseGreeter)
 
-    async def execute(self, ctx: JobContext[GreetRequest]):
+    async def execute(self, ctx: JobContext[GreetRequest]) -> str:
         return self.greeter.greet(ctx.request.name, ctx.request.language)
 ```
 
-Change the English template in [`Greeter.templates`](https://github.com/FlowLLM-AI/flowllm/blob/main/examples/flowdemo/core/components/greeter.py) to `Welcome, {name}!`. Start the service again and run `flowdemo greet name=Flow language=en` in terminal B. You’ll see **Welcome, Flow!** The HTTP and MCP examples will return the new greeting too. Stop it with `flowdemo daemon stop` before switching apps.
+Change the English template in [`LocalGreeter.templates`](https://github.com/FlowLLM-AI/flowllm/blob/main/examples/flowdemo/plugins/greeting/components/greeter/local.py) to `Welcome, {name}!`. Start the service again and run `flowdemo greet name=Flow language=en` in terminal B. You’ll see **Welcome, Flow!** The HTTP and MCP examples will return the new greeting too. Stop it with `flowdemo daemon stop` before switching apps.
 
 ## Share News between apps
 

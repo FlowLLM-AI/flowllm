@@ -43,7 +43,7 @@ async def main():
 asyncio.run(main())
 ```
 
-退出 `async with` 后，应用会关闭自己创建的组件。要单独使用 Machine，先用 `from flowllm.plugins.components.machine import LocalMachine` 导入组件，再用 `async with LocalMachine() as machine` 管理它的生命周期。共享存储时只让一个实例运行定时任务。
+退出 `async with` 后，应用会关闭自己创建的组件。要单独使用 Machine，先用 `from flowllm.plugins.machine.components.machine import LocalMachine` 导入组件，再用 `async with LocalMachine() as machine` 管理它的生命周期。共享存储时只让一个实例运行定时任务。
 
 调用 `call` 或 `stream` 时将任务名作为位置参数，保留 `job_name` 用作业务字段。本地代码可调用私有 Job。已认证路由内的调用继承当前应用中调用方的权限。要调用另一个应用，请使用服务客户端。
 

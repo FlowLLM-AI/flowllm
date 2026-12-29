@@ -1,7 +1,6 @@
-"""Let other applications use News without importing the greeting application."""
+"""FlowDemo application and distribution version."""
 
-from ._exports import __dir__ as __dir__
-from ._exports import __getattr__ as __getattr__
 from ._version import __version__
+from .core import FlowDemo
 
-__all__ = ["FlowDemo", "__version__"]  # pyright: ignore[reportUnsupportedDunderAll]
+__all__ = ["FlowDemo", "__version__"]

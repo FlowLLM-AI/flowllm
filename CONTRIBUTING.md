@@ -29,7 +29,8 @@ Read the [development conventions](AGENTS.md). Check the application API here an
 | [Shared application framework](https://github.com/agentscope-ai/ReMe/tree/main/app/src) | Registry, requests, configuration, components, jobs, services, plugins and tasks |
 | [Application](flowllm/core/application.py) | `FlowLLMApp` declares the name, version, logo and default configuration |
 | [Core interfaces](flowllm/core/__init__.py) | CLI parsing, HTTP and MCP clients, HTTP service and daemon clients |
-| [Machine plugin](flowllm/plugins/) | Optional host metrics, input validation and probes |
+| [Machine plugin](flowllm/plugins/machine/) | Optional host metrics, input validation and probes |
+| [Greeting plugin](examples/flowdemo/plugins/greeting/) | Bilingual greetings and language discovery enabled by default in FlowDemo |
 | [News plugin](examples/flowdemo/plugins/news/) | Optional plugin bundled with FlowDemo and registered for both applications |
 | [Example](examples/) / [Tests](tests/) | Installable FlowDemo package, unit tests, and cross-process checks |
 
