@@ -1,6 +1,7 @@
 """Host probes are opt-in at the service boundary and isolated per application."""
 
 import asyncio
+import json
 import plistlib
 import subprocess
 import sys
@@ -10,6 +11,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 import pytest
+from pydantic import ValidationError
 
 from flowllm import Application, FlowLLM, __version__
 from flowllm.plugins.machine.components import Machine
@@ -73,6 +75,23 @@ async def test_application_identity_and_selection(tmp_path):
         assert sections["system"]["status"] == "ok"
 
 
+@pytest.mark.parametrize("sections", [[], ["cpu", "cpu"], ["system", "typo"]])
+async def test_machine_validates_sections_before_sampling(sections):
+    machine = Machine()
+    with patch.object(machine, "read") as read:
+        with pytest.raises(ValidationError):
+            await machine.status(sections)
+        read.assert_not_called()
+
+
+@pytest.mark.parametrize("section", ["", "typo"])
+def test_unknown_probe_never_reads_network(section):
+    with patch("psutil.net_io_counters") as network:
+        with pytest.raises(ValueError, match="unknown section"):
+            Machine().read(section)
+        network.assert_not_called()
+
+
 async def test_cache_is_local_and_concurrent_calls_share_one_probe():
     machine = Machine()
     with patch.object(machine, "read", return_value=("ok", {"count": 1}, None)) as read:
@@ -85,6 +104,22 @@ async def test_cache_is_local_and_concurrent_calls_share_one_probe():
         machine.cache["cpu"] = saved - 6, cached
         await machine.status(["cpu"])
         assert read.call_count == 2
+
+
+async def test_restart_discards_cached_samples_and_rate_baselines(tmp_path):
+    app = FlowLLM(launch=tmp_path)
+    counters = [SimpleNamespace(bytes_sent=n, bytes_recv=n) for n in (10, 30)]
+    with patch("psutil.net_io_counters", side_effect=counters) as probe:
+        for run in (1, 2):
+            async with app:
+                for _ in range(2):
+                    result = await app.call("machine_status", sections=["network"])
+                    assert result.answer["status"] == "ok"
+                    assert result.answer["sections"]["network"]["data"] == {
+                        "bytes_sent_per_second": None,
+                        "bytes_recv_per_second": None,
+                    }
+                assert probe.call_count == run
 
 
 async def test_cancelled_request_leaves_the_shared_probe_running():
@@ -194,3 +229,76 @@ def test_apple_gpu_does_not_count_shared_memory_as_dedicated():
     assert devices[0]["usage_percent"] == 25
     assert devices[0]["shared_memory_used_bytes"] == 1234
     assert devices[0]["total_bytes"] is None
+
+
+@pytest.mark.parametrize(
+    ("tool", "output", "expected"),
+    [
+        ("nvidia-smi", '0, "GPU, A", 33, 2, 1, 45\n1, broken\n2, GPU, 44, 3, 1, 40', [0, 2]),
+        ("nvidia-smi", '0, "unfinished\n1, GPU, 44, 3, 1, 40', [1]),
+        ("nvidia-smi", "bad, GPU, 66, 3, 1, 40", []),
+        ("rocm-smi", '{"card0": {}, "card1": null, "card2": {}, "system": {}}', [0, 2]),
+        ("rocm-smi", '{"cardX": {}, "card1": {}}', [1]),
+        ("rocm-smi", '{"card0": null}', []),
+    ],
+    ids=["nvidia-columns", "nvidia-quote", "nvidia-index", "amd-row", "amd-index", "amd-all-bad"],
+)
+def test_gpu_probe_isolates_malformed_cards(monkeypatch, tool, output, expected):
+    monkeypatch.setattr(base.platform, "system", lambda: "Linux")
+    monkeypatch.setattr(base.shutil, "which", lambda name: name if name == tool else None)
+    with patch.object(subprocess, "run", return_value=SimpleNamespace(stdout=output)):
+        status, devices, reason = base.collect()
+    assert status == ("partial" if expected else "unavailable")
+    assert reason == "probe_failed"
+    assert [device["index"] for device in devices or []] == expected
+    if not expected:
+        assert devices is None
+
+
+def test_apple_gpu_isolates_malformed_cards():
+    good = {"IOClass": "AGXAccelerator", "PerformanceStatistics": {"Device Utilization %": 25}}
+    bad = {"IOClass": "AGXAccelerator", "PerformanceStatistics": "unavailable"}
+    with patch.object(apple.subprocess, "run") as probe:
+        probe.return_value.stdout = plistlib.dumps([good, bad, good])
+        status, devices, reason = apple.collect()
+        assert (status, reason) == ("partial", "probe_failed")
+        assert devices
+        assert [device["index"] for device in devices] == [0, 2]
+        probe.return_value.stdout = plistlib.dumps([bad])
+        assert apple.collect() == ("unavailable", None, "probe_failed")
+
+
+async def test_gpu_nonfinite_metrics_are_null_in_sdk_and_json(tmp_path, monkeypatch):
+    monkeypatch.setattr(base.platform, "system", lambda: "Linux")
+    monkeypatch.setattr(base.shutil, "which", lambda name: name)
+    outputs = {
+        "rocm-smi": '{"card0": {"GPU use (%)": "NaN", "VRAM Total Memory (B)": "Infinity", '
+        '"VRAM Total Used Memory (B)": "42"}}',
+        "nvidia-smi": "0, Test, 65, inf, 1.5, -inf\n1, Test, NaN, 1e308, N/A, 37",
+    }
+    async with FlowLLM(launch=tmp_path) as app:
+        with patch.object(
+            subprocess, "run", side_effect=lambda cmd, **kw: SimpleNamespace(stdout=outputs[cmd[0]])
+        ):
+            result = await app.call("machine_status", sections=["gpu"])
+    assert result.success
+    section = result.answer["sections"]["gpu"]
+    assert section["status"] == "ok"
+    amd, first, second = section["data"]
+    assert (amd["usage_percent"], amd["total_bytes"], amd["used_bytes"]) == (None, None, 42)
+    assert (first["usage_percent"], first["total_bytes"], first["used_bytes"]) == (65, None, 1536 * 1024)
+    assert first["temperature"] is None
+    assert (second["usage_percent"], second["total_bytes"], second["temperature"]) == (None, None, 37)
+    assert json.loads(json.dumps(result.answer, allow_nan=False)) == result.model_dump(mode="json")["answer"]
+
+
+def test_apple_gpu_nonfinite_metrics_follow_missing_value_rules():
+    stats = {"Device Utilization %": float("nan"), "In use system memory": float("inf")}
+    card = {"IOClass": "AGXAccelerator", "PerformanceStatistics": stats}
+    with patch.object(apple.subprocess, "run") as probe:
+        probe.return_value.stdout = plistlib.dumps([card])
+        status, devices, reason = apple.collect()
+    assert (status, reason) == ("partial", "utilization_unavailable")
+    assert devices
+    assert devices[0]["usage_percent"] is None
+    assert devices[0]["shared_memory_used_bytes"] is None

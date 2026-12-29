@@ -5,13 +5,6 @@ from concurrent.futures import ThreadPoolExecutor
 from . import amd, apple, nvidia
 
 
-def metric(s):
-    try:
-        return float(s)
-    except (TypeError, ValueError):
-        return None
-
-
 def collect():
     if platform.system() == "Darwin":
         return apple.collect()
@@ -23,7 +16,7 @@ def collect():
     with ThreadPoolExecutor(max_workers=2) as pool:
 
         def probe(provider):
-            return list(provider.collect(metric))
+            return list(provider.collect())
 
         work = [pool.submit(probe, p) for p in providers]
         for future in work:
@@ -31,6 +24,8 @@ def collect():
                 devices.extend(future.result())
             except Exception:
                 failed = True
-    if failed:
+    # Each provider yields None for an unreadable card and keeps parsing its siblings.
+    if failed or None in devices:
+        devices = [device for device in devices if device is not None]
         return ("partial" if devices else "unavailable"), devices or None, "probe_failed"
     return "ok", devices, None

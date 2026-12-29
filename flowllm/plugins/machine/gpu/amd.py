@@ -1,10 +1,12 @@
 import json
 import subprocess
 
+from .metrics import metric
+
 tool = "rocm-smi"
 
 
-def collect(metric):
+def collect():
     output = subprocess.run(
         [tool, "--showproductname", "--showuse", "--showmeminfo", "vram", "--json"],
         capture_output=True,
@@ -13,8 +15,13 @@ def collect(metric):
         timeout=3,
     )
     for card, row in json.loads(output.stdout).items():
-        if card.startswith("card"):
-            yield {
+        if not card.startswith("card"):
+            continue
+        if not card[4:].isdecimal() or not isinstance(row, dict):
+            yield None
+            continue
+        try:
+            device = {
                 "vendor": "amd",
                 "index": int(card[4:]),
                 "name": row.get("Card series"),
@@ -22,3 +29,6 @@ def collect(metric):
                 "total_bytes": metric(row.get("VRAM Total Memory (B)")),
                 "used_bytes": metric(row.get("VRAM Total Used Memory (B)")),
             }
+        except ValueError:
+            device = None
+        yield device

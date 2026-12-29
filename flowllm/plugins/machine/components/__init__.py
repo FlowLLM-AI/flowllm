@@ -1,5 +1,6 @@
 """Reusable host metrics collectors."""
 
-from .local import Machine, Section
+from ..schema import Section
+from .local import Machine
 
 __all__ = ["Machine", "Section"]

@@ -5,19 +5,18 @@ import platform
 import time
 from copy import deepcopy
 from datetime import UTC, datetime
-from typing import Literal, get_args
+from typing import get_args
 
 from flowllm import BaseComponent, register
 
-Section = Literal["system", "cpu", "memory", "swap", "gpu", "disk", "network"]
+from ..schema import MachineStatusRequest, Section
 
 
 @register("local")
 class Machine(BaseComponent):
     component_type = "machine"
 
-    def __init__(self, **params):
-        super().__init__(**params)
+    def _init(self) -> None:
         self.previous = {}
         self.cache = {}
         self.pending: dict[Section, asyncio.Task] = {}
@@ -60,8 +59,10 @@ class Machine(BaseComponent):
                 disk = psutil.disk_usage(str(path))
                 data = {"total_bytes": disk.total, "available_bytes": disk.free}
                 probe, fields = psutil.disk_io_counters, ("read_bytes", "write_bytes")
-            else:
+            elif key == "network":
                 probe, fields = psutil.net_io_counters, ("bytes_sent", "bytes_recv")
+            else:
+                raise ValueError(f"unknown section: {key}")
             try:
                 counter = probe()
             except (OSError, psutil.Error):
@@ -111,9 +112,11 @@ class Machine(BaseComponent):
 
     async def _close(self):
         await asyncio.gather(*self.pending.values())
+        self.cache.clear()
+        self.previous.clear()
 
     async def status(self, sections: list[Section] | None = None):
-        keys = get_args(Section) if sections is None else sections
+        keys = MachineStatusRequest(sections=sections).sections or get_args(Section)
         values = await asyncio.gather(*(self._section(key) for key in keys))
         states = {value["status"] for value in values}
         return {
