@@ -7,7 +7,7 @@ from copy import deepcopy
 from datetime import UTC, datetime
 from typing import Literal, get_args
 
-from reme.app import BaseComponent, register
+from flowllm import BaseComponent, register
 
 Section = Literal["system", "cpu", "memory", "swap", "gpu", "disk", "network"]
 

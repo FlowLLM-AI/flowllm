@@ -2,15 +2,15 @@
 
 [简体中文](README_ZH.md)
 
-FlowDemo is a bilingual greeting app built with `reme.app`. The `languages` and `greet` jobs share a [Greeter](flowdemo/core/components/greeter.py) and a single [application configuration](flowdemo/builtin/config/default.yaml).
+FlowDemo is a bilingual greeting app built with `flowllm`. The `languages` and `greet` jobs share a [Greeter](flowdemo/core/components/greeter.py) and a single [application configuration](flowdemo/builtin/config/default.yaml).
 
-**Source example.** `pip install flowllm` installs the reference app separately. Follow the [source installation](../docs/en/start/quickstart.md) for both applications. If you already have this checkout, the commands below install just the example, including its optional News plugin. Stop any FlowLLM service using port 8080 with `flowllm daemon stop` from its launch directory first.
+The command below installs FlowDemo and its optional News plugin from this checkout. Pip installs a compatible `flowllm` release if needed. To edit both projects, follow the [source installation guide](../docs/en/start/quickstart.md).
 
 ![FlowDemo · CLI, HTTP, MCP and Python SDK](../docs/figure/flowllm-design-animated.svg)
 
 ## Quickstart
 
-Open two terminals on Linux or macOS and use the same Python 3.11+ environment in both. Installing FlowDemo also installs `reme-ai[core]`.
+Open two terminals on Linux or macOS and use the same Python 3.11+ environment in both. If FlowLLM is using port 8080, run `flowllm daemon stop` from its launch directory first.
 
 **1. Install from the FlowLLM repository root**
 

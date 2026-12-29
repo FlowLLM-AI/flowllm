@@ -2,7 +2,7 @@
 
 from collections import Counter
 
-from reme.app import BaseComponent, register
+from flowllm import BaseComponent, register
 
 
 @register("sources")

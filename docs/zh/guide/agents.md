@@ -58,4 +58,4 @@ flowdemo greet name=Flow language=zh
 | 找得到工具，调用失败 | 查看 `metadata.error`，确认令牌、参数类型和必填字段 |
 | 示例结束 | 回到同一工作区执行 `flowdemo daemon stop` |
 
-[编写 Skill](skill.md) · [接口参考](../reference/interfaces.md) · [文档首页](../index.md)
+[接口参考](../reference/interfaces.md)

@@ -1,9 +1,10 @@
 """Validate section names before scheduling probes."""
 
 from pydantic import Field, field_validator
-from reme.app import BaseStep, Ref, Request, register
 
-from ..components.local import Machine, Section
+from flowllm import BaseStep, Ref, Request, register
+
+from ..components import Machine, Section
 
 
 class MachineStatusRequest(Request):

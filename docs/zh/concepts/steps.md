@@ -60,7 +60,7 @@ jobs:
 组件也可以使用 `Ref`。把下面的示例保存为 `examples/flowdemo/core/components/reporter.py`。它用 `Settings` 定义并校验报告标题。
 
 ```python
-from reme.app import BaseComponent, Ref, Settings, register
+from flowllm import BaseComponent, Ref, Settings, register
 
 from .greeter import Greeter
 
@@ -87,4 +87,4 @@ components:
         title: Daily
 ```
 
-[任务和调度](jobs.md) · [配置](../reference/configuration.md)
+[配置](../reference/configuration.md)

@@ -50,7 +50,7 @@ buildSite(new URL('../', import.meta.url), {
   name: 'FlowLLM',
   repo: 'https://github.com/FlowLLM-AI/flowllm',
   themeKey: 'flowllm-theme',
-  title: t => t('Reference app and developer guide for reme.app', 'reme.app 参考应用与开发手册'),
+  title: t => t('Python application framework and developer guide', 'Python 应用框架与开发手册'),
   navigation, landing,
   footer: t => [['overview', t('Docs', '文档')], ['flowdemo', 'FlowDemo'], ['readme', 'README'], ['contributing', t('Contributing', '参与贡献')]],
   prepare({ read, copy, write }) {
@@ -75,9 +75,9 @@ buildSite(new URL('../', import.meta.url), {
   },
   implementation(page) {
     if (page.key !== 'tasks') return implementations[page.key]
-    const runner = page.body.match(/https:\/\/github\.com\/agentscope-ai\/ReMe\/blob\/[^/]+\/reme\/app\/task\/runner\.py/)
+    const runner = page.body.match(/https:\/\/github\.com\/agentscope-ai\/ReMe\/blob\/[^/]+\/(app\/src\/task\/runner\.py)/)
     if (!runner) throw Error('Missing link to the shared task runner in ' + page.file)
-    return { label: 'reme/app/task/runner.py', url: runner[0] }
+    return { label: runner[1], url: runner[0] }
   },
   beforeRender: setupDemo,
 })

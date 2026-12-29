@@ -4,7 +4,7 @@
 
 This example uses [FlowDemo from source](../start/quickstart.md#install-from-source-and-try-flowdemo). A plain `pip install flowllm` gives you the reference app and its [Machine settings](../guide/machine.md).
 
-Save as `app.yaml`. This file extends [FlowDemo defaults](../../../examples/flowdemo/builtin/config/default.yaml). The [FlowLLM defaults](../../../flowllm/builtin/config/default.yaml) select the Machine plugin. Both apps share [framework defaults](https://github.com/agentscope-ai/ReMe/blob/v0.5.0/reme/app/builtin/config/default.yaml).
+Save as `app.yaml`. This file extends [FlowDemo defaults](../../../examples/flowdemo/builtin/config/default.yaml). The [FlowLLM defaults](../../../flowllm/builtin/config/default.yaml) select the Machine plugin. Both apps share [framework defaults](https://github.com/agentscope-ai/ReMe/blob/app-v0.1.0/app/src/builtin/config/default.yaml).
 
 ```yaml
 extends:
@@ -21,7 +21,7 @@ service:
   web:
     enabled: true
 jobs:
-  app.languages:
+  languages:
     expose: false
 language: en
 ```
@@ -31,7 +31,7 @@ Set the same `FLOWDEMO_TOKEN` in both terminals. Sign in to the browser as `stud
 ```sh
 flowdemo config check config=app.yaml
 flowdemo config explain config=app.yaml --path workspace.resource_dir
-flowdemo config explain config=app.yaml --path jobs.app.languages.expose
+flowdemo config explain config=app.yaml --path jobs.languages.expose
 flowdemo start config=app.yaml
 ```
 
@@ -43,10 +43,10 @@ Open `http://127.0.0.1:8090/`. Run `flowdemo greet --url http://127.0.0.1:8090 n
 
 1. Without `config`, the framework reads the application default when present. A named file selects that file. Use `extends: [default]` inside it, or `config=default,app.yaml` on the command line, to build on the packaged default.
 2. Configuration files combine plugin selections in order. A CLI list such as `plugins='["news"]'` replaces the selection. `plugins='[]'` selects no plugins. The framework resolves `requires` and loads each dependency once.
-3. Framework defaults, plugin defaults, application files and CLI overrides apply in order. Mappings merge recursively. Lists replace previous lists. Duplicate YAML keys fail validation. Use full names such as `app.languages`, `builtin.manage_service` or `news.news_report` when overriding an existing declaration.
+3. Framework defaults, plugin defaults, application files and CLI overrides apply in order. Mappings merge recursively. Lists replace previous lists. Duplicate YAML keys fail validation. Use the same short name to configure an existing declaration, such as `languages`, `manage_service` or `news_report`.
 4. `config check` validates wiring, credentials and selected resources without starting the service. `config explain` reports exposed jobs, schedules and the origin of a requested path.
 
-FlowLLM and FlowDemo inherit `RuntimeConfig` from `Application`. Steps and tasks read the resolved configuration through `ctx.config`. In `jobs.app.languages`, `app` identifies the application that declared the job.
+FlowLLM and FlowDemo inherit `RuntimeConfig` from `Application`. Steps read the resolved configuration through `ctx.config`. Independent tasks receive the inputs selected by the application in `ctx.inputs`. Use `flowdemo help name=languages` to see the owner in `full_name`.
 
 For application-specific fields, subclass `RuntimeConfig` and set `Application.config_model` on your subclass. For extra shared paths, extend `Workspace` and use that type for the configuration's `workspace` field. Keep provider options in `components.<type>.<name>.settings`. Each component validates them with `settings_model` and reads them through `self.settings`.
 
@@ -70,7 +70,7 @@ For application-specific fields, subclass `RuntimeConfig` and set `Application.c
 A request model supplies field types, constraints and defaults. A job can override values in `defaults`. For example, add this to the existing `jobs` mapping to change the greeting for calls without a name.
 
 ```yaml
-app.greet:
+greet:
   defaults:
     name: Lin
 ```
@@ -112,4 +112,4 @@ The daemon retains the original launch environment and CLI arguments. Restart ca
 | `logging.max_file_mb` / `logging.backup_count` | 50 / 5 | Per-file size limit and number of rotated application logs |
 | `logging.total_limit_mb` / `logging.task_retention_days` | 1024 / 7 | Total log size threshold for cleanup and retention in days for task logs |
 
-[Configuration models and validation](https://github.com/agentscope-ai/ReMe/blob/v0.5.0/reme/app/schema/config.py) · [Built-in jobs and parameters](builtin-jobs.md) · [Documentation](../index.md)
+[Configuration models and validation](https://github.com/agentscope-ai/ReMe/blob/app-v0.1.0/app/src/schema/config.py)

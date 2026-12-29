@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def check_contents(root: Path, package: str, metadata: str, files: dict[str, bytes]) -> None:
     """Compare an unpacked archive with the package and entry points in its source tree."""
     if any(name.startswith(f"{package}/app/") for name in files):
-        raise ValueError("The framework belongs to reme-ai")
+        raise ValueError("The framework belongs to reme-app")
     expected = {
         path.relative_to(root).as_posix(): path.read_bytes()
         for path in (root / package).rglob("*")

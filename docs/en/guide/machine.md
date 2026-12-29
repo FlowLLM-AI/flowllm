@@ -2,7 +2,7 @@
 
 [中文](../../zh/guide/machine.md)
 
-The reference app includes [Machine](../../../flowllm/plugins/machine/plugin.yaml). It samples the computer running the service. Use [FlowLLM from PyPI](../start/quickstart.md) or install the reference app from source. This walkthrough needs neither FlowDemo nor News.
+The reference app includes [Machine](../../../flowllm/plugins/machine/plugin.yaml). It samples the computer running the service. Use [FlowLLM from PyPI](../start/quickstart.md) or install the bundled application from source. This walkthrough needs neither FlowDemo nor News.
 
 ## 1. Check visibility
 
@@ -13,7 +13,7 @@ Run `flowllm start` in terminal A and `flowllm help` in terminal B. The default 
 Use a private local environment. Set the same `FLOWLLM_TOKEN` in both terminals following the [authentication guide](deployment.md). A valid token gives access to all published jobs. In terminal A, enable the metrics job for this run.
 
 ```sh
-flowllm start jobs.machine.machine_status.expose=true
+flowllm start jobs.machine_status.expose=true
 ```
 
 In terminal B, use the same directory and Python environment.

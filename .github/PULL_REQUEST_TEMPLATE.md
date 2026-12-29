@@ -7,7 +7,7 @@
 
 ## Impact
 
-<!-- Mention affected CLI, MCP, HTTP or Python SDK calls, configuration, hand-written Skills and reme-ai requirements. Omit this section if it does not apply. -->
+<!-- Mention affected CLI, MCP, HTTP or Python SDK calls, configuration, hand-written Skills and reme-app requirements. Omit this section if it does not apply. -->
 
 ## Verification
 

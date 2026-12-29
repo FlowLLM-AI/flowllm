@@ -13,7 +13,7 @@
 把以下模块保存为 `messages.py`。客户端订阅事件时，`emit` 发送一条进度。Step 始终返回最终答案。
 
 ```python
-from reme.app import BaseStep, Request, register
+from flowllm import BaseStep, Request, register
 
 
 class Message(Request):
@@ -35,7 +35,7 @@ class Say(BaseStep):
 ```python
 import asyncio
 
-from reme.app import Application
+from flowllm import Application
 import messages
 
 
@@ -126,5 +126,3 @@ steps:
 ```
 
 这些后端名用于说明自定义 Step 的组合方式。只在明确可安全重复执行的 Step 或组件中处理重试。
-
-[独立任务](tasks.md) · [输入和组件](steps.md)

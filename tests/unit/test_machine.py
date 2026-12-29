@@ -11,8 +11,8 @@ from unittest.mock import patch
 
 import pytest
 
-from flowllm import FlowLLM, __version__
-from flowllm.plugins.machine.components.local import Machine
+from flowllm import Application, FlowLLM, __version__
+from flowllm.plugins.machine.components import Machine
 from flowllm.plugins.machine.gpu import apple, base
 
 
@@ -24,12 +24,14 @@ def test_no_business_imports(tmp_path):
             """
 import sys
 from flowllm import FlowLLM
+from flowllm.core import FlowLLM as CoreApp
+assert CoreApp is FlowLLM
 assert not FlowLLM.plan({"plugins": []}).plugins.loaded
 assert "flowllm.plugins.machine" not in sys.modules
 assert "machine_status" not in FlowLLM.plan({"plugins": []}).config.jobs
 assert set(FlowLLM.plan({}).plugins.loaded) == {"machine"}
 assert "flowllm.plugins.machine.gpu" not in sys.modules
-assert not any(key.startswith(("reme.builtin", "reme.plugins", "reme.core")) for key in sys.modules)
+assert {"reme", "reme_engine"}.isdisjoint(sys.modules)
 """,
         ],
         cwd=tmp_path,
@@ -37,11 +39,24 @@ assert not any(key.startswith(("reme.builtin", "reme.plugins", "reme.core")) for
     )
 
 
+def test_application_base_is_independent_of_machine(tmp_path):
+    class Orders(Application):
+        app_name = "orders-api"
+
+    for host, prefix in ((Application, "FLOWLLM"), (Orders, "ORDERS_API")):
+        plan = host.plan({}, launch=tmp_path)
+        assert not plan.plugins.loaded
+        assert "machine_status" not in plan.config.jobs
+        assert plan.config.service.token_env == f"{prefix}_TOKEN"
+        assert host.plugin_group() == f"{prefix.lower()}.plugins"
+        assert plan.paths.workspace == tmp_path / f".{host.app_name}"
+
+
 async def test_application_identity_and_selection(tmp_path):
     async with FlowLLM(launch=tmp_path) as app:
         info = await app.call("version")
         assert info.answer == __version__ == version("flowllm")
-        assert info.metadata["framework_version"] == version("reme-ai")
+        assert info.metadata["framework_version"] == version("reme-app")
         assert app.config.service.token_env == "FLOWLLM_TOKEN"
         assert app.paths.workspace == tmp_path / ".flowllm"
         assert not app.config.jobs["machine_status"].expose
@@ -96,7 +111,7 @@ async def test_cancelled_request_leaves_the_shared_probe_running():
         read.assert_called_once_with("cpu")
 
 
-async def test_borrowed_machine_probes_the_host_disk(tmp_path, monkeypatch):
+async def test_standalone_and_managed_machines_probe_their_own_disk(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     workspace = tmp_path / "consumer"
     workspace.mkdir()
@@ -105,12 +120,16 @@ async def test_borrowed_machine_probes_the_host_disk(tmp_path, monkeypatch):
             patch("psutil.disk_usage", return_value=SimpleNamespace(total=100, free=40)) as usage,
             patch("psutil.disk_io_counters", return_value=None),
         ):
-            async with FlowLLM(
-                workspace={"root": str(workspace)}, borrowed={"machine": {"default": machine}}
-            ) as app:
+            await machine.status(["disk"])
+            usage.assert_called_once_with(str(tmp_path.resolve()))
+            usage.reset_mock()
+            async with FlowLLM(workspace={"root": str(workspace)}) as app:
+                managed = await app.component("machine")
+                assert managed is not machine
                 result = await app.call("machine_status", sections=["disk"])
                 assert result.answer["sections"]["disk"]["data"]["total_bytes"] == 100
-                usage.assert_called_once_with(str(tmp_path.resolve()))
+                usage.assert_called_once_with(str(workspace.resolve()))
+            assert not managed.is_started
         assert machine.app is None
         assert machine.is_started
 

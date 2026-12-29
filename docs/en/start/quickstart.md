@@ -43,7 +43,7 @@ To inspect local memory usage, follow [Read host metrics](../guide/machine.md). 
 
 Choose this route to edit the app or try the examples. It is independent of the PyPI route. In terminal A, install both the reference app (`.`) and the example project (`./examples`) in a fresh environment. The example adds the `flowdemo` command and the optional News plugin.
 
-Both packages install `reme-ai[core]` automatically. For tests and development tools, see the [development setup](../../../CONTRIBUTING.md).
+FlowDemo uses the same `flowllm` package and API as other applications. For tests and development tools, see the [development setup](../../../CONTRIBUTING.md).
 
 <!-- example setup -->
 
@@ -56,11 +56,11 @@ pip install -e . -e ./examples
 <details>
 <summary>Virtual environments and installation options</summary>
 
-Once you’re in the repository root, the following alternatives let you work on the example alone or include the development tools.
+Choose one command to run from the repository root. Installing FlowDemo also installs a compatible `flowllm` release if needed.
 
 | Goal | Install command | What changes |
 | --- | --- | --- |
-| Edit just the example | `pip install -e ./examples` | Installs FlowDemo and its optional News plugin in the active environment |
+| Edit just the example | `pip install -e ./examples` | Installs FlowDemo and its optional News plugin in editable mode |
 | Create a virtual environment | `python3 -m venv .venv && source .venv/bin/activate && pip install -e ./examples` | In terminal B, run `source .venv/bin/activate` from the repository root too |
 | Install a regular copy | `pip install ./examples` | Reinstall after changing the source |
 | Develop and test | `pip install -e '.[dev]' -e ./examples` | Includes testing, type checking and formatting tools |
@@ -126,7 +126,7 @@ When finished, run `flowdemo daemon stop workspace.root=.demo2` in the launch di
 | Goal | Terminal A · Start | Result |
 | --- | --- | --- |
 | Preview settings offline | `flowdemo config check` | Validate the configuration without opening a port |
-| Hide a job | `flowdemo start jobs.app.languages.expose=false` | Both CLI modes, HTTP and MCP omit `languages`. The SDK can still call it |
+| Hide a job | `flowdemo start jobs.languages.expose=false` | Both CLI modes, HTTP and MCP omit `languages`. The SDK can still call it |
 | Change the MCP path | `flowdemo start service.mcp.path=/tools` | Connect your MCP client to `http://127.0.0.1:8080/tools` |
 | Prefix MCP tool names | `flowdemo start service.mcp.prefix=demo_` | Call `demo_greet` in MCP and `greet` in CLI and HTTP |
 | Disable MCP | `flowdemo start service.mcp.enabled=false` | CLI and HTTP can still call `greet` |
@@ -146,7 +146,7 @@ service:
   mcp:
     prefix: demo_
 jobs:
-  app.languages:
+  languages:
     expose: false
 ```
 
@@ -209,4 +209,4 @@ flowdemo daemon status
 flowdemo daemon stop
 ```
 
-[Build your first app](../developers/first-app.md) · [Write a Skill](../guide/skill.md) · [Documentation](../index.md)
+[Build your first app](../developers/first-app.md) · [Write a Skill](../guide/skill.md)

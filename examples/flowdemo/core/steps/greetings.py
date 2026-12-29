@@ -3,9 +3,10 @@
 from typing import Literal
 
 from pydantic import Field
-from reme.app import BaseStep, Ref, Request, register
 
-from ..components.greeter import Greeter
+from flowllm import BaseStep, JobContext, Ref, Request, register
+
+from ..components import Greeter
 
 
 class GreetRequest(Request):
@@ -18,7 +19,7 @@ class GreetStep(BaseStep):
     input_model = GreetRequest
     greeter = Ref(Greeter)
 
-    async def execute(self, ctx):
+    async def execute(self, ctx: JobContext[GreetRequest]):
         return self.greeter.greet(ctx.request.name, ctx.request.language)
 
 

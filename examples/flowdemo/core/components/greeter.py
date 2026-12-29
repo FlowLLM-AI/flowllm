@@ -2,7 +2,7 @@
 
 from typing import ClassVar
 
-from reme.app import BaseComponent, register
+from flowllm import BaseComponent, register
 
 
 @register("local")

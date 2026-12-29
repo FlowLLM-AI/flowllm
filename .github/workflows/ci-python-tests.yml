@@ -111,7 +111,9 @@ jobs:
           from importlib.resources import files
           from importlib.util import find_spec
           assert find_spec("flowdemo") is None
-          from flowllm import FlowLLM
+          assert find_spec("reme") is None and find_spec("reme_engine") is None
+          from flowllm import Application, FlowLLM
+          assert not Application.plan({}).plugins.loaded
           assert files("flowllm").joinpath("py.typed").is_file()
           assert files("flowllm").joinpath("builtin/config/default.yaml").is_file()
           assert files("flowllm.plugins.machine").joinpath("plugin.yaml").is_file()

@@ -77,7 +77,7 @@ For a remote server set `service.host=0.0.0.0` after configuring authentication.
 
 ## Manage the FlowLLM service
 
-Use `pip install flowllm` or the reference app from the [source installation](../start/quickstart.md). The app name selects `FLOWLLM_TOKEN` and `FLOWLLM_URL`. Set credentials separately for each service.
+Use `pip install flowllm` or the bundled application from the [source installation](../start/quickstart.md). The app name selects `FLOWLLM_TOKEN` and `FLOWLLM_URL`. Set credentials separately for each service.
 
 ### 1. Choose a workspace and port
 
@@ -103,9 +103,9 @@ Use a unique `workspace.instance` for each daemon sharing a workspace. On one ho
 Management jobs are private by default. Set the same `FLOWLLM_TOKEN` in the service and administrator terminals. Generate a temporary value with `openssl rand -hex 32`. Keep tokens out of configuration files and Git.
 
 ```sh
-flowllm start jobs.builtin.manage_service.expose=true \
-  jobs.machine.machine_status.expose=true \
-  jobs.builtin.manage_jobs.expose=true
+flowllm start jobs.manage_service.expose=true \
+  jobs.machine_status.expose=true \
+  jobs.manage_jobs.expose=true
 ```
 
 **Administrator terminal**
@@ -167,4 +167,4 @@ Run from the service’s launch directory.
 
 For a custom workspace, repeat `workspace.root=...` or `config=app.yaml`. A worker restart leaves managed tasks running. Stopping the daemon ends its tasks. Independent manual tasks continue under their CLI.
 
-[Troubleshooting](troubleshooting.md) · [Management parameters](../reference/builtin-jobs.md) · [Documentation](../index.md)
+[Management parameters](../reference/builtin-jobs.md)

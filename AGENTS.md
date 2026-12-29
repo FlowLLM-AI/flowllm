@@ -9,18 +9,18 @@ Use [FlowDemo](examples/) to check CLI, HTTP, MCP and Python SDK behavior. Follo
 
 ## Ownership and setup
 
-- FlowLLM owns the reference application, Machine plugin, examples and developer guide. ReMe maintains the framework under `reme/app/` and publishes it as `reme-ai`.
-- Run `pip install -e '.[dev]' -e ./examples`. Use the public `reme.app` API directly. Keep shared runtime and protocol tests in ReMe.
+- FlowLLM owns the public API, CLI application, Machine plugin, examples and developer guide. The independent `reme-app` package owns the runtime.
+- Run `pip install -e '.[dev]' -e ./examples`. Expose developer contracts from `flowllm`. Only the framework bindings import `reme_app`.
 - Declare application modules with `Application.backends`, packaged defaults with `defaults` and browser assets with `web_assets`. Register implementations where defined with `@register("name")`. Use `__all__` for public exports.
 - Package a [plugin](docs/en/developers/plugins.md) with one `plugin.yaml` and a `flowllm.plugins` entry point. The single example distribution exposes the same optional News plugin under both `flowdemo.plugins` and `flowllm.plugins`. Installing a distribution makes it discoverable. Only selected plugins and their dependencies load.
 
 ## Runtime boundaries
 
-- Components own shared resources. Declare dependencies with `Ref`. Start dependencies first, close in reverse order and leave borrowed resources to their owner.
+- Components own shared resources. Declare dependencies with `Ref`. Start dependencies first, close in reverse order and keep resources scoped to the application.
 - [Steps](docs/en/concepts/steps.md) read validated `ctx.request`, share intermediate `ctx.values` and add `ctx.metadata`. Declare input through `input_model`. Return the answer from `execute` and use `ctx.emit` for progress.
 - Service clients see jobs with `expose: true`. A configured service token grants access to all published jobs. Apply prefixes only to MCP tools. Keep business behavior out of the CLI.
 - Schedules invoke jobs. A scheduled step can submit a synchronous [task](docs/en/concepts/tasks.md) to the daemon. Managed tasks survive worker replacement and stop with the daemon. A direct CLI task runs independently.
-- Hosts own logs and borrowed resources. Embedding starts no service, daemon or scheduler by default. Imports must leave logging and the environment unchanged.
+- Embedding hosts own their application lifecycle. Embedding starts no service, daemon or scheduler by default. Imports must leave logging and the environment unchanged.
 
 ## Delivery
 

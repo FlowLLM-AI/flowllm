@@ -19,7 +19,7 @@ class GreetStep(BaseStep):
     input_model = GreetRequest
     greeter = Ref(Greeter)
 
-    async def execute(self, ctx):
+    async def execute(self, ctx: JobContext[GreetRequest]):
         return self.greeter.greet(ctx.request.name, ctx.request.language)
 ```
 
@@ -27,10 +27,12 @@ class GreetStep(BaseStep):
 
 ## Declare the application
 
-The [entry point](../../../examples/flowdemo/core/application.py) selects implementation modules with `backends`. The loader collects the classes declared and decorated in each module. `__all__` controls ordinary Python exports. Import `Application` from `reme.app`. Point the console script at `flowdemo:FlowDemo.cli`.
+The [entry point](../../../examples/flowdemo/core/application.py) selects implementation modules with `backends`. The loader collects the classes declared and decorated in each module. `__all__` controls ordinary Python exports. Import `Application` from `flowllm`. Point the console script at `flowdemo:FlowDemo.cli`.
+
+Subclass `flowllm.Application` to choose your own plugins, defaults and workspace. The bundled `flowllm.FlowLLM` application includes Machine.
 
 ```python
-from reme.app import Application
+from flowllm import Application
 
 from .._version import __version__
 from .components import greeter
@@ -86,11 +88,12 @@ If authentication is enabled, add `-H "Authorization: Bearer $FLOWDEMO_TOKEN"` t
 
 ## Start your own app from FlowDemo
 
-Use the same `reme-ai[core]` dependency in your own package.
+Use the same `flowllm` dependency in your own package.
 
 1. Create a project directory called `myapp/`. Copy `pyproject.toml`, `README.md` and the inner `flowdemo/` package from [FlowDemo](../../../examples/) into it. Rename the inner package to `myapp/`. For a greeting-only application, remove `myapp/plugins/`, both plugin entry point tables and the News package-data line.
-2. If keeping News, remove the `flowllm.plugins` entry to avoid publishing the same plugin name twice. Replace `flowdemo` with `myapp` and `FlowDemo` with `MyApp` in `pyproject.toml`, `myapp/core/application.py` and `myapp/__init__.py`. The CLI entry is `myapp:MyApp.cli`. Set the version in `myapp/_version.py`, the logo on `MyApp` and defaults in `myapp/builtin/config/default.yaml`. The new app name selects `MYAPP_TOKEN`, `MYAPP_URL` and the `myapp.plugins` entry point group.
-3. Run these commands in the new project directory containing `pyproject.toml`.
+2. If keeping News, remove the `flowllm.plugins` entry to avoid publishing the same plugin name twice. Replace `flowdemo` with `myapp` and `FlowDemo` with `MyApp` in `pyproject.toml`, `myapp/core/application.py`, `myapp/__init__.py`, `myapp/__init__.pyi` and `myapp/_exports.py`.
+3. Check the CLI entry is `myapp:MyApp.cli`. Set the version in `myapp/_version.py`, the logo on `MyApp` and defaults in `myapp/builtin/config/default.yaml`. The new app name selects `MYAPP_TOKEN`, `MYAPP_URL` and the `myapp.plugins` entry point group.
+4. Run these commands in the new project directory containing `pyproject.toml`.
 
 ```sh
 pip install -e .
@@ -106,4 +109,4 @@ myapp daemon stop
 
 Once you see `Hello, Flow!`, write your own components in `myapp/core/components/` and steps in `myapp/core/steps/` and assemble jobs in `myapp/builtin/config/default.yaml`.
 
-Next → [Write an agent Skill](../guide/skill.md) · [Documentation](../index.md)
+Next → [Write an agent Skill](../guide/skill.md)

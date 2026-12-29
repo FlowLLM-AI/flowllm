@@ -4,7 +4,7 @@
 
 这个例子需要[从源码安装 FlowDemo](../start/quickstart.md#从源码安装并体验-flowdemo)。单独运行 `pip install flowllm` 可以安装参考应用并使用它的 [Machine 配置](../guide/machine.md)。
 
-保存为 `app.yaml`。此例继承 [FlowDemo 默认配置](../../../examples/flowdemo/builtin/config/default.yaml)。[FlowLLM 默认配置](../../../flowllm/builtin/config/default.yaml)选择 Machine 插件。两个应用共享[框架默认配置](https://github.com/agentscope-ai/ReMe/blob/v0.5.0/reme/app/builtin/config/default.yaml)。
+保存为 `app.yaml`。此例继承 [FlowDemo 默认配置](../../../examples/flowdemo/builtin/config/default.yaml)。[FlowLLM 默认配置](../../../flowllm/builtin/config/default.yaml)选择 Machine 插件。两个应用共享[框架默认配置](https://github.com/agentscope-ai/ReMe/blob/app-v0.1.0/app/src/builtin/config/default.yaml)。
 
 ```yaml
 extends:
@@ -21,7 +21,7 @@ service:
   web:
     enabled: true
 jobs:
-  app.languages:
+  languages:
     expose: false
 language: zh
 ```
@@ -31,7 +31,7 @@ language: zh
 ```sh
 flowdemo config check config=app.yaml
 flowdemo config explain config=app.yaml --path workspace.resource_dir
-flowdemo config explain config=app.yaml --path jobs.app.languages.expose
+flowdemo config explain config=app.yaml --path jobs.languages.expose
 flowdemo start config=app.yaml
 ```
 
@@ -43,10 +43,10 @@ flowdemo start config=app.yaml
 
 1. 省略 `config` 时读取应用提供的默认文件。指定文件后读取该文件。需要叠加在默认配置上时，文件内写 `extends: [default]`，或者在命令行使用 `config=default,app.yaml`。
 2. 多个配置文件按顺序合并插件选择。命令行传入 `plugins='["news"]'` 可整体替换选择，`plugins='[]'` 表示不选插件。框架展开 `requires`，每个依赖只加载一次。
-3. 按框架默认、插件默认、应用文件、命令行覆盖的顺序应用设置。映射递归合并，列表整体替换，重复的 YAML 键会报错。覆盖已有声明时使用完整名，例如 `app.languages`、`builtin.manage_service` 或 `news.news_report`。
+3. 按框架默认、插件默认、应用文件、命令行覆盖的顺序应用设置。映射递归合并，列表整体替换，重复的 YAML 键会报错。配置已有声明时沿用原来的短名，例如 `languages`、`manage_service` 或 `news_report`。
 4. `config check` 检查引用、凭据和选中的资源，不启动服务。`config explain` 显示开放的任务、时间表和指定字段的来源。
 
-FlowLLM 和 FlowDemo 使用 `Application` 默认的 `RuntimeConfig`。Step 和 Task 通过 `ctx.config` 读取生效的配置。`jobs.app.languages` 中的 `app` 表示这个 Job 由应用声明。
+FlowLLM 和 FlowDemo 使用 `Application` 默认的 `RuntimeConfig`。Step 通过 `ctx.config` 读取生效的配置。独立 Task 通过 `ctx.inputs` 读取应用选择的输入。运行 `flowdemo help name=languages` 可从 `full_name` 查看声明该 Job 的来源。
 
 需要应用专有的字段时，继承 `RuntimeConfig`，在应用类中用 `config_model` 指定新类型。要增加共享路径，继承 `Workspace`，并将新类型用于配置的 `workspace` 字段。单个组件的参数放在 `components.<类型>.<实例名>.settings`，由组件的 `settings_model` 校验，通过 `self.settings` 读取。
 
@@ -70,7 +70,7 @@ FlowLLM 和 FlowDemo 使用 `Application` 默认的 `RuntimeConfig`。Step 和 T
 请求模型提供字段类型、约束和默认值。任务可以通过 `defaults` 覆盖默认值。把下面的片段加入已有的 `jobs` 映射，可改变缺省姓名。
 
 ```yaml
-app.greet:
+greet:
   defaults:
     name: Lin
 ```
@@ -112,4 +112,4 @@ flowdemo start --env-file private.env service.port=8090
 | `logging.max_file_mb` / `logging.backup_count` | 50 / 5 | 单文件大小限制与应用日志轮转份数 |
 | `logging.total_limit_mb` / `logging.task_retention_days` | 1024 / 7 | 日志总量清理阈值与任务日志保留天数 |
 
-[配置模型与校验](https://github.com/agentscope-ai/ReMe/blob/v0.5.0/reme/app/schema/config.py) · [内置 Job 与参数](builtin-jobs.md) · [文档首页](../index.md)
+[配置模型与校验](https://github.com/agentscope-ai/ReMe/blob/app-v0.1.0/app/src/schema/config.py)

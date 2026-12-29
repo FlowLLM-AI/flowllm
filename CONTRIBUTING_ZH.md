@@ -8,23 +8,25 @@
 
 ## 准备环境
 
-使用 Linux 或 macOS，安装 Python 3.11+。两个应用都通过 `reme-ai[core]` 使用 ReMe 0.5 的应用框架。一起安装参考应用和问候示例。
+使用 Linux 或 macOS，安装 Python 3.11+。FlowLLM 提供开发接口，底层运行由 `reme-app` 负责。FlowDemo 依赖 `flowllm`。一起安装命令行工具和问候示例。需要 Agent SDK 时安装 `flowllm[agents]`。
 
-最低版本测试按 [pyproject.toml](pyproject.toml) 的下限安装 `reme-ai`。应用依赖声明负责启用 `core`，pip 约束文件只指定包名和版本。
+最低版本测试按 [pyproject.toml](pyproject.toml) 的下限安装依赖。
 
 ```sh
 pip install -e '.[dev]' -e ./examples
 pip check
 ```
 
-开发约定见 [AGENTS.md](AGENTS.md)。框架源码和通用回归测试由 ReMe 仓库维护。
+跨仓联合开发时，在共用环境里进入 FlowLLM 根目录，执行 `pip install --config-settings editable_mode=strict -e .`。这样其他项目的 Pyright 能找到本地代码。新增或删除模块后，重新执行这条命令。
+
+开发约定见 [AGENTS.md](AGENTS.md)。应用开发接口在此验证，通用运行逻辑在 `reme-app` 中测试。
 
 ## 源码地图
 
 | 目录 | 主要职责 |
 | --- | --- |
 | [FlowLLM](flowllm/) | 公开导入、包元数据和 CLI 入口 |
-| [共享应用框架](https://github.com/agentscope-ai/ReMe/tree/v0.5.0/reme/app) | 注册、请求、配置、组件、任务、服务、插件和调度 |
+| [共享应用框架](https://github.com/agentscope-ai/ReMe/tree/app-v0.1.0/app/src) | 注册、请求、配置、组件、任务、服务、插件和调度 |
 | [Machine 插件](flowllm/plugins/machine/) | 主机指标、输入校验和按需采样 |
 | [新闻插件](examples/flowdemo/plugins/news/) | 随 FlowDemo 安装，同一份插件清单为两个应用提供可选功能 |
 | [示例](examples/) / [测试](tests/) | 可安装的 FlowDemo、单元测试与跨进程验证 |
@@ -32,7 +34,7 @@ pip check
 ## 增加应用 Job
 
 1. 在自己的应用或插件里[注册 Step](docs/zh/developers/first-app.md)。
-2. 通用框架逻辑在 ReMe 的 `reme/app/` 开发，业务逻辑留在应用或插件中。输入字段在 `Request` 子类声明，结果从 `execute(self, ctx)` 返回。
+2. 对外接口由 `flowllm` 维护，通用运行逻辑在 `reme-app` 开发，业务逻辑留在应用或插件中。输入字段在 `Request` 子类声明，结果从 `execute(self, ctx)` 返回。
 3. 使用 `Ref` 声明组件引用。启动前校验依赖和运行参数。
 4. 用 `@register("name")` 注册实现，将直接定义实现的模块加入 `backends`。内部任务设置 `expose: false`。
 5. 测试成功、无权限和错误参数等情况，对照服务验收 [Job 文档](docs/zh/reference/builtin-jobs.md)。
@@ -61,7 +63,7 @@ pip install -c "$constraints" -e '.[dev]' -e ./examples
 python -m pytest tests/integration/test_flowdemo.py -q
 ```
 
-使用隔离的工作区和测试凭据。[FlowLLM 集成测试](tests/integration/test_flowllm.py)验证主机指标在 CLI、HTTP 和 MCP 上的可见性。[FlowDemo 测试](tests/integration/test_flowdemo.py)验证问候、鉴权以及两个应用按需加载 News 插件的行为。Daemon、CLI 和调度器生命周期的通用测试在 ReMe 仓库维护。
+使用隔离的工作区和测试凭据。[FlowLLM 集成测试](tests/integration/test_flowllm.py)验证主机指标在 CLI、HTTP 和 MCP 上的可见性。[FlowDemo 测试](tests/integration/test_flowdemo.py)验证问候、鉴权以及两个应用按需加载 News 插件的行为。Daemon、CLI 和调度器生命周期的通用测试在 `reme-app` 中维护。
 
 ## 文档与示例
 
@@ -104,5 +106,3 @@ python scripts/check_distributions.py
 用 `--cov` 跑完整测试，检查 [pyproject.toml](pyproject.toml) 中设置的 70% 覆盖率门槛。发布前在干净环境安装构建出的 wheel，在仓库外验证 CLI、包内默认配置、插件清单和四种调用入口。
 
 发布前核对标签与 `flowllm.__version__`，并检查[发布工作流](.github/workflows/release-python.yml)。检查通过后，工作流会将测试过的 wheel 和源码包附到 GitHub Release。预发布只上传到 GitHub，正式发布还会将同一批文件上传到 PyPI。
-
-[文档首页](docs/zh/index.md) · [项目首页](README_ZH.md)

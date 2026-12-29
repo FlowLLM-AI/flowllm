@@ -7,7 +7,7 @@ from fastmcp import Client
 @pytest.mark.parametrize("expose", [False, True])
 def test_machine_visibility_across_interfaces(serve, expose):
     token = "flowllm-test"
-    options = ["jobs.machine.machine_status.expose=true"] if expose else []
+    options = ["jobs.machine_status.expose=true"] if expose else []
     with serve("flowllm", *options, token=token) as (http, cli):
         assert http.post("/jobs/version", headers={"Authorization": "Bearer other-app"}).status_code == 401
         response = http.post("/jobs/machine_status", json={"sections": ["system"]})

@@ -58,7 +58,7 @@ If a step submitted work, get the ID from `metadata.task_ids`. If task managemen
 The default service hides `machine_status`. If the earlier service is still running, stop it with `flowllm daemon stop` in its launch directory. Set the same `FLOWLLM_TOKEN` in both terminals. Start a local service in terminal A with host metrics enabled.
 
 ```sh
-flowllm start jobs.machine.machine_status.expose=true
+flowllm start jobs.machine_status.expose=true
 ```
 
 In terminal B, use the same launch directory to sample the host and stop the service when done.
@@ -74,7 +74,7 @@ Check `sampled_at` and each section’s `status` and `reason`. Disk and network 
 
 ```python
 import asyncio
-from reme.app import Application
+from flowllm import Application
 
 async def report(event):
     print(event.type, event.origin["execution_id"])
@@ -89,4 +89,4 @@ asyncio.run(main())
 
 Events include `job.started`, `job.succeeded`, `job.failed`, and `job.cancelled`. The `subscribe` method returns an unsubscribe function. Handlers may miss events if they time out or the bounded queue fills up. Check the task record to confirm the final result.
 
-[Event dispatch source](https://github.com/agentscope-ai/ReMe/blob/v0.5.0/reme/app/core/events.py) · [Error codes](../reference/interfaces.md) · [Documentation](../index.md)
+[Event dispatch source](https://github.com/agentscope-ai/ReMe/blob/app-v0.1.0/app/src/core/events.py) · [Error codes](../reference/interfaces.md)

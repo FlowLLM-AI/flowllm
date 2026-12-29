@@ -8,23 +8,25 @@ In a pull request, describe the user-visible change and how you tested it. When 
 
 ## Set up your environment
 
-Use Python 3.11+ on Linux or macOS. Both applications use the ReMe 0.5 framework through `reme-ai[core]`. Install the reference app and the greeting demo together.
+Use Python 3.11+ on Linux or macOS. FlowLLM provides the public API and uses `reme-app` for execution. FlowDemo depends on `flowllm`. Install the CLI and greeting demo together. Add `flowllm[agents]` when using agent SDKs.
 
-The minimum-version job installs `reme-ai` at the lower bound in [pyproject.toml](pyproject.toml). The application requests the `core` extra, so the pip constraint contains only the package name and version.
+The minimum-version job uses the lower bounds in [pyproject.toml](pyproject.toml).
 
 ```sh
 pip install -e '.[dev]' -e ./examples
 pip check
 ```
 
-Read the [development conventions](AGENTS.md). Framework changes and general regression tests live in the ReMe repository.
+When editing FlowLLM alongside another project, run `pip install --config-settings editable_mode=strict -e .` from the FlowLLM root in their shared environment. This lets Pyright in the other project resolve local imports. Repeat the command after adding or removing modules.
+
+Read the [development conventions](AGENTS.md). Check the application API here and test shared runtime changes in `reme-app`.
 
 ## Source tree
 
 | Directory | Responsibilities |
 | --- | --- |
 | [FlowLLM](flowllm/) | Public imports, package metadata and CLI entry points |
-| [Shared application framework](https://github.com/agentscope-ai/ReMe/tree/v0.5.0/reme/app) | Registry, requests, configuration, components, jobs, services, plugins and tasks |
+| [Shared application framework](https://github.com/agentscope-ai/ReMe/tree/app-v0.1.0/app/src) | Registry, requests, configuration, components, jobs, services, plugins and tasks |
 | [Machine plugin](flowllm/plugins/machine/) | Optional host metrics, input validation and probes |
 | [News plugin](examples/flowdemo/plugins/news/) | Optional plugin bundled with FlowDemo and registered for both applications |
 | [Example](examples/) / [Tests](tests/) | Installable FlowDemo package, unit tests, and cross-process checks |
@@ -32,7 +34,7 @@ Read the [development conventions](AGENTS.md). Framework changes and general reg
 ## Add an application job
 
 1. [Register a step](docs/en/developers/first-app.md) in your application or plugin.
-2. Develop reusable framework logic in ReMe’s `reme/app/`. Keep application behavior in its application or plugin. Declare model fields in a `Request` subclass and return the result from `execute(self, ctx)`.
+2. Keep public imports in `flowllm` and reusable execution logic in `reme-app`. Keep application behavior in its application or plugin. Declare model fields in a `Request` subclass and return the result from `execute(self, ctx)`.
 3. Use `Ref` to request components. Validate dependencies and operational settings before startup.
 4. Register each implementation with `@register("name")` and add its defining module to `backends`. Mark internal jobs with `expose: false`.
 5. Cover success, denied access and invalid inputs. Check the [job documentation](docs/en/reference/builtin-jobs.md) against a live service.
@@ -61,7 +63,7 @@ pip install -c "$constraints" -e '.[dev]' -e ./examples
 python -m pytest tests/integration/test_flowdemo.py -q
 ```
 
-Use isolated workspaces and test credentials. [FlowLLM integration tests](tests/integration/test_flowllm.py) check CLI, HTTP and MCP access to host metrics. [FlowDemo tests](tests/integration/test_flowdemo.py) cover greetings, credentials and the optional News plugin in both apps. Test daemon, CLI and scheduler lifecycle changes in ReMe.
+Use isolated workspaces and test credentials. [FlowLLM integration tests](tests/integration/test_flowllm.py) check CLI, HTTP and MCP access to host metrics. [FlowDemo tests](tests/integration/test_flowdemo.py) cover greetings, credentials and the optional News plugin in both apps. Test daemon, CLI and scheduler lifecycle changes in `reme-app`.
 
 ## Documentation and examples
 
@@ -104,5 +106,3 @@ Set the three-part application version (`major.minor.patch`) only in [flowllm/_v
 Run the full suite with `--cov` to check the 70% threshold in [pyproject.toml](pyproject.toml). Before releasing, install the built wheel in a clean environment, then test the CLI, packaged defaults, plugin manifests, and all four interfaces outside the checkout.
 
 Check the tag against `flowllm.__version__` and review the [release workflow](.github/workflows/release-python.yml). After checks pass, the workflow attaches the tested wheel and source distribution to the GitHub release. Only a full release also publishes those files to PyPI. A prerelease keeps them on GitHub.
-
-[Documentation](docs/en/index.md) · [Project home](README.md)

@@ -4,7 +4,7 @@
 
 以下追踪[源码示例](../start/quickstart.md#从源码安装并体验-flowdemo)的一次请求。只安装了发布包时，也可以追踪 [Machine](../guide/machine.md) 的一次查询。两者使用同一套应用框架。
 
-[FlowDemo](../../../examples/flowdemo/core/application.py) 用一个 `Greeter` 组件完成两件事。`languages` 列出支持的语言，`greet` 按指定语言返回问候语。这两个操作都是 [Application](https://github.com/agentscope-ai/ReMe/blob/v0.5.0/reme/app/core/application.py) 里的 Job。
+[FlowDemo](../../../examples/flowdemo/core/application.py) 用一个 `Greeter` 组件完成两件事。`languages` 列出支持的语言，`greet` 按指定语言返回问候语。这两个操作都是 [Application](../../../flowllm/core/application.py) 里的 Job。
 
 CLI 和 HTTP 通过 `/jobs/greet` 调用问候功能，MCP 通过 `/mcp` 访问同一个服务。Python SDK 可以在进程内直接调用应用。
 
@@ -27,10 +27,10 @@ CLI 和 HTTP 通过 `/jobs/greet` 调用问候功能，MCP 通过 `/mcp` 访问�
 
 ## 应用从哪里获得能力
 
-1. **注册。** 创建或恢复运行计划时，框架加载 `builtin.backends` 和已启用[插件](../developers/plugins.md)清单的 `backends` 指定的模块。应用通过 `Application.backends` 提供模块对象。每个应用的注册表只收集选中模块直接定义且标有 `@register` 的类。
+1. **注册。** 创建或恢复运行计划时，框架注册内置实现，并加载已启用[插件](../developers/plugins.md)清单的 `backends` 指定的模块。应用通过 `Application.backends` 提供模块对象。每个应用的注册表只收集选中模块直接定义且标有 `@register` 的类。
 2. **装配**。框架合并配置并冻结注册表，解析组件依赖和 Step 引用。组件依赖成环或类型不匹配会提前报错。
 3. **启动**。先启动被依赖的组件。开启调度器的实例还会启动间隔和 Cron 定时器。
-4. **退出**。停止调度循环，关闭事件分发，再按启动的相反顺序释放组件。借用的资源由宿主负责关闭。
+4. **退出**。停止调度循环，关闭事件分发，再按启动的相反顺序释放组件。每个应用独立管理自己的组件。
 
 ## 选择运行方式
 
@@ -41,4 +41,4 @@ CLI 和 HTTP 通过 `/jobs/greet` 调用问候功能，MCP 通过 `/mcp` 访问�
 | 在已有程序中调用 | `async with FlowDemo() as app` | 宿主管理，默认不开端口、不启动调度器 |
 | 独立进程计算 | `flowdemo task help` 列出可直接执行的任务 | 手动任务跟随 CLI。定时任务由守护进程管理，可跨工作进程重启。|
 
-[Step 与组件](steps.md) · [进程关系](../guide/deployment.md) · [文档首页](../index.md)
+[进程关系](../guide/deployment.md)

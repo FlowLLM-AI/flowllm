@@ -4,7 +4,7 @@
 
 For a quick [News count](../start/news.md), let the original request return the answer. Use a task for longer CPU work when you need an independent process and a task ID. The counter below runs in its own application.
 
-A [Task](https://github.com/agentscope-ai/ReMe/blob/v0.5.0/reme/app/task/runner.py) runs synchronous Python in a separate process. A manual invocation waits for the result in your terminal. Scheduled work is submitted by an internal Job to the running daemon.
+A top-level [Task](https://github.com/agentscope-ai/ReMe/blob/app-v0.1.0/app/src/task/runner.py) runs synchronous Python in a separate process. A manual invocation waits for the result in your terminal. Scheduled work is submitted by an internal Job to the running daemon.
 
 Run Tasks on Linux or macOS. The launcher uses POSIX process groups to stop a Task and its children together.
 
@@ -16,7 +16,7 @@ Save as `counter_app.py` in a writable directory. The module must be importable 
 import sys
 import time
 
-from reme.app import Application, BaseStep, BaseTask, Request, register
+from flowllm import Application, BaseStep, BaseTask, Request, register
 from pydantic import Field
 
 
@@ -35,6 +35,15 @@ class Counter(BaseTask):
             ctx.report(step=step)
             time.sleep(0.1)
         return {"done": ctx.request.steps}
+
+
+@register("count_pair")
+class CountPair(BaseTask):
+    input_model = Count
+    direct = True
+
+    def execute(self, ctx):
+        return [ctx.run_task("counter", args=ctx.request.model_dump()) for _ in range(2)]
 
 
 @register("submit_count")
@@ -62,6 +71,14 @@ python -c 'from counter_app import CounterApp; CounterApp.cli()' task counter st
 
 Check `result.done` for `2`. Pressing Ctrl+C stops the local task. A service restart or shutdown does not affect it.
 
+A parent can call another registered task synchronously with `ctx.run_task`. Try running the same counter twice in one process.
+
+```sh
+python -c 'from counter_app import CounterApp; CounterApp.cli()' task count_pair steps=2
+```
+
+The parent receives each return value directly. Each child gets a separate task ID and directory. Progress includes `parent_task_id`. The children share the parent’s cancellation signal and run under its access rules. Only the top-level task has an independent process and lifecycle.
+
 ## 3. Submit from a schedule
 
 Save as `counter.yaml`. Publishing `manage_task` is optional and lets clients inspect and stop managed tasks. Set a private `COUNTER_TOKEN` in both terminals before trying this version.
@@ -72,7 +89,7 @@ jobs:
     expose: false
     steps:
       - backend: submit_count
-  builtin.manage_task:
+  manage_task:
     expose: true
 schedules:
   count_every_minute:

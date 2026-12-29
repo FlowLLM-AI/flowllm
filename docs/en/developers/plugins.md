@@ -16,7 +16,7 @@ news = "flowdemo.plugins.news"
 news = "flowdemo.plugins.news"
 ```
 
-The plugin imports its types from `reme.app` and depends directly on `reme-ai[core]`. Both entries point to one plugin. The package includes `plugin.yaml` in the wheel, and its lazy application import lets FlowLLM load News without importing the greeting code. Use `FlowLLM.plugin_group()` to check the entry point group. The framework replaces hyphens with underscores, so `finance-mcp` discovers plugins under `finance_mcp.plugins`.
+The plugin imports its types from `flowllm` and depends directly on `flowllm`. Both entries point to one plugin. The package includes `plugin.yaml` in the wheel, and its lazy application import lets FlowLLM load News without importing the greeting code. Use `FlowLLM.plugin_group()` to check the entry point group. The framework replaces hyphens with underscores, so `finance-mcp` discovers plugins under `finance_mcp.plugins`.
 
 Include the plugin manifest alongside FlowDemo’s default configuration and web assets.
 
@@ -35,7 +35,7 @@ flowdemo = ["builtin/config/default.yaml", "static/index.html", "static/assets/*
 
 from collections import Counter
 
-from reme.app import BaseComponent, register
+from flowllm import BaseComponent, register
 
 
 @register("sources")
@@ -46,12 +46,14 @@ class SourceCounter(BaseComponent):
         return dict(Counter(sources))
 ```
 
+Re-export `SourceCounter` with `from .counter import SourceCounter` and `__all__ = ["SourceCounter"]` in `flowdemo/plugins/news/components/__init__.py`. The Step can import it from the component package.
+
 `flowdemo/plugins/news/steps/report.py`
 
 ```python
-from reme.app import BaseStep, Ref, Request, register
+from flowllm import BaseStep, Ref, Request, register
 
-from ..components.counter import SourceCounter
+from ..components import SourceCounter
 
 
 class Report(Request):
@@ -110,7 +112,7 @@ Expect `Hello, Flow!` and `{"A": 2, "B": 1}`. [Repeat the count in FlowLLM](../s
 
 ## 4. Dependencies and overrides
 
-Another plugin using these jobs can declare `requires: [news]`. Dependencies activate fully, including enabled schedules. A shared dependency loads once. Missing dependencies, cycles and duplicate entry points fail preflight. If two enabled plugins define `news_report`, use `news.news_report` even when just one is public. Save the following as `private-news.yaml` and start either app with `config=private-news.yaml`. Extending `default` keeps FlowDemo’s greetings or FlowLLM’s Machine plugin. Both apps load News for internal calls and hide `news_report` from CLI, HTTP and MCP.
+Another plugin using these jobs can declare `requires: [news]`. Dependencies activate fully, including enabled schedules. A shared dependency loads once. Missing dependencies, cycles and duplicate entry points fail preflight. If two enabled plugins define `news_report`, preflight fails even when only one is public. Give the jobs distinct names or enable just one plugin. Save the following as `private-news.yaml` and start either app with `config=private-news.yaml`. Extending `default` keeps FlowDemo’s greetings or FlowLLM’s Machine plugin. Both apps load News for internal calls and hide `news_report` from CLI, HTTP and MCP.
 
 ```yaml
 extends:
@@ -118,13 +120,13 @@ extends:
 plugins:
   - news
 jobs:
-  news.news_report:
+  news_report:
     expose: false
 ```
 
 ## How the Machine plugin works
 
-The [reference app](../../../flowllm/core/application.py) imports `Application` from `reme.app`. Its [default.yaml](../../../flowllm/builtin/config/default.yaml) selects `machine` in the `flowllm.plugins` group. Inspect the [entry point](../../../pyproject.toml) and [manifest](../../../flowllm/plugins/machine/plugin.yaml).
+The [bundled FlowLLM app](../../../flowllm/core/application.py) subclasses `flowllm.Application`. Its [default.yaml](../../../flowllm/builtin/config/default.yaml) selects `machine` in the `flowllm.plugins` group. Inspect the [entry point](../../../pyproject.toml) and [manifest](../../../flowllm/plugins/machine/plugin.yaml).
 
 1. The loader imports `components.local` and `steps.status`. The [Machine component](../../../flowllm/plugins/machine/components/local.py) uses `@register("local")`. The manifest configures one default instance.
 2. The [step](../../../flowllm/plugins/machine/steps/status.py) uses `@register("machine_status_step")` and `machine = Ref(Machine)`. Its `input_model` validates the requested sections. The shared component samples only those sections, caching each for five seconds.
@@ -133,7 +135,7 @@ The [reference app](../../../flowllm/core/application.py) imports `Application` 
 Machine also works with `pip install flowllm` alone. Run `flowllm start` and inspect `flowllm help` from another terminal. The job is enabled but hidden. Stop the service with `flowllm daemon stop`. To publish it locally, set the same private `FLOWLLM_TOKEN` in both terminals, then start the service again.
 
 ```sh
-flowllm start jobs.machine.machine_status.expose=true
+flowllm start jobs.machine_status.expose=true
 ```
 
 In the other terminal, inspect the input and make a request.

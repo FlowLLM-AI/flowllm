@@ -38,4 +38,4 @@ For MCP use `languages` with {} and `greet` with {"name":"Flow","language":"en"}
 
 Keep tokens in the agent’s environment. Published jobs can change when plugins or deployment settings change. Verify both commands after updates. Use `--output` to save a job’s answer if needed.
 
-[Verify agent calls](agents.md) · [Job interfaces](../reference/interfaces.md)
+[Job interfaces](../reference/interfaces.md)

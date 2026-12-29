@@ -12,7 +12,7 @@ function hero(page, t, link) {
     <div class="headline">
       <p class="product">FlowLLM <span>v${page.version}</span></p>
       <h1>${t('One Python app.', '一套 Python 代码')} <span>${t('Four ways to call it.', '四种调用方式')}</span></h1>
-      <p class="lead">${t('FlowLLM is a reference app for reme.app. Define a job once in Python and call it through the CLI, HTTP, MCP or the Python SDK.', 'FlowLLM 是 reme.app 的参考应用。在 Python 里定义一次 Job，就能从终端、HTTP、MCP 或 Python SDK 调用。')}</p>
+      <p class="lead">${t('Define a job once in Python and call it through the CLI, HTTP, MCP or the Python SDK.', '在 Python 里定义一次 Job，就能从终端、HTTP、MCP 或 Python SDK 调用。')}</p>
       <div class="actions"><a class="primary" href="#install">${t('Install FlowLLM', '安装 FlowLLM')}${icon('arrow')}</a>
         ${more('#examples', t('Try the source demo', '体验源码示例'))}</div>
       <p class="platform">${icon('sdk')} Python ${escape(page.python)} <span>·</span> Linux / macOS</p>

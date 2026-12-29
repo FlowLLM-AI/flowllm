@@ -163,4 +163,4 @@ A cancelled job reports `metadata.error.code=cancelled`. A cancellation leaves f
 
 Set `web_assets = "flowdemo:static"` in Python. The package must include `index.html` and its assets. If the earlier service is still running, stop it with `flowdemo daemon stop`. Set `FLOWDEMO_TOKEN`, run `flowdemo start service.web.enabled=true` and open `http://127.0.0.1:8080/`. Sign in as `studio` with the service token. The browser and CLI both use `/jobs/greet` and the same service token. Browser responses include less metadata. See [configuration](configuration.md) and the [web walkthrough](../start/web.md).
 
-[HTTP implementation](https://github.com/agentscope-ai/ReMe/blob/v0.5.0/reme/app/services/http/server.py) · [Built-in jobs](builtin-jobs.md) · [Documentation](../index.md)
+[HTTP implementation](https://github.com/agentscope-ai/ReMe/blob/app-v0.1.0/app/src/services/http.py) · [Built-in jobs](builtin-jobs.md)

@@ -1,10 +1,9 @@
 """The two sample applications share deployment fields and own their component bindings."""
 
 import pytest
-from reme.app import RuntimePlan
 
 from flowdemo import FlowDemo
-from flowllm import FlowLLM
+from flowllm import FlowLLM, RuntimePlan
 
 
 @pytest.mark.parametrize(("application", "kind"), [(FlowLLM, "machine"), (FlowDemo, "greeter")])

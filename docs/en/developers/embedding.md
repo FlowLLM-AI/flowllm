@@ -1,4 +1,4 @@
-# Embed a reme.app application
+# Embed a FlowLLM application
 
 [中文](../../zh/developers/embedding.md)
 
@@ -23,35 +23,29 @@ asyncio.run(main())
 
 The output is `Hello, Flow!`. A long-running host can call `await app.start()` on startup, reuse the instance across requests, and call `await app.close()` on shutdown. Use [app.stream()](../concepts/jobs.md) for streaming jobs.
 
-## Reuse resources opened by the host
+## Reuse a component inside the application
 
-Use `pip install flowllm` or the reference app from the same source checkout. `borrowed` matches components by type and instance name. The host manages their lifecycle.
+An application can reuse one component across calls. This example reads host memory using the Machine plugin included in `FlowLLM`.
 
 ```python
 import asyncio
 from flowllm import FlowLLM
-from flowllm.plugins.machine.components.local import Machine
+
 
 async def main():
-    machine = Machine()
-    await machine.start()
-    try:
-        async with FlowLLM(
-            borrowed={"machine": {"default": machine}},
-        ) as app:
-            result = await app.call("machine_status", sections=["memory"])
-            print(result.answer["sections"]["memory"])
-            assert (await app.call("version")).success
-        assert machine.is_started
-    finally:
-        await machine.close()
+    async with FlowLLM() as app:
+        machine = await app.component("machine")
+        result = await app.call("machine_status", sections=["memory"])
+        print(result.answer["sections"]["memory"])
+        assert machine is await app.component("machine")
+
 
 asyncio.run(main())
 ```
 
-Borrowed instances must be started by the host and match the declared type. The host closes them. A borrowed Machine checks the disk containing its own workspace. For a standalone `Machine()`, this defaults to the host’s working directory. Keep `scheduler=False` for a single query. Only one instance should run schedules for a shared archive.
+The application closes its components when the block exits. For a standalone probe, import `Machine` with `from flowllm.plugins.machine.components import Machine` and use `async with Machine() as machine`. Only one instance should run schedules for a shared archive.
 
-Pass the job name positionally to `call` or `stream` so that `job_name` remains available as a request field. Treat in-process calls as trusted. A public service applies its own exposure and authentication checks.
+Pass the job name positionally to `call` or `stream` so that `job_name` remains available as a request field. Local code can call private jobs. Calls made from an authenticated route inherit the caller’s access within that application. Use a service client to call another application.
 
 ## Connect to a running application
 
@@ -61,7 +55,7 @@ Use an HTTP or MCP client to call a running service from Python. Run `flowdemo s
 import asyncio
 import os
 
-from reme.app.components.service_client import (
+from flowllm.clients import (
     HttpServiceClient,
     MCPServiceClient,
     ServiceClientSettings,
@@ -70,14 +64,21 @@ from reme.app.components.service_client import (
 
 async def main():
     root = (os.getenv("FLOWDEMO_URL") or "http://127.0.0.1:8080").rstrip("/")
-    clients = (
-        HttpServiceClient(settings=ServiceClientSettings(url=root, token_env="FLOWDEMO_TOKEN")),
-        MCPServiceClient(settings=ServiceClientSettings(url=root + "/mcp", token_env="FLOWDEMO_TOKEN")),
-    )
-    for client in clients:
-        async with client:
-            print(await client.list_actions())
-            print(await client.call("greet", name="Flow"))
+    settings = ServiceClientSettings(url=root, token_env="FLOWDEMO_TOKEN")
+    async with HttpServiceClient(settings=settings) as http:
+        print(await http.list_actions())
+        async for chunk in http.stream("greet", name="Flow"):
+            if chunk.event == "done":
+                result = chunk.data
+                print(result.answer if result.success else result.metadata["error"])
+            else:
+                print(chunk.data)
+
+    settings = ServiceClientSettings(url=root + "/mcp", token_env="FLOWDEMO_TOKEN")
+    async with MCPServiceClient(settings=settings) as mcp:
+        print(await mcp.list_actions())
+        reply = await mcp.call("greet", name="Flow")
+        print(reply.structured_content, reply.content)
 
 
 asyncio.run(main())
@@ -86,12 +87,14 @@ asyncio.run(main())
 | Client | `list_actions()` | `call()` |
 | --- | --- | --- |
 | `HttpServiceClient` | `list[dict]` of job summaries. A failed `help` raises `FlowError`. | Use the job name. Check `Response.success` and `metadata["error"]` for a job failure. |
-| `MCPServiceClient` | `list[str]` with published tool names, including any prefix | Use the listed name. Returns structured content (`dict` or `None`). Tool errors raise exceptions. |
+| `MCPServiceClient` | `list[str]` with published tool names, including any prefix | Use the listed name. Returns a `CallToolResult` with `content` (such as text or images) and optional `structured_content`. Tool errors raise exceptions. |
+
+HTTP `stream()` yields a `JobChunk` for each `ctx.emit()` and ends with a `done` chunk carrying a `Response`. The example only sends `done`. If the event stream ends without it, the client raises `FlowError("incomplete_stream")`.
 
 Both clients explicitly select the remote service’s token variable. By default, they send no token. Connection failures raise exceptions. Stop the service with `flowdemo daemon stop`.
 
 For a [Step](../concepts/steps.md) that calls another service, declare `Ref(BaseServiceClient)` and configure a `service_client` component. Choose `backend: http` or `backend: mcp` to match the built-in registrations `@register("http")` and `@register("mcp")`.
 
-The worker uses `daemon_client` for its private connection to the daemon. It supplies a running `LocalDaemonClient` to management steps through `Ref(BaseDaemonClient)`. This connection needs no separate port or token configuration.
+The worker uses `daemon_client` for its private connection to the daemon. It passes a running client to `Application(daemon_client=...)` and closes it when the worker exits. This connection needs no separate port or token configuration.
 
-[Develop plugins](plugins.md) · [Application source](https://github.com/agentscope-ai/ReMe/blob/v0.5.0/reme/app/core/application.py) · [Documentation](../index.md)
+[Application source](../../../flowllm/core/application.py)

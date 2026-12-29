@@ -58,7 +58,7 @@ flowllm manage_jobs action=stats name=version
 默认服务不公开 `machine_status`。如果前面的服务仍在运行，请在启动目录执行 `flowllm daemon stop`。在两个终端中设置相同的 `FLOWLLM_TOKEN`，然后在终端 A 启动本地服务并开放主机指标。
 
 ```sh
-flowllm start jobs.machine.machine_status.expose=true
+flowllm start jobs.machine_status.expose=true
 ```
 
 在终端 B 进入同一启动目录，读取指标，检查结束后停止服务。
@@ -74,7 +74,7 @@ flowllm daemon stop
 
 ```python
 import asyncio
-from reme.app import Application
+from flowllm import Application
 
 async def report(event):
     print(event.type, event.origin["execution_id"])
@@ -89,4 +89,4 @@ asyncio.run(main())
 
 可订阅 `job.started`、`job.succeeded`、`job.failed`、`job.cancelled` 等事件。`subscribe` 返回取消订阅的函数。事件队列有容量限制，处理超时和队列满都可能造成漏报。要确认任务最终结果，回查任务记录。
 
-[事件分发实现](https://github.com/agentscope-ai/ReMe/blob/v0.5.0/reme/app/core/events.py) · [错误码](../reference/interfaces.md) · [文档首页](../index.md)
+[事件分发实现](https://github.com/agentscope-ai/ReMe/blob/app-v0.1.0/app/src/core/events.py) · [错误码](../reference/interfaces.md)

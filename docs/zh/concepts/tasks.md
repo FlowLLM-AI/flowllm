@@ -4,7 +4,7 @@
 
 [News 计数](../start/news.md)可以直接随请求返回。耗时计算需要独立进程和任务 ID 时再用 Task。下面的计数器运行在一个单独的应用中。
 
-[Task](https://github.com/agentscope-ai/ReMe/blob/v0.5.0/reme/app/task/runner.py) 在独立进程里执行同步 Python 代码。手动运行时终端等待结果。定时执行时由内部 Job 向运行中的守护进程提交。
+顶层 [Task](https://github.com/agentscope-ai/ReMe/blob/app-v0.1.0/app/src/task/runner.py) 在独立进程里执行同步 Python 代码。手动运行时终端等待结果。定时执行时由内部 Job 向运行中的守护进程提交。
 
 请在 Linux 或 macOS 上执行 Task。启动方依靠 POSIX 进程组一起停止 Task 和它创建的子进程。
 
@@ -16,7 +16,7 @@
 import sys
 import time
 
-from reme.app import Application, BaseStep, BaseTask, Request, register
+from flowllm import Application, BaseStep, BaseTask, Request, register
 from pydantic import Field
 
 
@@ -35,6 +35,15 @@ class Counter(BaseTask):
             ctx.report(step=step)
             time.sleep(0.1)
         return {"done": ctx.request.steps}
+
+
+@register("count_pair")
+class CountPair(BaseTask):
+    input_model = Count
+    direct = True
+
+    def execute(self, ctx):
+        return [ctx.run_task("counter", args=ctx.request.model_dump()) for _ in range(2)]
 
 
 @register("submit_count")
@@ -62,6 +71,14 @@ python -c 'from counter_app import CounterApp; CounterApp.cli()' task counter st
 
 确认 `result.done` 为 `2`。Ctrl+C 可停止本机任务。服务重启或关闭不影响它。
 
+父任务可以通过 `ctx.run_task` 同步调用另一个已注册的 Task。试着在同一进程中连续运行两次计数器。
+
+```sh
+python -c 'from counter_app import CounterApp; CounterApp.cli()' task count_pair steps=2
+```
+
+父任务直接拿到每次调用的返回值。子任务各有自己的任务 ID 和目录，进度中带有 `parent_task_id`。子任务继承父任务的取消信号和调用权限，只有顶层任务拥有独立的进程和生命周期。
+
 ## 3. 通过调度提交
 
 保存为 `counter.yaml`。可选的 `manage_task` 允许客户端查看和停止托管任务。运行本例前请在两个终端设置相同的私有 `COUNTER_TOKEN`。
@@ -72,7 +89,7 @@ jobs:
     expose: false
     steps:
       - backend: submit_count
-  builtin.manage_task:
+  manage_task:
     expose: true
 schedules:
   count_every_minute:

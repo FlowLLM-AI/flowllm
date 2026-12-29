@@ -16,7 +16,7 @@ news = "flowdemo.plugins.news"
 news = "flowdemo.plugins.news"
 ```
 
-插件从 `reme.app` 导入类型，直接依赖 `reme-ai[core]`。两个入口指向同一个插件。安装包包含 `plugin.yaml`，包入口按需导入应用，FlowLLM 加载 News 时无需导入问候代码。用 `FlowLLM.plugin_group()` 可以查看入口组名。框架会把应用名中的连字符换成下划线，例如 `finance-mcp` 从 `finance_mcp.plugins` 发现插件。
+插件从 `flowllm` 导入类型，直接依赖 `flowllm`。两个入口指向同一个插件。安装包包含 `plugin.yaml`，包入口按需导入应用，FlowLLM 加载 News 时无需导入问候代码。用 `FlowLLM.plugin_group()` 可以查看入口组名。框架会把应用名中的连字符换成下划线，例如 `finance-mcp` 从 `finance_mcp.plugins` 发现插件。
 
 打包时加入插件清单、FlowDemo 默认配置和网页资源。
 
@@ -35,7 +35,7 @@ flowdemo = ["builtin/config/default.yaml", "static/index.html", "static/assets/*
 
 from collections import Counter
 
-from reme.app import BaseComponent, register
+from flowllm import BaseComponent, register
 
 
 @register("sources")
@@ -46,12 +46,14 @@ class SourceCounter(BaseComponent):
         return dict(Counter(sources))
 ```
 
+在 `flowdemo/plugins/news/components/__init__.py` 中加入 `from .counter import SourceCounter` 和 `__all__ = ["SourceCounter"]`，Step 就能直接从组件包导入这个类。
+
 `flowdemo/plugins/news/steps/report.py`
 
 ```python
-from reme.app import BaseStep, Ref, Request, register
+from flowllm import BaseStep, Ref, Request, register
 
-from ..components.counter import SourceCounter
+from ..components import SourceCounter
 
 
 class Report(Request):
@@ -110,7 +112,7 @@ flowdemo daemon stop
 
 ## 4. 依赖和覆盖
 
-其他插件需要这些任务时可声明 `requires: [news]`。依赖会完整启用，包括已开启的时间表。重复依赖只加载一次。依赖缺失、循环依赖或选中重复入口会导致预检失败。两个已启用插件都定义了 `news_report` 时，即使只开放了一个，也要用完整名 `news.news_report` 调用。把下面的配置保存为 `private-news.yaml`，启动任一应用时传入 `config=private-news.yaml`。继承 `default` 能保留 FlowDemo 的问候功能或 FlowLLM 的 Machine 插件。两个应用都会加载 News，`news_report` 仅供内部调用，对 CLI、HTTP 和 MCP 隐藏。
+其他插件需要这些任务时可声明 `requires: [news]`。依赖会完整启用，包括已开启的时间表。重复依赖只加载一次。依赖缺失、循环依赖或选中重复入口会导致预检失败。两个已启用插件都定义了 `news_report` 时，即使只开放了一个，预检也会失败。请给 Job 起不同的名字，或者只启用其中一个插件。把下面的配置保存为 `private-news.yaml`，启动任一应用时传入 `config=private-news.yaml`。继承 `default` 能保留 FlowDemo 的问候功能或 FlowLLM 的 Machine 插件。两个应用都会加载 News，`news_report` 仅供内部调用，对 CLI、HTTP 和 MCP 隐藏。
 
 ```yaml
 extends:
@@ -118,13 +120,13 @@ extends:
 plugins:
   - news
 jobs:
-  news.news_report:
+  news_report:
     expose: false
 ```
 
 ## 用 Machine 看插件如何工作
 
-[参考应用](../../../flowllm/core/application.py)从 `reme.app` 导入 `Application`。[default.yaml](../../../flowllm/builtin/config/default.yaml) 在 `flowllm.plugins` 入口组中选择 `machine`。可以对照[入口声明](../../../pyproject.toml)和[插件清单](../../../flowllm/plugins/machine/plugin.yaml)看加载过程。
+[内置应用](../../../flowllm/core/application.py)继承 `flowllm.Application`。[default.yaml](../../../flowllm/builtin/config/default.yaml) 在 `flowllm.plugins` 入口组中选择 `machine`。可以对照[入口声明](../../../pyproject.toml)和[插件清单](../../../flowllm/plugins/machine/plugin.yaml)看加载过程。
 
 1. 加载器导入 `components.local` 和 `steps.status`。[Machine 组件](../../../flowllm/plugins/machine/components/local.py)使用 `@register("local")` 注册，清单为它配置一个默认实例。
 2. [Step](../../../flowllm/plugins/machine/steps/status.py) 使用 `@register("machine_status_step")` 注册，`machine = Ref(Machine)` 注入已启动的实例。`input_model` 校验请求的指标列表。共享组件按需采样，每类结果缓存五秒。
@@ -133,7 +135,7 @@ jobs:
 只安装发布包 `pip install flowllm` 也能使用 Machine。启动 `flowllm start` 后，从另一终端运行 `flowllm help`，此时 Job 已启用，但对外不可见。执行 `flowllm daemon stop` 停服。若要在本地开放查询，在两个终端中设置相同的私密 `FLOWLLM_TOKEN`，再重启服务。
 
 ```sh
-flowllm start jobs.machine.machine_status.expose=true
+flowllm start jobs.machine_status.expose=true
 ```
 
 在另一个终端查看参数并调用。

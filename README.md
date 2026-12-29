@@ -3,7 +3,7 @@
 </h1>
 
 <p align="center">
-  <strong>Reference application and machine metrics plugin for the reme.app framework.</strong>
+  <strong>A Python framework for building applications with jobs, components and plugins.</strong>
 </p>
 
 <p align="center">
@@ -24,7 +24,7 @@
 
 How do you turn a Python function into a command, an HTTP endpoint and a tool an agent can call?
 
-**FlowLLM** is a reference application built on `reme.app`. Its Machine plugin shows how to collect host metrics and control which jobs clients can call. The repository includes **FlowDemo**, a smaller app you can edit. Follow its `greet` job from the request to the Python code that returns `Hello, Flow!`.
+**FlowLLM** is a Python application framework. Define a job once and call it from the CLI, HTTP, MCP or Python. Its Machine plugin shows how to collect host metrics and control which jobs clients can call. The repository includes **FlowDemo**, a smaller app you can edit. Follow its `greet` job from the request to the Python code that returns `Hello, Flow!`.
 
 <img src="https://raw.githubusercontent.com/flowllm-ai/flowllm/main/docs/figure/flowllm-design-animated.svg" width="100%" alt="CLI, HTTP and MCP call the FlowDemo service. The SDK calls the same greet job in process.">
 
@@ -205,7 +205,7 @@ class GreetStep(BaseStep):
     input_model = GreetRequest
     greeter = Ref(Greeter)
 
-    async def execute(self, ctx):
+    async def execute(self, ctx: JobContext[GreetRequest]):
         return self.greeter.greet(ctx.request.name, ctx.request.language)
 ```
 
@@ -253,8 +253,8 @@ Expect `{"A": 2, "B": 1}`. The plugin comes from the example package you install
 
 ## Related projects
 
-- **[Finance MCP](https://github.com/FlowLLM-AI/finance-mcp)** [uses `reme.app`](https://github.com/FlowLLM-AI/finance-mcp/blob/main/finance_mcp/core/application.py) to download CLS news and Binance spot candles to local files.
-- **[AxonX](https://github.com/FlowLLM-AI/AxonX)** [uses `reme.app`](https://github.com/FlowLLM-AI/AxonX/blob/main/axonx/core/application.py) to launch quantitative research tasks and lets you compare backtest results in Studio.
+- **[Finance MCP](https://github.com/FlowLLM-AI/finance-mcp)** [uses `flowllm`](https://github.com/FlowLLM-AI/finance-mcp/blob/main/finance_mcp/core/application.py) to download CLS news and Binance spot candles to local files.
+- **[AxonX](https://github.com/FlowLLM-AI/AxonX)** [uses `flowllm`](https://github.com/FlowLLM-AI/AxonX/blob/main/axonx/core/application.py) to launch quantitative research tasks and lets you compare backtest results in Studio.
 
 ## Contributing
 

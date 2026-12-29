@@ -17,6 +17,7 @@ function textContent(node) {
 // Track links as the browser resolves them, including the project path on GitHub Pages.
 function inspect(path) {
   const page = { path, drawer: [], groups: [], current: [], directory: [], article: new Set(), refs: [], blocks: [], inline: new Set(), sections: [], ids: new Set(), sidebar: new Set(), pager: new Set(), tabs: new Set() }
+  page.shortcuts = new Set()
   const base = new URL(path, site)
   function visit(node, nav) {
     const attrs = Object.fromEntries((node.attrs ?? []).map(({ name, value }) => [name, value]))
@@ -75,6 +76,15 @@ function inspect(path) {
         const to = decodeURIComponent(url.pathname.slice(site.pathname.length))
         page.refs.push([to, decodeURIComponent(url.hash.slice(1))])
         if (attrs.rel === 'alternate') page.translation = to
+        if (node.tagName === 'a' && to === page.translation) assert.equal(attrs.class, 'locale', path)
+        // A single reference or an inline link can explain the current example.
+        const parent = node.parentNode
+        if (node.tagName === 'a' && !url.hash && parent.tagName === 'p' && parent.parentNode.tagName === 'article') {
+          const row = parent.childNodes
+          if (row.length > 1 && row.every(child => child.tagName === 'a' || /^\s*·\s*$/.test(child.value))) {
+            page.shortcuts.add(to)
+          }
+        }
         if (node.tagName === 'a' && attrs.class === 'locale') {
           assert.ok(attrs['aria-label'], path)
           page.switchTo = [to, attrs.hreflang]
@@ -207,7 +217,7 @@ test('install examples use pip directly and leave dependency versions to the pac
     for (const code of [...page.blocks, ...page.inline]) {
       assert.doesNotMatch(code, /\b(?:python[\d.]*\s+-m|uv)\s+pip\b/, page.path)
       assert.doesNotMatch(code, /\bpip install\b[^\n]*(?:==|~=|[<>]=?)\d/, page.path)
-      assert.doesNotMatch(code, /\breme-ai(?:\[core\])?(?:==|~=|[<>]=?)\d/, page.path)
+      assert.doesNotMatch(code, /\b(?:reme-ai|reme\.app|reme_app)\b/, page.path)
     }
   }
 })
@@ -355,6 +365,9 @@ test('five tabs own every page, sidebar group, directory link and adjacent pair'
         assert.deepEqual([...page.sidebar], paths, path)
         assert.deepEqual([...page.pager], [paths[i-1], paths[i+1]].filter(Boolean), path)
         assert.deepEqual(page.current, [path], path)
+        for (const target of [overview.path, ...page.pager]) {
+          assert.ok(!page.shortcuts.has(target), `Duplicate navigation from ${page.path} to ${target}`)
+        }
       }
     }
   }
@@ -449,7 +462,7 @@ test('developer examples match the application and plugin sources in both langua
 test('the troubleshooting guide enables machine_status before sampling and stops the service', () => {
   for (const prefix of ['', 'zh/']) {
     const { blocks, inline } = pages.get(prefix + 'guide/troubleshooting/')
-    const start = blocks.indexOf('flowllm start jobs.machine.machine_status.expose=true')
+    const start = blocks.indexOf('flowllm start jobs.machine_status.expose=true')
     assert.ok(start >= 0)
     assert.ok(inline.has('FLOWLLM_TOKEN'))
     assert.match(blocks[start + 1], /^flowllm machine_status .*\nflowllm daemon stop$/)
@@ -466,7 +479,7 @@ test('both editions share runnable News commands and keep Machine private by def
       assert.ok(pages.get(prefix).blocks.includes(command))
     }
     assert.ok(news.blocks.includes('flowllm start \'plugins=["machine","news"]\''))
-    assert.ok(machine.blocks.includes('flowllm start jobs.machine.machine_status.expose=true'))
+    assert.ok(machine.blocks.includes('flowllm start jobs.machine_status.expose=true'))
     assert.ok(machine.blocks.at(-1).endsWith('flowllm daemon stop'))
   }
 })

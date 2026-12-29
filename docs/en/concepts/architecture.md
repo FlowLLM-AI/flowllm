@@ -4,7 +4,7 @@
 
 Follow the [source example](../start/quickstart.md#install-from-source-and-try-flowdemo) below, or use [Machine](../guide/machine.md) to trace a job in the published application. Both rely on the same application framework.
 
-[FlowDemo](../../../examples/flowdemo/core/application.py) uses one `Greeter` component for two jobs. `languages` lists supported languages and `greet` returns a greeting in the chosen language. Both jobs belong to the same [Application](https://github.com/agentscope-ai/ReMe/blob/v0.5.0/reme/app/core/application.py).
+[FlowDemo](../../../examples/flowdemo/core/application.py) uses one `Greeter` component for two jobs. `languages` lists supported languages and `greet` returns a greeting in the chosen language. Both jobs belong to the same [Application](../../../flowllm/core/application.py).
 
 The CLI and HTTP clients call `/jobs/greet`. MCP clients reach the same service at `/mcp`. The Python SDK can call the application directly in the current process.
 
@@ -27,10 +27,10 @@ Steps in a job share validated input and intermediate values. [Response metadata
 
 ## How the application comes together
 
-1. **Registration.** When building or restoring a plan, the framework loads the module paths in `builtin.backends` and each enabled [plugin](../developers/plugins.md) manifest’s `backends`. The application supplies module objects through `Application.backends`. Each app collects only classes defined and marked with `@register` in the selected modules.
+1. **Registration.** When building or restoring a plan, the framework registers its built-in backends and loads the modules in each enabled [plugin](../developers/plugins.md) manifest’s `backends`. The application supplies module objects through `Application.backends`. Each app collects only classes defined and marked with `@register` in the selected modules.
 2. **Assembly.** The framework merges configuration, freezes the registry, and resolves component dependencies and step references. Cycles and type mismatches fail early.
 3. **Startup.** Dependencies start first. Instances with scheduling enabled also start interval and cron timers.
-4. **Shutdown.** The framework stops scheduling and event delivery, then closes components in reverse startup order. The host closes borrowed resources.
+4. **Shutdown.** The framework stops scheduling and event delivery, then closes components in reverse startup order. Each instance owns its component graph.
 
 ## Choose how to run
 
@@ -41,4 +41,4 @@ Steps in a job share validated input and intermediate values. [Response metadata
 | Call from an existing program | `async with FlowDemo() as app` | The host manages the instance. By default it opens no port and starts no scheduler. |
 | Compute in a separate process | `flowdemo task help` lists directly callable tasks | Manual tasks follow the CLI. A scheduled task follows its daemon and can survive a worker restart. |
 
-[Steps and components](steps.md) · [Process model](../guide/deployment.md) · [Documentation](../index.md)
+[Process model](../guide/deployment.md)

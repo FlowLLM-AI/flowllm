@@ -19,7 +19,7 @@ class GreetStep(BaseStep):
     input_model = GreetRequest
     greeter = Ref(Greeter)
 
-    async def execute(self, ctx):
+    async def execute(self, ctx: JobContext[GreetRequest]):
         return self.greeter.greet(ctx.request.name, ctx.request.language)
 ```
 
@@ -27,10 +27,12 @@ class GreetStep(BaseStep):
 
 ## 声明应用
 
-[应用入口](../../../examples/flowdemo/core/application.py)通过 `backends` 选择实现模块。框架收集模块里直接定义并使用装饰器的类。`__all__` 控制普通 Python 导出。从 `reme.app` 导入 `Application`。命令行入口直接指向 `flowdemo:FlowDemo.cli`。
+[应用入口](../../../examples/flowdemo/core/application.py)通过 `backends` 选择实现模块。框架收集模块里直接定义并使用装饰器的类。`__all__` 控制普通 Python 导出。从 `flowllm` 导入 `Application`。命令行入口直接指向 `flowdemo:FlowDemo.cli`。
+
+新应用继承 `flowllm.Application`，自行选择插件、默认配置和工作目录。`flowllm.FlowLLM` 是自带 Machine 插件的内置应用。
 
 ```python
-from reme.app import Application
+from flowllm import Application
 
 from .._version import __version__
 from .components import greeter
@@ -86,11 +88,12 @@ curl --json '{"name":"Flow"}' "${FLOWDEMO_URL:-http://127.0.0.1:8080}/jobs/greet
 
 ## 用 FlowDemo 创建自己的应用
 
-新应用直接依赖 `reme-ai[core]`。
+新应用直接依赖 `flowllm`。
 
 1. 新建项目目录 `myapp/`，把 [FlowDemo](../../../examples/) 的 `pyproject.toml`、`README.md` 和内层 `flowdemo/` 包复制进去。把内层包改名为 `myapp/`。如果只保留问候功能，删除 `myapp/plugins/`、两份插件入口声明和 News 的包资源声明。
-2. 如果保留 News，先移除 `flowllm.plugins` 入口，避免重复发布同名插件。在 `pyproject.toml`、`myapp/core/application.py` 和 `myapp/__init__.py` 中把 `flowdemo` 改为 `myapp`，`FlowDemo` 改为 `MyApp`。命令行入口为 `myapp:MyApp.cli`。在 `myapp/_version.py` 设置版本号，在 `MyApp` 设置 Logo，在 `myapp/builtin/config/default.yaml` 设置默认配置。应用名决定了 `MYAPP_TOKEN`、`MYAPP_URL` 和 `myapp.plugins` 入口组。
-3. 在含有 `pyproject.toml` 的新项目目录中运行以下命令。
+2. 如果保留 News，先移除 `flowllm.plugins` 入口，避免重复发布同名插件。在 `pyproject.toml`、`myapp/core/application.py`、`myapp/__init__.py`、`myapp/__init__.pyi` 和 `myapp/_exports.py` 中把 `flowdemo` 改为 `myapp`，`FlowDemo` 改为 `MyApp`。
+3. 确认命令行入口为 `myapp:MyApp.cli`。在 `myapp/_version.py` 设置版本号，在 `MyApp` 设置 Logo，在 `myapp/builtin/config/default.yaml` 设置默认配置。应用名决定了 `MYAPP_TOKEN`、`MYAPP_URL` 和 `myapp.plugins` 入口组。
+4. 在含有 `pyproject.toml` 的新项目目录中运行以下命令。
 
 ```sh
 pip install -e .
@@ -106,4 +109,4 @@ myapp daemon stop
 
 看到 `你好，Flow！` 后，就可以在 `myapp/core/components/` 和 `myapp/core/steps/` 里分别写自己的组件和 Step，在 `myapp/builtin/config/default.yaml` 里组装 Job。
 
-下一步 → [编写 Skill](../guide/skill.md) · [文档首页](../index.md)
+下一步 → [编写 Skill](../guide/skill.md)

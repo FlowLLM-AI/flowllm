@@ -60,7 +60,7 @@ Use `ctx.request` for validated input, `ctx.values` for intermediate results and
 Components can use `Ref` too. Save this example as `examples/flowdemo/core/components/reporter.py`. Its `Settings` model validates the report title.
 
 ```python
-from reme.app import BaseComponent, Ref, Settings, register
+from flowllm import BaseComponent, Ref, Settings, register
 
 from .greeter import Greeter
 
@@ -87,4 +87,4 @@ components:
         title: Daily
 ```
 
-[Jobs and schedules](jobs.md) · [Configuration](../reference/configuration.md)
+[Configuration](../reference/configuration.md)

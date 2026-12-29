@@ -10,7 +10,8 @@ import pytest
 from fastmcp import Client
 
 from flowdemo import FlowDemo
-from flowllm import FlowLLM
+from flowllm import FlowLLM, Response
+from flowllm.clients import HttpServiceClient, MCPServiceClient, ServiceClientSettings
 
 ARGS = {"name": "Flow"}
 
@@ -65,7 +66,7 @@ if sys.argv[1] == "flowllm":
 def test_documented_news_override_keeps_host_defaults(tmp_path, language):
     guide = Path(__file__).resolve().parents[2] / "docs" / language / "developers/plugins.md"
     examples = re.findall(r"```yaml\n(.*?)```", guide.read_text(encoding="utf-8"), re.DOTALL)
-    (override,) = [block for block in examples if "news.news_report:" in block]
+    (override,) = [block for block in examples if "extends:" in block and "news_report:" in block]
     config = tmp_path / "private-news.yaml"
     config.write_text(override, encoding="utf-8")
 
@@ -106,25 +107,32 @@ def test_news_across_interfaces(serve, name):
         asyncio.run(check_tools())
 
 
-async def check_mcp(url, token):
-    async with Client(url, auth=token) as client:
-        assert {tool.name for tool in await client.list_tools()} == {
-            "version",
-            "help",
-            "health_check",
-            "greet",
-            "languages",
-        }
-        result = await client.call_tool("greet", ARGS)
+async def check_clients(root):
+    expected = {"version", "help", "health_check", "greet", "languages"}
+    settings = ServiceClientSettings(url=root, token_env="FLOWDEMO_CLIENT_TOKEN")
+    async with HttpServiceClient(settings=settings) as http:
+        assert {item["name"] for item in await http.list_actions()} == expected
+        check_greeting((await http.call("greet", **ARGS)).model_dump())
+        (done,) = [chunk async for chunk in http.stream("greet", **ARGS)]
+        assert done.event == "done"
+        assert isinstance(done.data, Response)
+        check_greeting(done.data.model_dump())
+
+    settings = ServiceClientSettings(url=root + "/mcp", token_env="FLOWDEMO_CLIENT_TOKEN")
+    async with MCPServiceClient(settings=settings) as mcp:
+        assert set(await mcp.list_actions()) == expected
+        result = await mcp.call("greet", **ARGS)
+        assert result.content
         check_greeting(result.structured_content)
-        languages = await client.call_tool("languages", {})
+        languages = await mcp.call("languages")
         assert languages.structured_content is not None
         assert languages.structured_content["answer"] == ["en", "zh"]
 
 
 @pytest.mark.parametrize("options", [(), ("service.token_env=DEMO_TOKEN",)])
-def test_demo_across_interfaces(serve, tmp_path, options):
+def test_demo_across_interfaces(serve, tmp_path, options, monkeypatch):
     token = "demo-token"
+    monkeypatch.setenv("FLOWDEMO_CLIENT_TOKEN", token)
     with serve(
         "flowdemo",
         *options,
@@ -141,7 +149,7 @@ def test_demo_across_interfaces(serve, tmp_path, options):
         invalid = http.post("/jobs/greet", json={"typo": "Flow"})
         assert invalid.status_code == 422
         assert invalid.json()["metadata"]["error"]["code"] == "invalid_request"
-        asyncio.run(check_mcp(str(http.base_url.join("/mcp")), token))
+        asyncio.run(check_clients(str(http.base_url).rstrip("/")))
 
         local = cli("run", "help", "name=greet")
         remote = cli("help", "name=greet")

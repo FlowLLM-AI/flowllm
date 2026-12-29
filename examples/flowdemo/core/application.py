@@ -1,6 +1,6 @@
-"""A bilingual greeting application built with reme.app."""
+"""A bilingual greeting application built with FlowLLM."""
 
-from reme.app import Application
+from flowllm import Application
 
 from .._version import __version__
 from .components import greeter

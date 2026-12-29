@@ -38,4 +38,4 @@ description: 需要用指定语言问候某人时使用 FlowDemo。
 
 令牌放在 Agent 的环境变量中。更新插件或部署配置后，重新核对这两条命令是否开放。需要保存任务答案时可以用 `--output`。
 
-[核对 Agent 调用](agents.md) · [任务接口](../reference/interfaces.md)
+[任务接口](../reference/interfaces.md)

@@ -103,9 +103,9 @@ flowllm start workspace.root=.flowllm service.host=127.0.0.1 service.port=8080
 管理工具默认不公开。为服务端和管理终端设置相同的 `FLOWLLM_TOKEN`。本地试用可用 `openssl rand -hex 32` 生成临时值。令牌不要写入配置文件或提交到 Git。
 
 ```sh
-flowllm start jobs.builtin.manage_service.expose=true \
-  jobs.machine.machine_status.expose=true \
-  jobs.builtin.manage_jobs.expose=true
+flowllm start jobs.manage_service.expose=true \
+  jobs.machine_status.expose=true \
+  jobs.manage_jobs.expose=true
 ```
 
 **管理终端**
@@ -167,4 +167,4 @@ Worker 重启期间可使用返回的 ID 执行 `flowllm daemon status restart_i
 
 使用自定义工作区时，带上原来的 `workspace.root=...` 或 `config=app.yaml`。工作进程重启不会终止托管任务。关闭守护进程会结束托管任务，手动任务仍由自己的 CLI 管理。
 
-[故障排查](troubleshooting.md) · [管理参数表](../reference/builtin-jobs.md) · [文档首页](../index.md)
+[管理参数表](../reference/builtin-jobs.md)

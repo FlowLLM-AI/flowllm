@@ -38,7 +38,7 @@ news = flowdemo.plugins.news
     }
 
 
-@pytest.mark.parametrize("extra", ["flowllm/__init__.py", "examples/README.md", "reme/app/config.py"])
+@pytest.mark.parametrize("extra", ["flowllm/__init__.py", "examples/README.md", "reme_app/config.py"])
 def test_foreign_package_rejected(tmp_path, example, extra):
     check_contents(tmp_path, "flowdemo", "flowdemo.dist-info", example)
     with pytest.raises(ValueError, match="Unexpected flowdemo contents"):
@@ -69,7 +69,7 @@ def test_damaged_source_assets_rejected(tmp_path, example):
     [
         ("flowdemo/__init__.py", "Unexpected flowllm contents"),
         ("examples/flowdemo/static/index.html", "Unexpected flowllm contents"),
-        ("flowllm/app/__init__.py", "The framework belongs to reme-ai"),
+        ("flowllm/app/__init__.py", "The framework belongs to reme-app"),
     ],
 )
 def test_release_contains_no_examples_or_framework(tmp_path, foreign, message):

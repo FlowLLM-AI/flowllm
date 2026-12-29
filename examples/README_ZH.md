@@ -2,15 +2,15 @@
 
 [English](README.md)
 
-FlowDemo 是用 `reme.app` 开发的双语问候应用。`languages` 和 `greet` 两个 Job 共用一个 [Greeter 组件](flowdemo/core/components/greeter.py)和一份[应用配置](flowdemo/builtin/config/default.yaml)。
+FlowDemo 是用 `flowllm` 开发的双语问候应用。`languages` 和 `greet` 两个 Job 共用一个 [Greeter 组件](flowdemo/core/components/greeter.py)和一份[应用配置](flowdemo/builtin/config/default.yaml)。
 
-**源码示例。** `pip install flowllm` 只安装参考应用。要同时安装两个应用，参见[源码安装](../docs/zh/start/quickstart.md)。已有仓库源码时，下面的命令只安装示例包，包含可选的 News 插件。如果 FlowLLM 正在使用 8080 端口，请先到它的启动目录执行 `flowllm daemon stop`。
+下面的命令从本地源码安装 FlowDemo 和可选的 News 插件。如果环境中没有兼容的 `flowllm`，pip 会自动安装。要同时修改两个项目，参见[源码安装指南](../docs/zh/start/quickstart.md)。
 
 ![FlowDemo 的问候任务有 CLI、HTTP、MCP 和 Python SDK 四个调用入口](../docs/figure/flowllm-design-animated.svg)
 
 ## 快速开始
 
-在 Linux 或 macOS 上打开两个终端，使用同一个 Python 3.11+ 环境。安装 FlowDemo 时会自动安装 `reme-ai[core]`。
+在 Linux 或 macOS 上打开两个终端，使用同一个 Python 3.11+ 环境。如果 FlowLLM 正在使用 8080 端口，请先到它的启动目录执行 `flowllm daemon stop`。
 
 **1. 从 FlowLLM 仓库根目录安装**
 

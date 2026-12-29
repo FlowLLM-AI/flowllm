@@ -13,7 +13,7 @@
 在本机的私有环境里，按[鉴权指南](deployment.md)在两个终端设置相同的 `FLOWLLM_TOKEN`。持有有效令牌的客户端可以访问全部已公开的 Job。在终端 A 为本次运行开放主机指标。
 
 ```sh
-flowllm start jobs.machine.machine_status.expose=true
+flowllm start jobs.machine_status.expose=true
 ```
 
 在终端 B 使用相同的目录和 Python 环境。

@@ -3,7 +3,7 @@
 </h1>
 
 <p align="center">
-  <strong>reme.app 框架的参考应用，内置主机指标插件。</strong>
+  <strong>用 Job、组件和插件构建应用的 Python 框架。</strong>
 </p>
 
 <p align="center">
@@ -24,7 +24,7 @@
 
 写好一个 Python 函数，怎样让人能在终端调用，让应用能用 HTTP 调用，也让 Agent 能把它当作工具？
 
-**FlowLLM** 是基于 `reme.app` 的参考应用。自带的 Machine 插件展示了如何采集主机指标，以及如何控制哪些 Job 对外开放。仓库里还有一个更小的应用 **FlowDemo**，你可以从一句 `Hello, Flow!` 追到处理请求的 Python 代码，改完马上验证。
+**FlowLLM** 是一个 Python 应用框架。定义一次 Job，就可以通过 CLI、HTTP、MCP 或 Python 调用。自带的 Machine 插件展示了如何采集主机指标，以及如何控制哪些 Job 对外开放。仓库里还有一个更小的应用 **FlowDemo**，你可以从一句 `Hello, Flow!` 追到处理请求的 Python 代码，改完马上验证。
 
 <img src="docs/figure/flowllm-design-animated.svg" width="100%" alt="CLI、HTTP 和 MCP 调用 FlowDemo 服务，SDK 在当前进程运行同一个问候 Job。">
 
@@ -205,7 +205,7 @@ class GreetStep(BaseStep):
     input_model = GreetRequest
     greeter = Ref(Greeter)
 
-    async def execute(self, ctx):
+    async def execute(self, ctx: JobContext[GreetRequest]):
         return self.greeter.greet(ctx.request.name, ctx.request.language)
 ```
 
@@ -253,8 +253,8 @@ flowllm daemon stop
 
 ## 相关项目
 
-- **[Finance MCP](https://github.com/FlowLLM-AI/finance-mcp)** [基于 `reme.app` 构建](https://github.com/FlowLLM-AI/finance-mcp/blob/main/finance_mcp/core/application.py)，可将财联社快讯和 Binance 现货分钟线下载到本地。
-- **[AxonX](https://github.com/FlowLLM-AI/AxonX)** [通过 `reme.app` 启动量化研究任务](https://github.com/FlowLLM-AI/AxonX/blob/main/axonx/core/application.py)，支持在 Studio 中比较回测结果。
+- **[Finance MCP](https://github.com/FlowLLM-AI/finance-mcp)** [基于 `flowllm` 构建](https://github.com/FlowLLM-AI/finance-mcp/blob/main/finance_mcp/core/application.py)，可将财联社快讯和 Binance 现货分钟线下载到本地。
+- **[AxonX](https://github.com/FlowLLM-AI/AxonX)** [通过 `flowllm` 启动量化研究任务](https://github.com/FlowLLM-AI/AxonX/blob/main/axonx/core/application.py)，支持在 Studio 中比较回测结果。
 
 ## 参与贡献
 

@@ -2,7 +2,7 @@
 
 [中文](../zh/index.md)
 
-FlowLLM is a reference app for `reme.app`. Install it from PyPI to inspect the [Machine plugin](guide/machine.md). Install the examples from source to modify FlowDemo and call the same job from a terminal, an HTTP or MCP client and Python.
+FlowLLM is a Python application framework. Install it from PyPI to inspect the [Machine plugin](guide/machine.md). Install the examples from source to modify FlowDemo and call the same job from a terminal, an HTTP or MCP client and Python.
 
 | Your goal | What to install | First check |
 | --- | --- | --- |

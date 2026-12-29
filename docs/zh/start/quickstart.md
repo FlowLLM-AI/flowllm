@@ -43,7 +43,7 @@ flowllm daemon stop
 
 要修改应用或运行示例，直接走这条路线，无需先安装发布包。在终端 A 的独立环境里同时安装参考应用（`.`）和示例项目（`./examples`）。后者提供 `flowdemo` 命令和可选的 News 插件。
 
-两个包都会自动安装 `reme-ai[core]`。测试和开发工具的安装方式见[开发环境](../../../CONTRIBUTING_ZH.md)。
+FlowDemo 和其他应用一样，直接使用 `flowllm` 包提供的接口。测试和开发工具的安装方式见[开发环境](../../../CONTRIBUTING_ZH.md)。
 
 <!-- example setup -->
 
@@ -56,11 +56,11 @@ pip install -e . -e ./examples
 <details>
 <summary>虚拟环境和其他安装方式</summary>
 
-如果已经进入仓库根目录，可以按需只安装示例，或额外安装开发工具。
+在仓库根目录按需选择一条命令。安装 FlowDemo 时，如果环境中没有兼容的 `flowllm`，pip 会自动安装。
 
 | 场景 | 安装命令 | 说明 |
 | --- | --- | --- |
-| 只开发示例 | `pip install -e ./examples` | 在已激活的环境中安装 FlowDemo 和可选的 News 插件 |
+| 只开发示例 | `pip install -e ./examples` | 以可编辑模式安装 FlowDemo 和可选的 News 插件 |
 | 新建虚拟环境 | `python3 -m venv .venv && source .venv/bin/activate && pip install -e ./examples` | 终端 B 也要在仓库根目录执行 `source .venv/bin/activate` |
 | 普通安装 | `pip install ./examples` | 安装源码副本，修改源码后需要重新安装 |
 | 开发和测试 | `pip install -e '.[dev]' -e ./examples` | 同时安装测试、类型检查和格式化工具 |
@@ -126,7 +126,7 @@ MCP 客户端连接 `http://127.0.0.1:8090/mcp`，用同一个 Bearer 令牌调�
 | 场景 | 终端 A 启动 | 效果 |
 | --- | --- | --- |
 | 离线检查 | `flowdemo config check` | 校验配置，不监听端口 |
-| 隐藏任务 | `flowdemo start jobs.app.languages.expose=false` | 本地和远程 CLI、HTTP、MCP 都不能调用 `languages`。SDK 仍可调用 |
+| 隐藏任务 | `flowdemo start jobs.languages.expose=false` | 本地和远程 CLI、HTTP、MCP 都不能调用 `languages`。SDK 仍可调用 |
 | 更换 MCP 路径 | `flowdemo start service.mcp.path=/tools` | MCP 客户端连接 `http://127.0.0.1:8080/tools` |
 | 给 MCP 工具加前缀 | `flowdemo start service.mcp.prefix=demo_` | MCP 调用 `demo_greet`，CLI 和 HTTP 仍用 `greet` |
 | 关闭 MCP | `flowdemo start service.mcp.enabled=false` | 仍可用 CLI 和 HTTP 调用 `greet` |
@@ -146,7 +146,7 @@ service:
   mcp:
     prefix: demo_
 jobs:
-  app.languages:
+  languages:
     expose: false
 ```
 
@@ -209,4 +209,4 @@ flowdemo daemon status
 flowdemo daemon stop
 ```
 
-[开发第一个应用](../developers/first-app.md) · [编写 Skill](../guide/skill.md) · [文档首页](../index.md)
+[开发第一个应用](../developers/first-app.md) · [编写 Skill](../guide/skill.md)

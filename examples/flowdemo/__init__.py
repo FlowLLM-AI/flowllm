@@ -1,18 +1,7 @@
 """Let other applications use News without importing the greeting application."""
 
-from typing import TYPE_CHECKING
-
+from ._exports import __dir__ as __dir__
+from ._exports import __getattr__ as __getattr__
 from ._version import __version__
 
-__all__ = ["FlowDemo", "__version__"]
-
-if TYPE_CHECKING:
-    from .core.application import FlowDemo
-else:
-
-    def __getattr__(name: str):
-        if name == "FlowDemo":
-            from .core.application import FlowDemo
-
-            return FlowDemo
-        raise AttributeError(name)
+__all__ = ["FlowDemo", "__version__"]  # pyright: ignore[reportUnsupportedDunderAll]

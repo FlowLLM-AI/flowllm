@@ -58,4 +58,4 @@ Check that `languages` returned `["en", "zh"]` and `greet` returned `Hello, Flow
 | The tool is visible but the call fails | Read `metadata.error` and check the token, argument types, and required fields |
 | Finished testing | Run `flowdemo daemon stop` in the same workspace |
 
-[Write an agent Skill](skill.md) · [Interfaces](../reference/interfaces.md) · [Documentation](../index.md)
+[Interfaces](../reference/interfaces.md)

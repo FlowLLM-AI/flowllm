@@ -17,32 +17,32 @@ CLI、HTTP 和 MCP 返回服务端版本，进程内 SDK 返回本机安装的�
 
 ## 内置 Job 一览
 
-每个应用从[框架默认配置](https://github.com/agentscope-ai/ReMe/blob/v0.5.0/reme/app/builtin/config/default.yaml)加载 6 个内置 Job。启动托管服务时，[managed.yaml](https://github.com/agentscope-ai/ReMe/blob/v0.5.0/reme/app/builtin/config/managed.yaml)再加入 `manage_service` 和 `manage_task`。这 8 个 Job 与插件选择无关。
+每个应用从[框架默认配置](https://github.com/agentscope-ai/ReMe/blob/app-v0.1.0/app/src/builtin/config/default.yaml)加载 6 个内置 Job。启动托管服务时，[managed.yaml](https://github.com/agentscope-ai/ReMe/blob/app-v0.1.0/app/src/builtin/config/managed.yaml)再加入 `manage_service` 和 `manage_task`。这 8 个 Job 与插件选择无关。
 
 默认只开放 `version`、`help` 和 `health_check`。开放管理 Job 前请阅读[部署指南](../guide/deployment.md)。
 
 | Job | Step | 默认远程可用 | 用途 |
 | --- | --- | --- | --- |
-| `version` | [VersionStep](https://github.com/agentscope-ai/ReMe/blob/v0.5.0/reme/app/steps/system/version.py) | 是 | 查看应用版本 |
-| `help` | [HelpStep](https://github.com/agentscope-ai/ReMe/blob/v0.5.0/reme/app/steps/system/help.py) | 是 | 发现工具和输入参数 |
-| `health_check` | [HealthCheckStep](https://github.com/agentscope-ai/ReMe/blob/v0.5.0/reme/app/steps/system/health_check.py) | 是 | 检查 Worker 就绪状态 |
-| `manage_jobs` | [ManageJobsStep](https://github.com/agentscope-ai/ReMe/blob/v0.5.0/reme/app/steps/management/manage_jobs.py) | 否 | 管理执行和调度 |
-| `manage_components` | [ManageComponentsStep](https://github.com/agentscope-ai/ReMe/blob/v0.5.0/reme/app/steps/management/manage_components.py) | 否 | 查看组件与依赖 |
-| `manage_plugins` | [ManagePluginsStep](https://github.com/agentscope-ai/ReMe/blob/v0.5.0/reme/app/steps/management/manage_plugins.py) | 否 | 查看已启用插件 |
-| `manage_service` | [ManageServiceStep](https://github.com/agentscope-ai/ReMe/blob/v0.5.0/reme/app/steps/management/manage_service.py) | 否 | 管理当前服务的 Worker |
-| `manage_task` | [ManageTaskStep](https://github.com/agentscope-ai/ReMe/blob/v0.5.0/reme/app/steps/management/manage_task.py) | 否 | 管理独立任务 |
+| `version` | [VersionStep](https://github.com/agentscope-ai/ReMe/blob/app-v0.1.0/app/src/steps/system/version.py) | 是 | 查看应用版本 |
+| `help` | [HelpStep](https://github.com/agentscope-ai/ReMe/blob/app-v0.1.0/app/src/steps/system/help.py) | 是 | 发现工具和输入参数 |
+| `health_check` | [HealthCheckStep](https://github.com/agentscope-ai/ReMe/blob/app-v0.1.0/app/src/steps/system/health_check.py) | 是 | 检查 Worker 就绪状态 |
+| `manage_jobs` | [ManageJobsStep](https://github.com/agentscope-ai/ReMe/blob/app-v0.1.0/app/src/steps/management/jobs.py) | 否 | 管理执行和调度 |
+| `manage_components` | [ManageComponentsStep](https://github.com/agentscope-ai/ReMe/blob/app-v0.1.0/app/src/steps/management/components.py) | 否 | 查看组件与依赖 |
+| `manage_plugins` | [ManagePluginsStep](https://github.com/agentscope-ai/ReMe/blob/app-v0.1.0/app/src/steps/management/plugins.py) | 否 | 查看已启用插件 |
+| `manage_service` | [ManageServiceStep](https://github.com/agentscope-ai/ReMe/blob/app-v0.1.0/app/src/steps/management/service.py) | 否 | 管理当前服务的 Worker |
+| `manage_task` | [ManageTaskStep](https://github.com/agentscope-ai/ReMe/blob/app-v0.1.0/app/src/steps/management/task.py) | 否 | 管理独立任务 |
 
 ## 基础查询
 
 | Job | 参数 | 例子 | 读哪里 |
 | --- | --- | --- | --- |
 | `version` | 无 | `flowllm version` | `answer` 为应用版本，`metadata.framework_version` 为框架版本 |
-| `help` | 可选 `name` | `flowllm help name=version` | 无参时列出摘要，传参后返回完整名称 `name`、描述 `description` 和参数 `parameters` |
+| `help` | 可选 `name` | `flowllm help name=version` | 无参时列出摘要，传参后返回短名 `name`、带来源的完整名称 `full_name`、描述 `description` 和参数 `parameters` |
 | `health_check` | 无 | `flowllm health_check` | `answer.ready`、`alive` 和 `worker_id` |
 
 ## FlowLLM 的 Machine 插件
 
-[Machine 插件](../guide/machine.md)提供 `machine.machine_status`。先在两个终端设置相同的私密 `FLOWLLM_TOKEN`，执行 `flowllm start jobs.machine.machine_status.expose=true` 在本机开放此 Job，再调用 `flowllm machine_status 'sections=["memory"]' --json`，查看 `answer.sections.memory` 下的 `status`、`data`、`reason` 和 `sampled_at`。`sections` 需传一个或多个不重复的名称。
+[Machine 插件](../guide/machine.md)提供 `machine_status`。先在两个终端设置相同的私密 `FLOWLLM_TOKEN`，执行 `flowllm start jobs.machine_status.expose=true` 在本机开放此 Job，再调用 `flowllm machine_status 'sections=["memory"]' --json`，查看 `answer.sections.memory` 下的 `status`、`data`、`reason` 和 `sampled_at`。`sections` 需传一个或多个不重复的名称。
 
 `machine_status` 支持 `system`、`cpu`、`memory`、`swap`、`gpu`、`disk` 和 `network`。省略 `sections` 以请求全部。CLI 加 `--json` 可获取含元数据的完整响应。
 
@@ -80,7 +80,7 @@ flowllm manage_jobs action=list limit=2 cursor=2
 
 ## manage_components
 
-设置 `jobs.builtin.manage_components.expose=true` 和服务令牌，即可用 `flowllm manage_components action=health kind=machine name=default` 查询。用组件类型和实例名共同指定目标。
+设置 `jobs.manage_components.expose=true` 和服务令牌，即可用 `flowllm manage_components action=health kind=machine name=default` 查询。用组件类型和实例名共同指定目标。
 
 | `action` | 其他必填参数 | 可选参数及默认值 | 返回内容或行为 |
 | --- | --- | --- | --- |
@@ -91,7 +91,7 @@ flowllm manage_jobs action=list limit=2 cursor=2
 
 ## manage_plugins
 
-公开 `builtin.manage_plugins` 后，用 `flowllm manage_plugins action=list` 查看此应用加载的插件。`flowllm plugin list` 无需启动应用即可检查本地安装。
+公开 `manage_plugins` 后，用 `flowllm manage_plugins action=list` 查看此应用加载的插件。`flowllm plugin list` 无需启动应用即可检查本地安装。
 
 | `action` | 其他必填参数 | 可选参数及默认值 | 返回内容或行为 |
 | --- | --- | --- | --- |
@@ -100,7 +100,7 @@ flowllm manage_jobs action=list limit=2 cursor=2
 
 ## manage_service
 
-仅为可信服务客户端公开 `builtin.manage_service`。`action=status` 返回工作进程、任务和资源摘要。HTTP 不可用时，可在本机执行 `flowllm daemon status`。
+仅为可信服务客户端公开 `manage_service`。`action=status` 返回工作进程、任务和资源摘要。HTTP 不可用时，可在本机执行 `flowllm daemon status`。
 
 HTTP 和 MCP 都先发出重启回执，再通知守护进程切换 Worker。回执中的 `worker_id` 是目标实例的编号，需等到该实例就绪才能确认重启成功。
 
@@ -119,7 +119,7 @@ HTTP 和 MCP 都先发出重启回执，再通知守护进程切换 Worker。回
 
 ## manage_task
 
-管理任务前，请配置服务令牌并在启动时指定 `jobs.builtin.manage_task.expose=true`。持有令牌的客户端可以停止任务、删除记录。`flowllm manage_task action=types` 列出注册的任务类型。手动执行使用 `task NAME`，自动提交由定时 Step 完成。[Task 示例](../concepts/tasks.md)
+管理任务前，请配置服务令牌并在启动时指定 `jobs.manage_task.expose=true`。持有令牌的客户端可以停止任务、删除记录。`flowllm manage_task action=types` 列出注册的任务类型。手动执行使用 `task NAME`，自动提交由定时 Step 完成。[Task 示例](../concepts/tasks.md)
 
 | `action` | 其他必填参数 | 可选参数及默认值 | 返回内容或行为 |
 | --- | --- | --- | --- |
@@ -132,4 +132,4 @@ HTTP 和 MCP 都先发出重启回执，再通知守护进程切换 Worker。回
 | `cleanup` | `retention_days` | `name`、`limit=100`、`dry_run=true` | 按正整数天数筛选，默认仅预览 |
 | `stats` | — | `name` | 按状态统计任务数 |
 
-参数定义见 [Job、组件和插件](https://github.com/agentscope-ai/ReMe/blob/v0.5.0/reme/app/schema/management.py)、[服务](https://github.com/agentscope-ai/ReMe/blob/v0.5.0/reme/app/schema/daemon.py)、[独立任务](https://github.com/agentscope-ai/ReMe/blob/v0.5.0/reme/app/schema/task.py)。[返回文档首页](../index.md)
+[管理请求参数定义](https://github.com/agentscope-ai/ReMe/blob/app-v0.1.0/app/src/schema/management.py)
