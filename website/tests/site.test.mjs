@@ -143,7 +143,9 @@ test('site keywords and the English tagline match the Python package', () => {
   }
   assert.equal(pages.get('').description, project.description)
   for (const home of ['', 'zh/']) {
-    assert.equal(pages.get(home).description, pages.get(home + 'developers/readme/').description)
+    const readme = home + 'developers/readme/'
+    assert.equal(pages.get(home).description, pages.get(readme).description)
+    assert.ok(read(readme + 'index.html').includes('https://github.com/agentscope-ai/ReMe/tree/main/app'))
   }
 })
 

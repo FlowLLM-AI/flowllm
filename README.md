@@ -1,11 +1,11 @@
-> FlowLLM and ReMe share the [`reme-app` runtime](https://github.com/agentscope-ai/ReMe/tree/main/app) for jobs, components and services.
+> We merged FlowLLM’s core into the [ReMe repository](https://github.com/agentscope-ai/ReMe/tree/main/app) and continue to improve it alongside ReMe.
 
 <h1 align="center">
   <a href="https://flowllm-ai.github.io/flowllm/"><img src="https://raw.githubusercontent.com/flowllm-ai/flowllm/main/docs/figure/logo.svg" alt="FlowLLM" width="440"></a>
 </h1>
 
 <p align="center">
-  <strong>A Python framework for building applications with jobs, components and plugins.</strong>
+  <strong>A lightweight Python framework for building agent-ready applications.</strong>
 </p>
 
 <p align="center">

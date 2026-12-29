@@ -7,11 +7,12 @@ import { renderPage } from './pages.mjs'
 
 function article(content, file, key, pairedLinks) {
   if (key === 'readme') {
-    // Repository badges are replaced by the site navigation.
+    // Keep the leading project note and tagline, but skip the logo and badges.
+    const note = content.match(/^> .+/)?.[0]
     const tagline = content.match(/<strong>([^<]+)<\/strong>/)?.[1].trim()
     if (!tagline) throw Error('Missing tagline in ' + file)
     const body = content.slice(content.indexOf('## ')).replace(/<img src="([^"]+)"[^>]+alt="([^"]+)">/g, '![$2]($1)')
-    return { title: 'README', tagline, body: tagline + '\n\n' + body }
+    return { title: 'README', tagline, body: [tagline, note, body].filter(Boolean).join('\n\n') }
   }
   if (!pairedLinks) {
     const match = content.match(/^# (.+)\n+/)

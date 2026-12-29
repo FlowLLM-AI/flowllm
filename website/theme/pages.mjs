@@ -90,7 +90,7 @@ export function renderPage(page, site, other) {
     if (!target) throw Error('Missing page ' + key)
     return root + (target.url || './')
   }
-  const description = page.search?.[0].text.trim().slice(0, 175) || pages.get('readme')?.tagline || site.title(t)
+  const description = page.tagline || page.search?.[0].text.trim().slice(0, 175) || pages.get('readme')?.tagline || site.title(t)
   const title = file ? page.title + ' · ' + site.name : site.name + ' — ' + (site.title?.(t) ?? description.replace(/[.。]$/, ''))
   const extras = site.assets?.(page) ?? []
   return `<!doctype html>

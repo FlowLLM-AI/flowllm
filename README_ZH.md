@@ -1,11 +1,11 @@
-> FlowLLM 和 ReMe 共用 [`reme-app` 运行时](https://github.com/agentscope-ai/ReMe/tree/main/app)，由它调度任务、管理组件并提供服务。
+> FlowLLM 的核心代码已合入 [ReMe 仓库](https://github.com/agentscope-ai/ReMe/tree/main/app)，与 ReMe 一起持续打磨。
 
 <h1 align="center">
   <a href="https://flowllm-ai.github.io/flowllm/zh/"><img src="docs/figure/logo.svg" alt="FlowLLM" width="440"></a>
 </h1>
 
 <p align="center">
-  <strong>用 Job、组件和插件构建应用的 Python 框架。</strong>
+  <strong>面向 AI Agent 的轻量级 Python 应用开发框架。</strong>
 </p>
 
 <p align="center">

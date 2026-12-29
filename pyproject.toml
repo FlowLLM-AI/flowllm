@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "flowllm"
 dynamic = ["version"]
-description = "A Python framework for building applications with jobs, components and plugins."
+description = "A lightweight Python framework for building agent-ready applications."
 readme = "README.md"
 requires-python = ">=3.11"
 license = "Apache-2.0"
