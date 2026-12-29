@@ -91,4 +91,4 @@ asyncio.run(main())
 
 可订阅 `job.started`、`job.succeeded`、`job.failed`、`job.cancelled` 等事件。`subscribe` 返回取消订阅的函数。事件队列有容量限制，处理超时和队列满都可能造成漏报。要确认任务最终结果，回查任务记录。
 
-[事件分发实现](https://github.com/agentscope-ai/ReMe/blob/app-v0.1.0/app/src/core/events.py) · [错误码](../reference/interfaces.md)
+[事件分发实现](https://github.com/agentscope-ai/ReMe/blob/main/app/src/core/events.py) · [错误码](../reference/interfaces.md)

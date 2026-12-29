@@ -1,3 +1,5 @@
+> FlowLLM 的核心代码已合入 [ReMe 仓库](https://github.com/agentscope-ai/ReMe/tree/main/app)，与 ReMe 一起持续打磨。
+
 <h1 align="center">
   <a href="https://flowllm-ai.github.io/flowllm/zh/"><img src="docs/figure/logo.svg" alt="FlowLLM" width="440"></a>
 </h1>

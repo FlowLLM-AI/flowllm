@@ -17,20 +17,20 @@ CLI、HTTP 和 MCP 返回服务端版本，进程内 SDK 返回本机安装的�
 
 ## 内置 Job 一览
 
-每个应用从[框架默认配置](https://github.com/agentscope-ai/ReMe/blob/app-v0.1.0/app/src/builtin/config/default.yaml)加载 6 个内置 Job。启动托管服务时，[managed.yaml](https://github.com/agentscope-ai/ReMe/blob/app-v0.1.0/app/src/builtin/config/managed.yaml)再加入 `manage_service` 和 `manage_task`。这 8 个 Job 与插件选择无关。
+每个应用从[框架默认配置](https://github.com/agentscope-ai/ReMe/blob/main/app/src/builtin/config/default.yaml)加载 6 个内置 Job。启动托管服务时，[managed.yaml](https://github.com/agentscope-ai/ReMe/blob/main/app/src/builtin/config/managed.yaml)再加入 `manage_service` 和 `manage_task`。这 8 个 Job 与插件选择无关。
 
 默认只开放 `version`、`help` 和 `health_check`。开放管理 Job 前请阅读[部署指南](../guide/deployment.md)。
 
 | Job | Step | 默认远程可用 | 用途 |
 | --- | --- | --- | --- |
-| `version` | [VersionStep](https://github.com/agentscope-ai/ReMe/blob/app-v0.1.0/app/src/steps/system/version.py) | 是 | 查看应用版本 |
-| `help` | [HelpStep](https://github.com/agentscope-ai/ReMe/blob/app-v0.1.0/app/src/steps/system/help.py) | 是 | 发现工具和输入参数 |
-| `health_check` | [HealthCheckStep](https://github.com/agentscope-ai/ReMe/blob/app-v0.1.0/app/src/steps/system/health_check.py) | 是 | 检查 Worker 就绪状态 |
-| `manage_jobs` | [ManageJobsStep](https://github.com/agentscope-ai/ReMe/blob/app-v0.1.0/app/src/steps/management/jobs.py) | 否 | 管理执行和调度 |
-| `manage_components` | [ManageComponentsStep](https://github.com/agentscope-ai/ReMe/blob/app-v0.1.0/app/src/steps/management/components.py) | 否 | 查看组件与依赖 |
-| `manage_plugins` | [ManagePluginsStep](https://github.com/agentscope-ai/ReMe/blob/app-v0.1.0/app/src/steps/management/plugins.py) | 否 | 查看已启用插件 |
-| `manage_service` | [ManageServiceStep](https://github.com/agentscope-ai/ReMe/blob/app-v0.1.0/app/src/steps/management/service.py) | 否 | 管理当前服务的 Worker |
-| `manage_task` | [ManageTaskStep](https://github.com/agentscope-ai/ReMe/blob/app-v0.1.0/app/src/steps/management/task.py) | 否 | 管理独立任务 |
+| `version` | [VersionStep](https://github.com/agentscope-ai/ReMe/blob/main/app/src/steps/system/version.py) | 是 | 查看应用版本 |
+| `help` | [HelpStep](https://github.com/agentscope-ai/ReMe/blob/main/app/src/steps/system/help.py) | 是 | 发现工具和输入参数 |
+| `health_check` | [HealthCheckStep](https://github.com/agentscope-ai/ReMe/blob/main/app/src/steps/system/health_check.py) | 是 | 检查 Worker 就绪状态 |
+| `manage_jobs` | [ManageJobsStep](https://github.com/agentscope-ai/ReMe/blob/main/app/src/steps/management/jobs.py) | 否 | 管理执行和调度 |
+| `manage_components` | [ManageComponentsStep](https://github.com/agentscope-ai/ReMe/blob/main/app/src/steps/management/components.py) | 否 | 查看组件与依赖 |
+| `manage_plugins` | [ManagePluginsStep](https://github.com/agentscope-ai/ReMe/blob/main/app/src/steps/management/plugins.py) | 否 | 查看已启用插件 |
+| `manage_service` | [ManageServiceStep](https://github.com/agentscope-ai/ReMe/blob/main/app/src/steps/management/service.py) | 否 | 管理当前服务的 Worker |
+| `manage_task` | [ManageTaskStep](https://github.com/agentscope-ai/ReMe/blob/main/app/src/steps/management/task.py) | 否 | 管理独立任务 |
 
 ## 基础查询
 
@@ -132,4 +132,4 @@ HTTP 和 MCP 都先发出重启回执，再通知守护进程切换 Worker。回
 | `cleanup` | `retention_days` | `name`、`limit=100`、`dry_run=true` | 按正整数天数筛选，默认仅预览 |
 | `stats` | — | `name` | 按状态统计任务数 |
 
-[管理请求参数定义](https://github.com/agentscope-ai/ReMe/blob/app-v0.1.0/app/src/schema/management.py)
+[管理请求参数定义](https://github.com/agentscope-ai/ReMe/blob/main/app/src/schema/management.py)

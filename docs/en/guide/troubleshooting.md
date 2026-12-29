@@ -91,4 +91,4 @@ asyncio.run(main())
 
 Events include `job.started`, `job.succeeded`, `job.failed`, and `job.cancelled`. The `subscribe` method returns an unsubscribe function. Handlers may miss events if they time out or the bounded queue fills up. Check the task record to confirm the final result.
 
-[Event dispatch source](https://github.com/agentscope-ai/ReMe/blob/app-v0.1.0/app/src/core/events.py) · [Error codes](../reference/interfaces.md)
+[Event dispatch source](https://github.com/agentscope-ai/ReMe/blob/main/app/src/core/events.py) · [Error codes](../reference/interfaces.md)

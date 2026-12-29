@@ -1,3 +1,5 @@
+> We merged FlowLLM’s core into the [ReMe repository](https://github.com/agentscope-ai/ReMe/tree/main/app) and continue to improve it alongside ReMe.
+
 <h1 align="center">
   <a href="https://flowllm-ai.github.io/flowllm/"><img src="https://raw.githubusercontent.com/flowllm-ai/flowllm/main/docs/figure/logo.svg" alt="FlowLLM" width="440"></a>
 </h1>

@@ -17,20 +17,20 @@ CLI, HTTP and MCP report the server version. The embedded SDK reports the instal
 
 ## Built-in jobs at a glance
 
-All apps load six jobs from [the framework defaults](https://github.com/agentscope-ai/ReMe/blob/app-v0.1.0/app/src/builtin/config/default.yaml). A managed service adds `manage_service` and `manage_task` from [managed.yaml](https://github.com/agentscope-ai/ReMe/blob/app-v0.1.0/app/src/builtin/config/managed.yaml). These eight jobs are independent of plugin selection.
+All apps load six jobs from [the framework defaults](https://github.com/agentscope-ai/ReMe/blob/main/app/src/builtin/config/default.yaml). A managed service adds `manage_service` and `manage_task` from [managed.yaml](https://github.com/agentscope-ai/ReMe/blob/main/app/src/builtin/config/managed.yaml). These eight jobs are independent of plugin selection.
 
 Only `version`, `help` and `health_check` are public by default. See [deployment](../guide/deployment.md) before publishing any management job.
 
 | Job | Step | Remote by default | Purpose |
 | --- | --- | --- | --- |
-| `version` | [VersionStep](https://github.com/agentscope-ai/ReMe/blob/app-v0.1.0/app/src/steps/system/version.py) | Yes | Read the application version |
-| `help` | [HelpStep](https://github.com/agentscope-ai/ReMe/blob/app-v0.1.0/app/src/steps/system/help.py) | Yes | Discover tools and inputs |
-| `health_check` | [HealthCheckStep](https://github.com/agentscope-ai/ReMe/blob/app-v0.1.0/app/src/steps/system/health_check.py) | Yes | Check worker readiness |
-| `manage_jobs` | [ManageJobsStep](https://github.com/agentscope-ai/ReMe/blob/app-v0.1.0/app/src/steps/management/jobs.py) | No | Manage executions and schedules |
-| `manage_components` | [ManageComponentsStep](https://github.com/agentscope-ai/ReMe/blob/app-v0.1.0/app/src/steps/management/components.py) | No | Inspect components and dependencies |
-| `manage_plugins` | [ManagePluginsStep](https://github.com/agentscope-ai/ReMe/blob/app-v0.1.0/app/src/steps/management/plugins.py) | No | Inspect enabled plugins |
-| `manage_service` | [ManageServiceStep](https://github.com/agentscope-ai/ReMe/blob/app-v0.1.0/app/src/steps/management/service.py) | No | Manage the worker for this service |
-| `manage_task` | [ManageTaskStep](https://github.com/agentscope-ai/ReMe/blob/app-v0.1.0/app/src/steps/management/task.py) | No | Manage independent tasks |
+| `version` | [VersionStep](https://github.com/agentscope-ai/ReMe/blob/main/app/src/steps/system/version.py) | Yes | Read the application version |
+| `help` | [HelpStep](https://github.com/agentscope-ai/ReMe/blob/main/app/src/steps/system/help.py) | Yes | Discover tools and inputs |
+| `health_check` | [HealthCheckStep](https://github.com/agentscope-ai/ReMe/blob/main/app/src/steps/system/health_check.py) | Yes | Check worker readiness |
+| `manage_jobs` | [ManageJobsStep](https://github.com/agentscope-ai/ReMe/blob/main/app/src/steps/management/jobs.py) | No | Manage executions and schedules |
+| `manage_components` | [ManageComponentsStep](https://github.com/agentscope-ai/ReMe/blob/main/app/src/steps/management/components.py) | No | Inspect components and dependencies |
+| `manage_plugins` | [ManagePluginsStep](https://github.com/agentscope-ai/ReMe/blob/main/app/src/steps/management/plugins.py) | No | Inspect enabled plugins |
+| `manage_service` | [ManageServiceStep](https://github.com/agentscope-ai/ReMe/blob/main/app/src/steps/management/service.py) | No | Manage the worker for this service |
+| `manage_task` | [ManageTaskStep](https://github.com/agentscope-ai/ReMe/blob/main/app/src/steps/management/task.py) | No | Manage independent tasks |
 
 ## Basic queries
 
@@ -132,4 +132,4 @@ To manage tasks, enable `jobs.manage_task.expose=true` at startup with a service
 | `cleanup` | `retention_days` | `name`, `limit=100`, `dry_run=true` | Filter by a positive number of days. Preview only by default. |
 | `stats` | — | `name` | Count tasks by state |
 
-[Management request parameters](https://github.com/agentscope-ai/ReMe/blob/app-v0.1.0/app/src/schema/management.py)
+[Management request parameters](https://github.com/agentscope-ai/ReMe/blob/main/app/src/schema/management.py)

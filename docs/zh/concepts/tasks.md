@@ -4,7 +4,7 @@
 
 [News 计数](../start/news.md)可以直接随请求返回。耗时计算需要独立进程和任务 ID 时再用 Task。下面的计数器运行在一个单独的应用中。
 
-顶层 [Task](https://github.com/agentscope-ai/ReMe/blob/app-v0.1.0/app/src/task/runner.py) 在独立进程里执行同步 Python 代码。手动运行时终端等待结果。定时执行时由内部 Job 向运行中的守护进程提交。
+顶层 [Task](https://github.com/agentscope-ai/ReMe/blob/main/app/src/task/runner.py) 在独立进程里执行同步 Python 代码。手动运行时终端等待结果。定时执行时由内部 Job 向运行中的守护进程提交。
 
 请在 Linux 或 macOS 上执行 Task。启动方依靠 POSIX 进程组一起停止 Task 和它创建的子进程。
 

@@ -25,6 +25,7 @@ Use [FlowDemo](examples/) to check CLI, HTTP, MCP and Python SDK behavior. Follo
 ## Delivery
 
 - Update callers, config, tests, packaging and docs together. Preserve unrelated edits, Git history and source data. Exclude secrets, runtime files, caches and builds.
+- Keep dependency versions in `pyproject.toml`. Link to it from guides instead of repeating version numbers.
 - Keep this file in English. Pair each README and contributing guide with its `_ZH.md` translation. Mirror paths under `docs/en/` and `docs/zh/`, keep reciprocal links and verify [hand-written Skills](docs/en/guide/skill.md) against `help` and MCP discovery.
 - Use isolated workspaces and fake providers. Run focused tests, then `python -m pytest tests -q --cov`, `python -m pyright` and `pre-commit run --all-files`. Build and test the website with `npm run build --prefix website` and `npm test --prefix website`.
 - For process changes, verify task identity across a real worker restart. For API or packaging changes, [build and check both distributions](CONTRIBUTING.md#build-and-release), then test all four interfaces from the installed wheels outside the checkout. Only FlowLLM is published. Report untested scenarios.
