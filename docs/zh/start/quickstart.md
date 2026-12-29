@@ -56,13 +56,13 @@ pip install -e . -e ./examples
 <details>
 <summary>虚拟环境和其他安装方式</summary>
 
-在仓库根目录按需选择一条命令。安装 FlowDemo 时，如果环境中没有兼容的 `flowllm`，pip 会自动安装。
+在仓库根目录按需选择一条命令。每条命令都从当前源码安装两个包。
 
 | 场景 | 安装命令 | 说明 |
 | --- | --- | --- |
-| 只开发示例 | `pip install -e ./examples` | 以可编辑模式安装 FlowDemo 和可选的 News 插件 |
-| 新建虚拟环境 | `python3 -m venv .venv && source .venv/bin/activate && pip install -e ./examples` | 终端 B 也要在仓库根目录执行 `source .venv/bin/activate` |
-| 普通安装 | `pip install ./examples` | 安装源码副本，修改源码后需要重新安装 |
+| 只开发示例 | `pip install . -e ./examples` | 以可编辑模式安装 FlowDemo 和可选的 News 插件 |
+| 新建虚拟环境 | `python3 -m venv .venv && source .venv/bin/activate && pip install -e . -e ./examples` | 终端 B 也要在仓库根目录执行 `source .venv/bin/activate` |
+| 普通安装 | `pip install . ./examples` | 安装源码副本，修改源码后需要重新安装 |
 | 开发和测试 | `pip install -e '.[dev]' -e ./examples` | 同时安装测试、类型检查和格式化工具 |
 
 </details>

@@ -1,4 +1,4 @@
-> We merged FlowLLM’s core into the [ReMe repository](https://github.com/agentscope-ai/ReMe/tree/main/app) and continue to improve it alongside ReMe.
+> FlowLLM and ReMe share the [`reme-app` runtime](https://github.com/agentscope-ai/ReMe/tree/main/app) for jobs, components and services.
 
 <h1 align="center">
   <a href="https://flowllm-ai.github.io/flowllm/"><img src="https://raw.githubusercontent.com/flowllm-ai/flowllm/main/docs/figure/logo.svg" alt="FlowLLM" width="440"></a>
@@ -230,6 +230,8 @@ flowllm daemon stop
 
 Expect `{"A": 2, "B": 1}`. The plugin comes from the example package you installed earlier. [Try it in both apps](https://flowllm-ai.github.io/flowllm/start/news/) or [inspect host metrics](https://flowllm-ai.github.io/flowllm/guide/machine/). Machine is loaded, but its metrics stay private until you explicitly expose `machine_status`.
 
+Subclass `FlowLLMApp` to build an application. Set `app_name` for its identity and `defaults` for its configuration. FlowDemo uses its own configuration for greetings and leaves Machine disabled by default.
+
 [Build your first app](https://flowllm-ai.github.io/flowllm/developers/first-app/) · [Embed an app in Python](https://flowllm-ai.github.io/flowllm/developers/embedding/) · [Develop a plugin](https://flowllm-ai.github.io/flowllm/developers/plugins/)
 
 <details>
@@ -255,8 +257,8 @@ Expect `{"A": 2, "B": 1}`. The plugin comes from the example package you install
 
 ## Related projects
 
-- **[Finance MCP](https://github.com/FlowLLM-AI/finance-mcp)** [uses `flowllm`](https://github.com/FlowLLM-AI/finance-mcp/blob/main/finance_mcp/core/application.py) to download CLS news and Binance spot candles to local files.
-- **[AxonX](https://github.com/FlowLLM-AI/AxonX)** [uses `flowllm`](https://github.com/FlowLLM-AI/AxonX/blob/main/axonx/core/application.py) to launch quantitative research tasks and lets you compare backtest results in Studio.
+- **[Finance MCP](https://github.com/FlowLLM-AI/finance-mcp)** [loads financial plugins](https://github.com/FlowLLM-AI/finance-mcp/blob/main/finance_mcp/core/application.py) to download CLS news and Binance spot candles to local files.
+- **[AxonX](https://github.com/FlowLLM-AI/AxonX)** [launches quantitative research tasks](https://github.com/FlowLLM-AI/AxonX/blob/main/axonx/core/application.py) and lets you compare backtest results in Studio.
 
 ## Contributing
 

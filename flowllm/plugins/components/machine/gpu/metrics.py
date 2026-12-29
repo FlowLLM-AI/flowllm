@@ -3,6 +3,18 @@
 from math import isfinite
 
 
+def device_name(value) -> str | None:
+    if isinstance(value, bytes):
+        return value.rstrip(b"\0").decode(errors="replace")
+    if isinstance(value, str):
+        try:
+            value.encode("utf-8")
+        except UnicodeEncodeError:
+            return None
+        return value
+    return None
+
+
 def metric(value) -> int | float | None:
     if isinstance(value, bool):
         return None

@@ -16,7 +16,7 @@
 import sys
 import time
 
-from flowllm import Application, BaseStep, BaseTask, Request, register
+from flowllm import BaseStep, BaseTask, FlowLLMApp, Request, register
 from pydantic import Field
 
 
@@ -55,7 +55,7 @@ class SubmitCount(BaseStep):
         return await ctx.tasks.submit("counter", args=ctx.request.model_dump())
 
 
-class CounterApp(Application):
+class CounterApp(FlowLLMApp):
     app_name = "counter"
     backends = (sys.modules[__name__],)
 ```

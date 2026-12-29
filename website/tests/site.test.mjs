@@ -223,8 +223,8 @@ test('install examples use pip directly and leave dependency versions to the pac
 })
 
 test('PyPI starts the reference app before the independent source tutorial', () => {
-  const install = 'pip install -e ./examples'
-  const setup = 'git clone https://github.com/FlowLLM-AI/flowllm.git\ncd flowllm\npip install -e . -e ./examples'
+  const install = 'pip install -e . -e ./examples'
+  const setup = `git clone https://github.com/FlowLLM-AI/flowllm.git\ncd flowllm\n${install}`
   const release = ['pip install flowllm\nflowllm start', 'flowllm health_check --json\nflowllm version\nflowllm help', 'flowllm daemon stop']
   const calls = ['flowdemo start', 'flowdemo greet name=Flow']
   for (const [lang, prefix] of [['en', ''], ['zh', 'zh/']]) {
@@ -276,7 +276,7 @@ test('each quickstart step has matching examples in the English and Chinese tabl
   }
   const en = examples('en')
   assert.deepEqual(examples('zh'), en)
-  assert.ok(en[0].includes('pip install ./examples'))
+  assert.ok(en[0].includes('pip install . ./examples'))
   assert.ok(en[1].includes('flowdemo start service.port=8090'))
   assert.ok(en[1].includes('FLOWDEMO_URL=http://127.0.0.1:8090 flowdemo greet name=Flow'))
   assert.ok(en[2].includes('flowdemo greet name=Flow --output greeting.txt'))

@@ -3,7 +3,7 @@
 import plistlib
 import subprocess
 
-from .metrics import metric
+from .metrics import device_name, metric
 
 
 def collect():
@@ -27,13 +27,10 @@ def collect():
         if not isinstance(stats, dict):
             failed = True
             continue
-        name = card.get("model")
-        if isinstance(name, bytes):
-            name = name.rstrip(b"\0").decode(errors="replace")
         devices.append(
             {
                 "vendor": "apple",
-                "name": name,
+                "name": device_name(card.get("model")),
                 "index": index,
                 "usage_percent": metric(stats.get("Device Utilization %")),
                 "shared_memory_used_bytes": metric(stats.get("In use system memory")),

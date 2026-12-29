@@ -13,7 +13,7 @@ Run `flowdemo start` in terminal A and `flowdemo greet name=Flow --json` in term
 | Part | Role in the greeting example |
 | --- | --- |
 | Service | Accepts `POST /jobs/greet` and MCP calls at `/mcp`. Checks identity and tool visibility. |
-| Application | Holds the configuration, registry, components, and job manager for this instance. |
+| Application | `FlowDemo` extends `FlowLLMApp`. Each instance has its own configuration, registry, components, and job manager. |
 | Job | `greet` validates `name` and `language` and runs the configured steps in order. |
 | Step | Each call creates a new `GreetStep` with its own context. |
 | Component | `Greeter` selects a greeting by language. `LanguagesStep` reads the same catalog. |
@@ -21,9 +21,22 @@ Run `flowdemo start` in terminal A and `flowdemo greet name=Flow --json` in term
 
 Steps in a job share validated input and intermediate values. [Response metadata](../reference/interfaces.md) includes the execution ID and duration. Use `flowdemo help` to inspect the published jobs.
 
+## Where to put new code
+
+Start with the scope of the change. For example, a new way to collect host metrics needs a [Machine](../developers/plugins.md) backend. It can reuse the job name, input validation and all four interfaces.
+
+| Goal | Where to make the change |
+| --- | --- |
+| Create an application | Subclass [FlowLLMApp](../../../flowllm/core/application.py). Set `app_name` for the application identity and `defaults` for its packaged configuration. |
+| Select plugins | Choose plugins in the [application configuration](../../../flowllm/builtin/config/default.yaml). Declare implementation modules and plugin defaults in the [manifest](../../../flowllm/plugins/plugin.yaml). |
+| Define inputs and execution order | The [schema](../../../flowllm/plugins/schema/machine.py) validates the request. The [step](../../../flowllm/plugins/steps/machine_status.py) reads `ctx.request` and calls a component. The job configuration orders the steps. |
+| Share state or replace an implementation | [BaseMachine](../../../flowllm/plugins/components/machine/base.py) manages caching and concurrent requests. [LocalMachine](../../../flowllm/plugins/components/machine/local.py) reads local metrics. The step depends on `Ref(BaseMachine)`. |
+
+Import public types from [flowllm](../../../flowllm/__init__.py) and the CLI parser, services and clients from [flowllm.core](../../../flowllm/core/__init__.py). Package initializers only expose names. The `reme-app` runtime handles registration, scheduling and process management.
+
 ## How the application comes together
 
-1. **Registration.** When building or restoring a plan, the framework registers its built-in backends and loads the modules in each enabled [plugin](../developers/plugins.md) manifest’s `backends`. The application supplies module objects through `Application.backends`. Each app collects only classes defined and marked with `@register` in the selected modules.
+1. **Registration.** When building or restoring a plan, the framework registers its built-in backends and loads the modules in each enabled [plugin](../developers/plugins.md) manifest’s `backends`. The application supplies module objects through `FlowLLMApp.backends`. Each app collects only classes defined and marked with `@register` in the selected modules.
 2. **Assembly.** The framework merges configuration, freezes the registry, and resolves component dependencies and step references. Cycles and type mismatches fail early.
 3. **Startup.** Dependencies start first. Instances with scheduling enabled also start interval and cron timers.
 4. **Shutdown.** The framework stops scheduling and event delivery, then closes components in reverse startup order. Each instance owns its component graph.

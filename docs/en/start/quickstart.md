@@ -56,13 +56,13 @@ pip install -e . -e ./examples
 <details>
 <summary>Virtual environments and installation options</summary>
 
-Choose one command to run from the repository root. Installing FlowDemo also installs a compatible `flowllm` release if needed.
+Choose one command to run from the repository root. Each installs both packages from this checkout.
 
 | Goal | Install command | What changes |
 | --- | --- | --- |
-| Edit just the example | `pip install -e ./examples` | Installs FlowDemo and its optional News plugin in editable mode |
-| Create a virtual environment | `python3 -m venv .venv && source .venv/bin/activate && pip install -e ./examples` | In terminal B, run `source .venv/bin/activate` from the repository root too |
-| Install a regular copy | `pip install ./examples` | Reinstall after changing the source |
+| Edit just the example | `pip install . -e ./examples` | Installs FlowDemo and its optional News plugin in editable mode |
+| Create a virtual environment | `python3 -m venv .venv && source .venv/bin/activate && pip install -e . -e ./examples` | In terminal B, run `source .venv/bin/activate` from the repository root too |
+| Install a regular copy | `pip install . ./examples` | Reinstall after changing the source |
 | Develop and test | `pip install -e '.[dev]' -e ./examples` | Includes testing, type checking and formatting tools |
 
 </details>

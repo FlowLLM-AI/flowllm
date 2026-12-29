@@ -1,13 +1,13 @@
 """A bilingual greeting application built with FlowLLM."""
 
-from flowllm import Application
+from flowllm import FlowLLMApp
 
 from .._version import __version__
 from .components import greeter
 from .steps import greetings
 
 
-class FlowDemo(Application):
+class FlowDemo(FlowLLMApp):
     app_name = "flowdemo"
     version = __version__
     logo = "FlowDemo"

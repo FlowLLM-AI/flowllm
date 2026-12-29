@@ -44,19 +44,21 @@ class LanguagesStep(BaseStep):
 
 ## 声明应用
 
-[应用入口](../../../examples/flowdemo/core/application.py)通过 `backends` 选择实现模块。框架收集模块里直接定义并使用装饰器的类。`__all__` 控制普通 Python 导出。从 `flowllm` 导入 `Application`。命令行入口直接指向 `flowdemo:FlowDemo.cli`。
+[FlowDemo](../../../examples/flowdemo/core/application.py) 直接继承 [FlowLLMApp](../../../flowllm/core/application.py)。命令行入口指向 `flowdemo:FlowDemo.cli`。
 
-新应用继承 `flowllm.Application`，自行选择插件、默认配置和工作目录。`flowllm.FlowLLM` 是自带 Machine 插件的内置应用。
+- `app_name` 决定工作目录、环境变量前缀和插件入口组。省略 `logo` 时，启动横幅显示应用名。
+- `defaults` 指向应用的默认配置。FlowLLM 默认启用 Machine，FlowDemo 默认提供问候功能。子类声明 `app_name` 并省略 `defaults` 时只使用框架默认配置。扩展同一个应用时，省略 `app_name` 就能沿用父类配置。
+- `backends` 列出直接定义装饰类的模块。`__all__` 控制普通 Python 导出。
 
 ```python
-from flowllm import Application
+from flowllm import FlowLLMApp
 
 from .._version import __version__
 from .components import greeter
 from .steps import greetings
 
 
-class FlowDemo(Application):
+class FlowDemo(FlowLLMApp):
     app_name = "flowdemo"
     version = __version__
     logo = "FlowDemo"

@@ -1,7 +1,7 @@
 import json
 import subprocess
 
-from .metrics import metric
+from .metrics import device_name, metric
 
 tool = "rocm-smi"
 
@@ -24,7 +24,7 @@ def collect():
             device = {
                 "vendor": "amd",
                 "index": int(card[4:]),
-                "name": row.get("Card series"),
+                "name": device_name(row.get("Card series")),
                 "usage_percent": metric(row.get("GPU use (%)")),
                 "total_bytes": metric(row.get("VRAM Total Memory (B)")),
                 "used_bytes": metric(row.get("VRAM Total Used Memory (B)")),

@@ -35,11 +35,11 @@ class Say(BaseStep):
 ```python
 import asyncio
 
-from flowllm import Application
+from flowllm import FlowLLMApp
 import messages
 
 
-class Chat(Application):
+class Chat(FlowLLMApp):
     app_name = "chat"
     backends = (messages,)
 

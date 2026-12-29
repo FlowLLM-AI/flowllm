@@ -16,7 +16,7 @@ news = "flowdemo.plugins.news"
 news = "flowdemo.plugins.news"
 ```
 
-The plugin imports its types from `flowllm` and depends directly on `flowllm`. Both entries point to one plugin. The package includes `plugin.yaml` in the wheel, and its lazy application import lets FlowLLM load News without importing the greeting code. Use `FlowLLM.plugin_group()` to check the entry point group. The framework replaces hyphens with underscores, so `finance-mcp` discovers plugins under `finance_mcp.plugins`.
+The plugin imports its types from `flowllm` and depends directly on `flowllm`. Both entries point to one plugin. The package includes `plugin.yaml` in the wheel, and its lazy application import lets FlowLLM load News without importing the greeting code. Use `FlowLLMApp.plugin_group()` to check the entry point group. The framework replaces hyphens with underscores, so `finance-mcp` discovers plugins under `finance_mcp.plugins`.
 
 Include the plugin manifest alongside FlowDemo’s default configuration and web assets.
 
@@ -126,11 +126,19 @@ jobs:
 
 ## How the Machine plugin works
 
-The [bundled FlowLLM app](../../../flowllm/core/application.py) subclasses `flowllm.Application`. Its [default.yaml](../../../flowllm/builtin/config/default.yaml) selects `machine` in the `flowllm.plugins` group. Inspect the [entry point](../../../pyproject.toml) and [manifest](../../../flowllm/plugins/machine/plugin.yaml).
+[FlowLLMApp](../../../flowllm/core/application.py) selects `machine` through [default.yaml](../../../flowllm/builtin/config/default.yaml). The [entry point](../../../pyproject.toml) maps the plugin name to its package with `machine = "flowllm.plugins"`. FlowLLM ships one plugin, so its [manifest](../../../flowllm/plugins/plugin.yaml) lives directly in `flowllm/plugins/`. For independently selectable plugins in one distribution, give each its own entry point, directory and manifest.
 
-1. The loader imports `components.local` and `steps.status`. The [Machine component](../../../flowllm/plugins/machine/components/local.py) uses `@register("local")`. The manifest configures one default instance.
-2. The [step](../../../flowllm/plugins/machine/steps/status.py) uses `@register("machine_status_step")` and `machine = Ref(Machine)`. Its `input_model` validates the requested sections. The shared component samples only those sections, caching each for five seconds.
-3. `execute(self, ctx)` returns the metrics as `answer`. Check each entry in `answer.sections`. For example, if a GPU probe fails, the response can still include memory data.
+| Location | Responsibility |
+| --- | --- |
+| [plugin.yaml](../../../flowllm/plugins/plugin.yaml) | Lists the modules that define the registered classes and configures the default Machine instance and internal `machine_status` job. |
+| [schema/machine.py](../../../flowllm/plugins/schema/machine.py) | `MachineStatusRequest` checks section names and rejects empty lists and duplicates. Omitting the list selects all sections. |
+| [steps/machine_status.py](../../../flowllm/plugins/steps/machine_status.py) | Declares the request with `input_model`, gets the component through `Ref(BaseMachine)` and passes the validated `ctx.request` to it. |
+| [components/machine/base.py](../../../flowllm/plugins/components/machine/base.py) | `BaseMachine` defines the single-section `read` contract, shares concurrent probes, caches results for five seconds and isolates failures. |
+| [components/machine/local.py](../../../flowllm/plugins/components/machine/local.py) | `LocalMachine(BaseMachine)` registers as `@register("local")`. It reads local counters and loads [GPU probes](../../../flowllm/plugins/components/machine/gpu/) on demand. |
+
+To change how a section is read, subclass `BaseMachine` and implement `read(key)`. This synchronous method runs in a worker thread and returns `(status, data, reason)`. Different sections may run concurrently. Register the backend, add its module to `backends` and set `components.machine.default.backend` to its registered name. The [backend substitution test](../../../tests/unit/test_machine.py) uses the same step with a simulated machine.
+
+The manifest resolves `components.machine.local` and `steps.machine_status` relative to `flowllm.plugins`. Package exports simplify Python imports. Registration still needs the module that defines the class. The step returns metrics in `answer`. Inspect each entry in `answer.sections` separately. A failed GPU probe can still leave valid memory readings.
 
 Compare `flowllm config explain` and `flowllm config explain 'plugins=[]'`. Only the first includes `machine` in `versions.plugins`. Both omit `machine_status` from `http`. See [how to check host metrics visibility](../guide/machine.md) to find out why.
 

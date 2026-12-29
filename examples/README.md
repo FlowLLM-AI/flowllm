@@ -4,7 +4,7 @@
 
 FlowDemo is a bilingual greeting app built with `flowllm`. The `languages` and `greet` jobs share a [Greeter](flowdemo/core/components/greeter.py) and a single [application configuration](flowdemo/builtin/config/default.yaml).
 
-The command below installs FlowDemo and its optional News plugin from this checkout. Pip installs a compatible `flowllm` release if needed. To edit both projects, follow the [source installation guide](../docs/en/start/quickstart.md).
+Install FlowLLM and FlowDemo from the same checkout. FlowDemo subclasses `FlowLLMApp` and uses its own defaults. The sample includes the optional News plugin. See the [source installation guide](../docs/en/start/quickstart.md).
 
 ![FlowDemo · CLI, HTTP, MCP and Python SDK](../docs/figure/flowllm-design-animated.svg)
 
@@ -15,7 +15,7 @@ Open two terminals on Linux or macOS and use the same Python 3.11+ environment i
 **1. Install from the FlowLLM repository root**
 
 ```sh
-pip install -e ./examples
+pip install -e . -e ./examples
 ```
 
 **2. Start FlowDemo in terminal A and leave it running**

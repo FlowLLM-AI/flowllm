@@ -20,15 +20,14 @@ from reme_app import (
 )
 
 from ._version import __version__
-from .core import Application, FlowLLM
+from .core import FlowLLMApp
 
 __all__ = [
-    "Application",
     "BaseComponent",
     "BaseStep",
     "BaseTask",
     "FlowError",
-    "FlowLLM",
+    "FlowLLMApp",
     "JobChunk",
     "JobContext",
     "Ref",

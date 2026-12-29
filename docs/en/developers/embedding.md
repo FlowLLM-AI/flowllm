@@ -25,15 +25,15 @@ The output is `Hello, Flow!`. A long-running host can call `await app.start()` o
 
 ## Reuse a component inside the application
 
-An application can reuse one component across calls. This example reads host memory using the Machine plugin included in `FlowLLM`.
+An application can reuse one component across calls. This example reads host memory using the Machine plugin included in `FlowLLMApp`.
 
 ```python
 import asyncio
-from flowllm import FlowLLM
+from flowllm import FlowLLMApp
 
 
 async def main():
-    async with FlowLLM() as app:
+    async with FlowLLMApp() as app:
         machine = await app.component("machine")
         result = await app.call("machine_status", sections=["memory"])
         print(result.answer["sections"]["memory"])
@@ -43,7 +43,7 @@ async def main():
 asyncio.run(main())
 ```
 
-The application closes its components when the block exits. For a standalone probe, import `Machine` with `from flowllm.plugins.machine.components import Machine` and use `async with Machine() as machine`. Only one instance should run schedules for a shared archive.
+The application closes its components when the block exits. For a standalone probe, import `LocalMachine` with `from flowllm.plugins.components.machine import LocalMachine` and use `async with LocalMachine() as machine`. Only one instance should run schedules for a shared archive.
 
 Pass the job name positionally to `call` or `stream` so that `job_name` remains available as a request field. Local code can call private jobs. Calls made from an authenticated route inherit the caller’s access within that application. Use a service client to call another application.
 
@@ -55,7 +55,7 @@ Use an HTTP or MCP client to call a running service from Python. Run `flowdemo s
 import asyncio
 import os
 
-from flowllm.clients import (
+from flowllm.core import (
     HttpServiceClient,
     MCPServiceClient,
     ServiceClientSettings,
@@ -95,6 +95,6 @@ Both clients explicitly select the remote service’s token variable. By default
 
 For a [Step](../concepts/steps.md) that calls another service, declare `Ref(BaseServiceClient)` and configure a `service_client` component. Choose `backend: http` or `backend: mcp` to match the built-in registrations `@register("http")` and `@register("mcp")`.
 
-The worker uses `daemon_client` for its private connection to the daemon. It passes a running client to `Application(daemon_client=...)` and closes it when the worker exits. This connection needs no separate port or token configuration.
+The worker uses `daemon_client` for its private connection to the daemon. It passes a running client to `FlowLLMApp(daemon_client=...)` and closes it when the worker exits. This connection needs no separate port or token configuration.
 
 [Application source](../../../flowllm/core/application.py)

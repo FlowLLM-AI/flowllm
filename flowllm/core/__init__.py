@@ -1,5 +1,26 @@
-"""Application assembly."""
+"""Application, CLI and service interfaces."""
 
-from .application import Application, FlowLLM
+from reme_app.components.daemon_client import BaseDaemonClient, LocalDaemonClient
+from reme_app.components.service_client import (
+    BaseServiceClient,
+    HttpServiceClient,
+    MCPServiceClient,
+    ServiceClientSettings,
+)
+from reme_app.services.cli import cli, parse
+from reme_app.services.http import HttpService
 
-__all__ = ["Application", "FlowLLM"]
+from .application import FlowLLMApp
+
+__all__ = [
+    "BaseDaemonClient",
+    "BaseServiceClient",
+    "FlowLLMApp",
+    "HttpService",
+    "HttpServiceClient",
+    "LocalDaemonClient",
+    "MCPServiceClient",
+    "ServiceClientSettings",
+    "cli",
+    "parse",
+]

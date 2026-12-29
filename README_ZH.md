@@ -1,4 +1,4 @@
-> FlowLLM 的核心代码已合入 [ReMe 仓库](https://github.com/agentscope-ai/ReMe/tree/main/app)，与 ReMe 一起持续打磨。
+> FlowLLM 和 ReMe 共用 [`reme-app` 运行时](https://github.com/agentscope-ai/ReMe/tree/main/app)，由它调度任务、管理组件并提供服务。
 
 <h1 align="center">
   <a href="https://flowllm-ai.github.io/flowllm/zh/"><img src="docs/figure/logo.svg" alt="FlowLLM" width="440"></a>
@@ -230,6 +230,8 @@ flowllm daemon stop
 
 预期结果是 `{"A": 2, "B": 1}`。News 由前面安装的示例包提供。可以继续[在两个应用里验证 News](https://flowllm-ai.github.io/flowllm/zh/start/news/)，或[查看主机指标](https://flowllm-ai.github.io/flowllm/zh/guide/machine/)。Machine 虽然已加载，仍要显式开放 `machine_status` 才能从客户端查询主机指标。
 
+新应用直接继承 `FlowLLMApp`。用 `app_name` 指定应用名，用 `defaults` 选择默认配置。FlowDemo 用自己的配置加载问候功能，默认不加载 Machine。
+
 [从头开发一个应用](https://flowllm-ai.github.io/flowllm/zh/developers/first-app/) · [嵌入已有 Python 项目](https://flowllm-ai.github.io/flowllm/zh/developers/embedding/) · [开发插件](https://flowllm-ai.github.io/flowllm/zh/developers/plugins/)
 
 <details>
@@ -255,8 +257,8 @@ flowllm daemon stop
 
 ## 相关项目
 
-- **[Finance MCP](https://github.com/FlowLLM-AI/finance-mcp)** [基于 `flowllm` 构建](https://github.com/FlowLLM-AI/finance-mcp/blob/main/finance_mcp/core/application.py)，可将财联社快讯和 Binance 现货分钟线下载到本地。
-- **[AxonX](https://github.com/FlowLLM-AI/AxonX)** [通过 `flowllm` 启动量化研究任务](https://github.com/FlowLLM-AI/AxonX/blob/main/axonx/core/application.py)，支持在 Studio 中比较回测结果。
+- **[Finance MCP](https://github.com/FlowLLM-AI/finance-mcp)** 的[应用入口](https://github.com/FlowLLM-AI/finance-mcp/blob/main/finance_mcp/core/application.py)加载金融插件，可将财联社快讯和 Binance 现货分钟线下载到本地。
+- **[AxonX](https://github.com/FlowLLM-AI/AxonX)** [启动量化研究任务](https://github.com/FlowLLM-AI/AxonX/blob/main/axonx/core/application.py)，支持在 Studio 中比较回测结果。
 
 ## 参与贡献
 

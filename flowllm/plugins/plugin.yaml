@@ -1,6 +1,6 @@
 backends:
-  - components.local
-  - steps.status
+  - components.machine.local
+  - steps.machine_status
 
 defaults:
   components:

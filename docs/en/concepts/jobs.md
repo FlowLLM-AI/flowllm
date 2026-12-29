@@ -35,11 +35,11 @@ Save the following as `chat.py` next to it and run `python chat.py`.
 ```python
 import asyncio
 
-from flowllm import Application
+from flowllm import FlowLLMApp
 import messages
 
 
-class Chat(Application):
+class Chat(FlowLLMApp):
     app_name = "chat"
     backends = (messages,)
 

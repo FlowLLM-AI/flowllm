@@ -4,7 +4,7 @@
 
 FlowDemo 是用 `flowllm` 开发的双语问候应用。`languages` 和 `greet` 两个 Job 共用一个 [Greeter 组件](flowdemo/core/components/greeter.py)和一份[应用配置](flowdemo/builtin/config/default.yaml)。
 
-下面的命令从本地源码安装 FlowDemo 和可选的 News 插件。如果环境中没有兼容的 `flowllm`，pip 会自动安装。要同时修改两个项目，参见[源码安装指南](../docs/zh/start/quickstart.md)。
+从同一份源码安装 FlowLLM 和 FlowDemo。FlowDemo 直接继承 `FlowLLMApp`，使用自己的默认配置，按需启用随示例安装的 News 插件。详见[源码安装指南](../docs/zh/start/quickstart.md)。
 
 ![FlowDemo 的问候任务有 CLI、HTTP、MCP 和 Python SDK 四个调用入口](../docs/figure/flowllm-design-animated.svg)
 
@@ -15,7 +15,7 @@ FlowDemo 是用 `flowllm` 开发的双语问候应用。`languages` 和 `greet` 
 **1. 从 FlowLLM 仓库根目录安装**
 
 ```sh
-pip install -e ./examples
+pip install -e . -e ./examples
 ```
 
 **2. 在终端 A 启动 FlowDemo，保持运行**

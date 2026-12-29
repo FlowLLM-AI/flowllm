@@ -44,19 +44,21 @@ class LanguagesStep(BaseStep):
 
 ## Declare the application
 
-The [entry point](../../../examples/flowdemo/core/application.py) selects implementation modules with `backends`. The loader collects the classes declared and decorated in each module. `__all__` controls ordinary Python exports. Import `Application` from `flowllm`. Point the console script at `flowdemo:FlowDemo.cli`.
+[FlowDemo](../../../examples/flowdemo/core/application.py) subclasses [FlowLLMApp](../../../flowllm/core/application.py) directly. Its console script points to `flowdemo:FlowDemo.cli`.
 
-Subclass `flowllm.Application` to choose your own plugins, defaults and workspace. The bundled `flowllm.FlowLLM` application includes Machine.
+- `app_name` determines the workspace, environment prefix and plugin group. It also supplies the startup banner if you omit `logo`.
+- `defaults` selects the application configuration. FlowLLM selects Machine and FlowDemo selects greetings. A new `app_name` without `defaults` uses only the framework defaults. Omit `app_name` to extend the same app and inherit its configuration.
+- `backends` lists the modules that define the decorated classes. `__all__` controls ordinary Python exports.
 
 ```python
-from flowllm import Application
+from flowllm import FlowLLMApp
 
 from .._version import __version__
 from .components import greeter
 from .steps import greetings
 
 
-class FlowDemo(Application):
+class FlowDemo(FlowLLMApp):
     app_name = "flowdemo"
     version = __version__
     logo = "FlowDemo"

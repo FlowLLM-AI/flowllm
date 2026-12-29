@@ -11,12 +11,12 @@ Use [FlowDemo](examples/) to check CLI, HTTP, MCP and Python SDK behavior. Follo
 
 - FlowLLM owns the public API, CLI application, Machine plugin, examples and developer guide. The independent `reme-app` package owns the runtime.
 - Run `pip install -e '.[dev]' -e ./examples`. Expose developer contracts from `flowllm`. Only the framework bindings import `reme_app`.
-- Declare application modules with `Application.backends`, packaged defaults with `defaults` and browser assets with `web_assets`. Register implementations where defined with `@register("name")`. Use `__all__` for public exports.
+- Subclass `FlowLLMApp` and set `app_name`. Declare application modules with `backends`, packaged defaults with `defaults` (declaring `app_name` starts without inherited defaults) and browser assets with `web_assets`. Register implementations where defined with `@register("name")`. Use `__all__` for public exports.
 - Package a [plugin](docs/en/developers/plugins.md) with one `plugin.yaml` and a `flowllm.plugins` entry point. The single example distribution exposes the same optional News plugin under both `flowdemo.plugins` and `flowllm.plugins`. Installing a distribution makes it discoverable. Only selected plugins and their dependencies load.
 
 ## Runtime boundaries
 
-- Components own shared resources. Declare dependencies with `Ref`. Start dependencies first, close in reverse order and keep resources scoped to the application.
+- Components own shared resources. For replaceable components, define the contract in `components/<kind>/base.py`, register concrete subclasses in their own modules and use `Ref` with the base class. Start dependencies first, close in reverse order and keep resources scoped to the application.
 - [Steps](docs/en/concepts/steps.md) read validated `ctx.request`, share intermediate `ctx.values` and add `ctx.metadata`. Declare input through `input_model`. Return the answer from `execute` and use `ctx.emit` for progress.
 - Service clients see jobs with `expose: true`. A configured service token grants access to all published jobs. Apply prefixes only to MCP tools. Keep business behavior out of the CLI.
 - Schedules invoke jobs. A scheduled step can submit a synchronous [task](docs/en/concepts/tasks.md) to the daemon. Managed tasks survive worker replacement and stop with the daemon. A direct CLI task runs independently.
@@ -24,6 +24,7 @@ Use [FlowDemo](examples/) to check CLI, HTTP, MCP and Python SDK behavior. Follo
 
 ## Delivery
 
+- Maintain a single current API across the entire project. Remove superseded imports, configuration keys and examples without adding aliases, migration code or tests for earlier versions.
 - Update callers, config, tests, packaging and docs together. Preserve unrelated edits, Git history and source data. Exclude secrets, runtime files, caches and builds.
 - Keep dependency versions in `pyproject.toml`. Link to it from guides instead of repeating version numbers.
 - Keep this file in English. Pair each README and contributing guide with its `_ZH.md` translation. Mirror paths under `docs/en/` and `docs/zh/`, keep reciprocal links and verify [hand-written Skills](docs/en/guide/skill.md) against `help` and MCP discovery.

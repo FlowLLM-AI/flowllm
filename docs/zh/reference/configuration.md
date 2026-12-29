@@ -39,14 +39,14 @@ flowdemo start config=app.yaml
 
 ## 配置从哪里来
 
-`Application.backends` 列出直接定义 `@register` 实现的 Python 模块。`Application.defaults` 指向打包的 YAML 资源，例如 `flowdemo:builtin/config/default.yaml`。[FlowDemo 应用](../../../examples/flowdemo/core/application.py) 用 `web_assets` 声明静态文件。
+每个 `FlowLLMApp` 子类选择自己的模块和资源。[FlowDemo](../../../examples/flowdemo/core/application.py) 用 `backends` 列出直接定义 `@register` 类的模块，用 `defaults` 指向 `flowdemo:builtin/config/default.yaml`，用 `web_assets` 声明静态文件。
 
 1. 省略 `config` 时读取应用提供的默认文件。指定文件后读取该文件。需要叠加在默认配置上时，文件内写 `extends: [default]`，或者在命令行使用 `config=default,app.yaml`。
 2. 多个配置文件按顺序合并插件选择。命令行传入 `plugins='["news"]'` 可整体替换选择，`plugins='[]'` 表示不选插件。框架展开 `requires`，每个依赖只加载一次。
 3. 按框架默认、插件默认、应用文件、命令行覆盖的顺序应用设置。映射递归合并，列表整体替换，重复的 YAML 键会报错。配置已有声明时沿用原来的短名，例如 `languages`、`manage_service` 或 `news_report`。
 4. `config check` 检查引用、凭据和选中的资源，不启动服务。`config explain` 显示开放的任务、时间表和指定字段的来源。
 
-FlowLLM 和 FlowDemo 使用 `Application` 默认的 `RuntimeConfig`。Step 通过 `ctx.config` 读取生效的配置。独立 Task 通过 `ctx.inputs` 读取应用选择的输入。运行 `flowdemo help name=languages` 可从 `full_name` 查看声明该 Job 的来源。
+`FlowLLMApp` 和它的子类 `FlowDemo` 默认使用 `RuntimeConfig`。Step 通过 `ctx.config` 读取生效的配置。独立 Task 通过 `ctx.inputs` 读取应用选择的输入。运行 `flowdemo help name=languages` 可从 `full_name` 查看声明该 Job 的来源。
 
 需要应用专有的字段时，继承 `RuntimeConfig`，在应用类中用 `config_model` 指定新类型。要增加共享路径，继承 `Workspace`，并将新类型用于配置的 `workspace` 字段。单个组件的参数放在 `components.<类型>.<实例名>.settings`，由组件的 `settings_model` 校验，通过 `self.settings` 读取。
 

@@ -12,7 +12,7 @@ const implementations = {
   architecture: 'examples/flowdemo/builtin/config/default.yaml',
   steps: 'examples/flowdemo/core/components/greeter.py',
   jobs: 'examples/flowdemo/core/steps/greetings.py',
-  machine: 'flowllm/plugins/machine/components/local.py',
+  machine: 'flowllm/plugins/components/machine/local.py',
   skill: 'examples/flowdemo/core/steps/greetings.py',
   agents: 'tests/integration/test_flowdemo.py',
   deployment: 'flowllm/builtin/config/default.yaml',
@@ -25,7 +25,7 @@ const implementations = {
   contributing: '.github/workflows/ci-python-tests.yml',
   interfaces: 'tests/integration/test_flowdemo.py',
   configuration: 'examples/flowdemo/builtin/config/default.yaml',
-  'builtin-jobs': 'flowllm/plugins/machine/plugin.yaml',
+  'builtin-jobs': 'flowllm/plugins/plugin.yaml',
 }
 
 function setupDemo({ lang, pages, home }) {

@@ -1,19 +1,22 @@
-"""Public application base and the bundled FlowLLM CLI."""
+"""FlowLLM application and defaults."""
 
-from reme_app import Application as BaseApplication
+import reme_app
 
 from .._version import __version__
 
 
-class Application(BaseApplication):
-    """Subclass with an app_name to isolate credentials, plugins and workspace."""
+class FlowLLMApp(reme_app.Application):
+    """Declare an app_name and optionally a packaged defaults file."""
 
     app_name = "flowllm"
     version = __version__
-
-
-class FlowLLM(Application):
-    """Default command-line application with host metrics enabled."""
-
     logo = "FlowLLM"
-    defaults = "flowllm:builtin/config/default.yaml"
+    defaults: str | None = "flowllm:builtin/config/default.yaml"
+
+    def __init_subclass__(cls, **kwargs):
+        super().__init_subclass__(**kwargs)
+        # A named application owns its plugin selection and CLI identity.
+        declared = vars(cls)
+        if "app_name" in declared:
+            cls.defaults = declared.get("defaults")
+            cls.logo = declared.get("logo", cls.app_name)

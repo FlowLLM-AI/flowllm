@@ -15,7 +15,7 @@ import pytest
 @pytest.fixture
 def serve(tmp_path, unused_tcp_port):
     @contextmanager
-    def start(name, *options, token="test-token"):
+    def start(name, *options, token="test-token", server_token_env=None):
         url = f"http://127.0.0.1:{unused_tcp_port}"
         env = dict(os.environ, FLOWLLM_TOKEN="other-app", FLOWDEMO_TOKEN="other-app")
         env[f"{name.upper()}_TOKEN"] = token
@@ -27,9 +27,10 @@ def serve(tmp_path, unused_tcp_port):
             return json.loads(output)
 
         # An explicit server override must not change how a separate CLI finds its token.
-        server = env
-        if "service.token_env=DEMO_TOKEN" in options:
-            server = dict(env, FLOWDEMO_TOKEN="unused", DEMO_TOKEN=token)
+        server = env.copy()
+        if server_token_env:
+            server[server_token_env] = server.pop(f"{name.upper()}_TOKEN")
+            options = (*options, f"service.token_env={server_token_env}")
         process = subprocess.Popen(
             [command, "start", f"service.port={unused_tcp_port}", *options], env=server, cwd=tmp_path
         )

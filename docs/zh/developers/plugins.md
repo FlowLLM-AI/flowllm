@@ -16,7 +16,7 @@ news = "flowdemo.plugins.news"
 news = "flowdemo.plugins.news"
 ```
 
-插件从 `flowllm` 导入类型，直接依赖 `flowllm`。两个入口指向同一个插件。安装包包含 `plugin.yaml`，包入口按需导入应用，FlowLLM 加载 News 时无需导入问候代码。用 `FlowLLM.plugin_group()` 可以查看入口组名。框架会把应用名中的连字符换成下划线，例如 `finance-mcp` 从 `finance_mcp.plugins` 发现插件。
+插件从 `flowllm` 导入类型，直接依赖 `flowllm`。两个入口指向同一个插件。安装包包含 `plugin.yaml`，包入口按需导入应用，FlowLLM 加载 News 时无需导入问候代码。用 `FlowLLMApp.plugin_group()` 可以查看入口组名。框架会把应用名中的连字符换成下划线，例如 `finance-mcp` 从 `finance_mcp.plugins` 发现插件。
 
 打包时加入插件清单、FlowDemo 默认配置和网页资源。
 
@@ -126,11 +126,19 @@ jobs:
 
 ## 用 Machine 看插件如何工作
 
-[内置应用](../../../flowllm/core/application.py)继承 `flowllm.Application`。[default.yaml](../../../flowllm/builtin/config/default.yaml) 在 `flowllm.plugins` 入口组中选择 `machine`。可以对照[入口声明](../../../pyproject.toml)和[插件清单](../../../flowllm/plugins/machine/plugin.yaml)看加载过程。
+[FlowLLMApp](../../../flowllm/core/application.py) 通过 [default.yaml](../../../flowllm/builtin/config/default.yaml) 选择 `machine`。[入口声明](../../../pyproject.toml)中的 `machine = "flowllm.plugins"` 把插件名映射到包。FlowLLM 只内置一个插件，所以[清单](../../../flowllm/plugins/plugin.yaml)直接放在 `flowllm/plugins/`。如果一个包要提供多个能独立启用的插件，就给每个插件单独的入口、目录和清单。
 
-1. 加载器导入 `components.local` 和 `steps.status`。[Machine 组件](../../../flowllm/plugins/machine/components/local.py)使用 `@register("local")` 注册，清单为它配置一个默认实例。
-2. [Step](../../../flowllm/plugins/machine/steps/status.py) 使用 `@register("machine_status_step")` 注册，`machine = Ref(Machine)` 注入已启动的实例。`input_model` 校验请求的指标列表。共享组件按需采样，每类结果缓存五秒。
-3. `execute(self, ctx)` 的返回值进入 `answer`。分别查看 `answer.sections` 中每项的状态。例如，GPU 探测失败时仍可读取内存数据。
+| 位置 | 职责 |
+| --- | --- |
+| [plugin.yaml](../../../flowllm/plugins/plugin.yaml) | 列出定义 `@register` 类的模块，配置默认 Machine 实例和内部 Job `machine_status`。 |
+| [schema/machine.py](../../../flowllm/plugins/schema/machine.py) | `MachineStatusRequest` 校验指标名，拒绝空列表和重复项。省略时选择全部指标。 |
+| [steps/machine_status.py](../../../flowllm/plugins/steps/machine_status.py) | 通过 `input_model` 声明请求，用 `Ref(BaseMachine)` 取得组件，传入已校验的 `ctx.request`。 |
+| [components/machine/base.py](../../../flowllm/plugins/components/machine/base.py) | `BaseMachine` 定义单项采样接口 `read`，合并并发请求，缓存五秒，并隔离单项失败。 |
+| [components/machine/local.py](../../../flowllm/plugins/components/machine/local.py) | `LocalMachine(BaseMachine)` 用 `@register("local")` 注册。它读取本机计数器，按需加载 [GPU 探测](../../../flowllm/plugins/components/machine/gpu/)。 |
+
+要换采样方式，继承 `BaseMachine` 并实现 `read(key)`。这个同步方法在线程中运行，返回 `(status, data, reason)`。不同分区可能同时采样。注册后端，把定义它的模块加入 `backends`，再把 `components.machine.default.backend` 设为注册名。参见[替换后端的测试](../../../tests/unit/test_machine.py)。
+
+清单里的 `components.machine.local` 和 `steps.machine_status` 相对于 `flowllm.plugins` 解析。Python 包导出方便其他代码导入，注册时仍要指向类的定义模块。Step 返回的结果进入 `answer`。查看 `answer.sections` 可以分别判断每项是否成功。即使 GPU 探测失败，内存读数也能返回。
 
 将 `flowllm config explain` 与 `flowllm config explain 'plugins=[]'` 的结果对照。前者在 `versions.plugins` 里有 `machine`，后者没有。两次的 `http` 列表里都没有 `machine_status`。检查[主机指标的可见性](../guide/machine.md)可以确认原因。
 

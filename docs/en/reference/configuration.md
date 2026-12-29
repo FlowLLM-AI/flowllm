@@ -39,16 +39,16 @@ Open `http://127.0.0.1:8090/`. Run `flowdemo greet --url http://127.0.0.1:8090 n
 
 ## Configuration sources
 
-`Application.backends` lists Python modules that declare implementations with `@register`. `Application.defaults` points to a packaged YAML resource such as `flowdemo:builtin/config/default.yaml`. The [FlowDemo application](../../../examples/flowdemo/core/application.py) selects its static files with `web_assets`.
+Each `FlowLLMApp` subclass selects its own modules and resources. [FlowDemo](../../../examples/flowdemo/core/application.py) lists the modules that define its `@register` classes in `backends`, points `defaults` to `flowdemo:builtin/config/default.yaml` and declares its static files in `web_assets`.
 
 1. Without `config`, the framework reads the application default when present. A named file selects that file. Use `extends: [default]` inside it, or `config=default,app.yaml` on the command line, to build on the packaged default.
 2. Configuration files combine plugin selections in order. A CLI list such as `plugins='["news"]'` replaces the selection. `plugins='[]'` selects no plugins. The framework resolves `requires` and loads each dependency once.
 3. Framework defaults, plugin defaults, application files and CLI overrides apply in order. Mappings merge recursively. Lists replace previous lists. Duplicate YAML keys fail validation. Use the same short name to configure an existing declaration, such as `languages`, `manage_service` or `news_report`.
 4. `config check` validates wiring, credentials and selected resources without starting the service. `config explain` reports exposed jobs, schedules and the origin of a requested path.
 
-FlowLLM and FlowDemo inherit `RuntimeConfig` from `Application`. Steps read the resolved configuration through `ctx.config`. Independent tasks receive the inputs selected by the application in `ctx.inputs`. Use `flowdemo help name=languages` to see the owner in `full_name`.
+`FlowLLMApp` and its subclass `FlowDemo` both use `RuntimeConfig` by default. Steps read the resolved configuration through `ctx.config`. Independent tasks receive the inputs selected by the application in `ctx.inputs`. Use `flowdemo help name=languages` to see the owner in `full_name`.
 
-For application-specific fields, subclass `RuntimeConfig` and set `Application.config_model` on your subclass. For extra shared paths, extend `Workspace` and use that type for the configuration's `workspace` field. Keep provider options in `components.<type>.<name>.settings`. Each component validates them with `settings_model` and reads them through `self.settings`.
+For application-specific fields, subclass `RuntimeConfig` and set `config_model` on your `FlowLLMApp` subclass. For extra shared paths, extend `Workspace` and use that type for the configuration's `workspace` field. Keep provider options in `components.<type>.<name>.settings`. Each component validates them with `settings_model` and reads them through `self.settings`.
 
 ## Configuration fields
 

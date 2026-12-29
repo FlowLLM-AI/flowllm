@@ -25,15 +25,15 @@ asyncio.run(main())
 
 ## 在应用内复用组件
 
-在同一个应用中，多次调用可以共用一个组件。下面的例子用 `FlowLLM` 自带的 Machine 读取主机内存信息。
+在同一个应用中，多次调用可以共用一个组件。下面的例子用 `FlowLLMApp` 自带的 Machine 读取主机内存信息。
 
 ```python
 import asyncio
-from flowllm import FlowLLM
+from flowllm import FlowLLMApp
 
 
 async def main():
-    async with FlowLLM() as app:
+    async with FlowLLMApp() as app:
         machine = await app.component("machine")
         result = await app.call("machine_status", sections=["memory"])
         print(result.answer["sections"]["memory"])
@@ -43,7 +43,7 @@ async def main():
 asyncio.run(main())
 ```
 
-退出 `async with` 后，应用会关闭自己创建的组件。要单独使用 Machine，先用 `from flowllm.plugins.machine.components import Machine` 导入组件，再用 `async with Machine() as machine` 管理它的生命周期。共享存储时只让一个实例运行定时任务。
+退出 `async with` 后，应用会关闭自己创建的组件。要单独使用 Machine，先用 `from flowllm.plugins.components.machine import LocalMachine` 导入组件，再用 `async with LocalMachine() as machine` 管理它的生命周期。共享存储时只让一个实例运行定时任务。
 
 调用 `call` 或 `stream` 时将任务名作为位置参数，保留 `job_name` 用作业务字段。本地代码可调用私有 Job。已认证路由内的调用继承当前应用中调用方的权限。要调用另一个应用，请使用服务客户端。
 
@@ -55,7 +55,7 @@ asyncio.run(main())
 import asyncio
 import os
 
-from flowllm.clients import (
+from flowllm.core import (
     HttpServiceClient,
     MCPServiceClient,
     ServiceClientSettings,
@@ -95,6 +95,6 @@ HTTP `stream()` 为每次 `ctx.emit()` 返回一个 `JobChunk`，最后的 `done
 
 [Step](../concepts/steps.md) 调用其他服务时，声明 `Ref(BaseServiceClient)`，并配置 `service_client` 组件。选择 `backend: http` 或 `backend: mcp`，分别对应内置的 `@register("http")` 和 `@register("mcp")`。
 
-`daemon_client` 是 Worker 到 Daemon 的内部通道。Worker 通过 `Application(daemon_client=...)` 传入已启动的客户端，并在退出时关闭它，无需为这条连接单独配置端口或令牌。
+`daemon_client` 是 Worker 到 Daemon 的内部通道。Worker 通过 `FlowLLMApp(daemon_client=...)` 传入已启动的客户端，并在退出时关闭它，无需为这条连接单独配置端口或令牌。
 
 [应用源码](../../../flowllm/core/application.py)

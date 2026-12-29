@@ -76,13 +76,13 @@ flowllm daemon stop
 
 ```python
 import asyncio
-from flowllm import Application
+from flowllm import FlowLLMApp
 
 async def report(event):
     print(event.type, event.origin["execution_id"])
 
 async def main():
-    async with Application() as app:
+    async with FlowLLMApp(plugins=[]) as app:
         app.events.subscribe("job.succeeded", report)
         await app.call("version")
 

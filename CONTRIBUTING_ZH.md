@@ -27,7 +27,9 @@ pip check
 | --- | --- |
 | [FlowLLM](flowllm/) | 公开导入、包元数据和 CLI 入口 |
 | [共享应用框架](https://github.com/agentscope-ai/ReMe/tree/main/app/src) | 注册、请求、配置、组件、任务、服务、插件和调度 |
-| [Machine 插件](flowllm/plugins/machine/) | 主机指标、输入校验和按需采样 |
+| [应用入口](flowllm/core/application.py) | `FlowLLMApp` 声明应用名、版本、标识和默认配置 |
+| [核心接口](flowllm/core/__init__.py) | 命令行解析、HTTP 和 MCP 客户端、HTTP 服务和 Daemon 客户端 |
+| [Machine 插件](flowllm/plugins/) | 主机指标、输入校验和按需采样 |
 | [新闻插件](examples/flowdemo/plugins/news/) | 随 FlowDemo 安装，同一份插件清单为两个应用提供可选功能 |
 | [示例](examples/) / [测试](tests/) | 可安装的 FlowDemo、单元测试与跨进程验证 |
 
