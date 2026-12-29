@@ -25,7 +25,7 @@ def test_framework_dependencies(capsys):
     (agents,) = map(Requirement, project["optional-dependencies"]["agents"])
     assert agents.name == runtime.name
     assert agents.extras == {"agents"}
-    assert agents.specifier == runtime.specifier
+    assert not agents.specifier
     example = tomllib.loads((ROOT / "examples/pyproject.toml").read_text(encoding="utf-8"))["project"]
     requirements = {req.name: req for req in map(Requirement, example["dependencies"])}
     assert {"reme-app", "reme-ai", "reme-engine"}.isdisjoint(requirements)

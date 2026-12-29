@@ -42,13 +42,13 @@ classifiers = [
 ]
 
 dependencies = [
-    "reme-app==0.1.0",
+    "reme-app==0.1.1",
     "pydantic>=2.14.4,<3",
     "psutil>=7.2.2",
 ]
 
 [project.optional-dependencies]
-agents = ["reme-app[agents]==0.1.0"]
+agents = ["reme-app[agents]"]
 dev = [
     "packaging>=26.4",
     "httpx>=0.29.0",
