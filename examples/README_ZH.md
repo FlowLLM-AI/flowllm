@@ -2,75 +2,102 @@
 
 [English](README.md)
 
-FlowDemo 是用 `flowllm` 开发的双语问候应用。`languages` 和 `greet` 两个 Job 共用一个 [LocalGreeter 组件](flowdemo/plugins/greeting/components/greeter/local.py)和一份[问候插件清单](flowdemo/plugins/greeting/plugin.yaml)。
+**FlowDemo** 是一个可以直接动手改的 FlowLLM 小应用。先查它支持哪些语言，再向一个人问好。改一行模板，就能在终端和 Agent 的工具调用里看到同一句新问候。
 
-从同一份源码安装 FlowLLM 和 FlowDemo。FlowDemo 直接继承 `FlowLLMApp`，使用自己的默认配置，按需启用随示例安装的 News 插件。详见[源码安装指南](../docs/zh/start/quickstart.md)。
+[应用类](flowdemo/core/application.py)继承 `FlowLLMApp`，[默认配置](flowdemo/builtin/config/default.yaml)选择 Greeting。示例包还带有一个可以单独试用的 News 插件。
 
-![FlowDemo 的问候任务有 CLI、HTTP、MCP 和 Python SDK 四个调用入口](../docs/figure/flowllm-design-animated.svg)
+![通过 CLI、HTTP、MCP 和 Python SDK 调用同一个问候 Job](../docs/figure/flowllm-design-animated.svg)
 
-## 快速开始
+## 🚀 快速开始
 
-在 Linux 或 macOS 上打开两个终端，使用同一个 Python 3.11+ 环境。如果 FlowLLM 正在使用 8080 端口，请先到它的启动目录执行 `flowllm daemon stop`。
+在 Linux 或 macOS 上打开两个终端，都进入 FlowLLM 仓库根目录，使用同一个 Python 3.11+ 环境。请确保 8080 端口空闲，或按[安装与端口指南](../docs/zh/start/quickstart.md)换一个端口。
 
-**1. 从 FlowLLM 仓库根目录安装**
+### 1. 安装 FlowDemo
+
+FlowDemo 随仓库提供。在终端一任选一种方式安装它依赖的 FlowLLM。
+
+**从 PyPI 安装 FlowLLM，编辑本地示例**
+
+```sh
+pip install -e ./examples
+```
+
+**从源码安装 FlowLLM，同时编辑框架和示例**
 
 ```sh
 pip install -e . -e ./examples
 ```
 
-**2. 在终端 A 启动 FlowDemo，保持运行**
+### 2. 启动 FlowDemo
+
+在终端一启动服务，保持运行。
 
 ```sh
 flowdemo start
 ```
 
-**3. 在终端 B 调用 `greet`**
+### 3. 验证服务
+
+在终端二发出第一句问候。
 
 ```sh
 flowdemo greet name=Flow
 ```
 
-CLI 输出 `Hello, Flow!`。加 `--json` 可查看完整响应。[安装和启动选项](../docs/zh/start/quickstart.md)
+预期输出 **Hello, Flow!** 这次调用 `greet` 使用的是默认语言。
 
-## 换一种语言
+### 5 分钟示例 · 换一种语言
 
-终端 B 先检查应用支持的语言，然后切换问候语。
+在终端二 查看运行中服务接受的参数。
+
+```sh
+flowdemo help name=greet
+```
+
+先列出语言代码，再指定中文。
 
 ```sh
 flowdemo languages
 flowdemo greet name=Flow language=zh
 ```
 
-第一条命令返回 `["en", "zh"]`。第二条命令输出 `你好，Flow！`。省略 `language` 时，默认使用英文。
+第一条返回 `["en", "zh"]`，第二条输出 `你好，Flow！`。还可以试试下面几种输入。
 
-## 验证输入和结果
+| 命令 | 观察结果 |
+| --- | --- |
+| `flowdemo greet` | 省略姓名时得到 `Hello, flowllm!` |
+| `flowdemo greet name=Lin language=zh --json` | `answer` 是 `你好，Lin！`，`metadata.job` 是 `greet` |
+| `flowdemo greet name=Flow language=fr` | 法语未通过输入校验，命令以非零状态退出 |
 
-| 想验证什么 | 在终端 B 运行 | 预期结果 |
-| --- | --- | --- |
-| 默认姓名 | `flowdemo greet` | `Hello, flowllm!` |
-| 输入校验 | `flowdemo greet name=Flow language=fr` | 请求校验拒绝不支持的语言，CLI 返回非零状态 |
-| 完整响应 | `flowdemo greet name=Flow --json` | `answer` 包含问候语，`metadata.job` 为 `greet` |
+## 🔌 让 Agent 试一次
 
-[四种调用方式](../docs/zh/reference/interfaces.md)演示如何从命令行、HTTP、MCP 和 Python SDK 调用同一个 Job。[浏览器示例](../docs/zh/start/web.md)使用同一套校验规则。
+让 Agent 可以运行命令行，或[通过 MCP 接入](../docs/zh/guide/agents.md)。[示例 Skill](../docs/zh/guide/skill.md) 说明了两次调用的顺序。
 
-## 启用可选的 News 插件
+> 请用 FlowDemo 查询支持的语言，再用中文问候 Lin。
 
-[News](flowdemo/plugins/news/) 随 FlowDemo 一起安装。默认服务只提供问候和框架内置任务。在终端 B 单独运行一次统计，不影响终端 A 的服务。
+确认 Agent 先调用 `languages`，再把 `name=Lin` 和 `language=zh` 传给 `greet`。把回复与上面的 JSON 结果对照。完成后，在终端二 执行 `flowdemo daemon stop`。
+
+## 🧩 顺着一句问候读代码
+
+| 你想改什么 | 从这里开始 |
+| --- | --- |
+| 允许输入的姓名和语言 | [GreetRequest](flowdemo/plugins/greeting/schema/greet.py) |
+| 每个 Job 交给哪个 Step | [Greeting 清单](flowdemo/plugins/greeting/plugin.yaml) |
+| 请求如何传给组件 | [GreetStep 和 LanguagesStep](flowdemo/plugins/greeting/steps/greetings.py) |
+| 实际返回的问候语 | [LocalGreeter](flowdemo/plugins/greeting/components/greeter/local.py) |
+
+把 `LocalGreeter` 里的中文模板改成 `欢迎，{name}！`。在本地执行 `flowdemo run greet name=Flow language=zh`，就能看到 `欢迎，Flow！`。
+
+## 📰 再试一个插件
+
+给 News 三个来源标签。下面的命令只为这一次调用选择 News，应用的默认配置保持原样。
 
 ```sh
 flowdemo run 'plugins=["news"]' news_report 'sources=["A","B","A"]'
 ```
 
-结果为 `{"A": 2, "B": 1}`。这次 `run` 只统计当前请求。要在两个服务中使用同一插件，请按[切换应用的步骤](../docs/zh/start/news.md)验证。
+结果是 `{"A": 2, "B": 1}`。接下来可以看[两个应用如何加载同一个插件](../docs/zh/start/news.md)。
 
-## 接入 Agent
+## 📚 继续探索
 
-```sh
-flowdemo help name=greet
-```
-
-参考[手写 Skill](../docs/zh/guide/skill.md) 告诉 Agent 如何使用。配置 CLI 或 MCP 接入后，请它先列出可用语言，再问候 Flow。
-
-测试结束后，在启动目录执行 `flowdemo daemon stop`。
-
-[启动参数与鉴权](../docs/zh/guide/deployment.md) · [开发第一个应用](../docs/zh/developers/first-app.md)
+[CLI、HTTP、MCP 和 Python SDK](../docs/zh/reference/interfaces.md) · [启用网页表单](../docs/zh/start/web.md) · [开发自己的应用](../docs/zh/developers/first-app.md)

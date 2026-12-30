@@ -24,55 +24,43 @@
 
 ## 💡 What is FlowLLM?
 
-How do you turn a Python function into a command, an HTTP endpoint and a tool an agent can call?
+A teammate wants a command, your web app needs an HTTP endpoint, and an agent needs a tool. When the inputs change, how many places do you have to update?
 
-**FlowLLM** is a Python application framework. Define a job once and call it from the CLI, HTTP, MCP or Python. Its Machine plugin shows how to collect host metrics and control which jobs clients can call. The repository includes **FlowDemo**, a smaller app you can edit. Follow its `greet` job from the request to the Python code that returns `Hello, Flow!`.
+**FlowLLM** lets you define a job once in Python and call it from the **CLI, HTTP, MCP or Python SDK**. The same request model drives input validation, command help and the tool schema an agent sees.
+
+- **Build an application.** [FlowDemo](https://flowllm-ai.github.io/flowllm/start/flowdemo/) turns a bilingual greeting into a command, a web form and an MCP tool. Follow a request all the way to the line that chooses the greeting.
+- **Share a plugin.** Install [News](https://flowllm-ai.github.io/flowllm/start/news/) once and use it in two applications. Each app chooses its own plugins and which jobs to publish.
 
 <img src="https://raw.githubusercontent.com/flowllm-ai/flowllm/main/docs/figure/flowllm-design-animated.svg" width="100%" alt="CLI, HTTP and MCP call the FlowDemo service. The SDK calls the same greet job in process.">
 
-## ✨ Why use FlowLLM?
+## ✨ Why FlowLLM?
 
-| What you want to do | How the examples help |
-| --- | --- |
-| Reproduce an agent call in a terminal | Call `greet` with the same name and language through CLI, HTTP or MCP. The Python SDK runs the same job in your process. |
-| Change the implementation once | Edit the greeting template in FlowDemo, restart it and see the new text in every client. |
-| Reuse a plugin | Load [News](https://flowllm-ai.github.io/flowllm/start/news/) in either app and count the same three source labels. |
-| Keep host data private | FlowLLM loads [Machine](https://flowllm-ai.github.io/flowllm/guide/machine/) at startup. Its `machine_status` job stays internal by default. |
+| When you need to… | What you define | What you can check |
+| --- | --- | --- |
+| Reproduce an agent call | A typed [request](https://github.com/FlowLLM-AI/flowllm/blob/main/examples/flowdemo/plugins/greeting/schema/greet.py) | Try the agent’s exact arguments in your terminal |
+| Reuse a client or model | A [component](https://flowllm-ai.github.io/flowllm/concepts/steps/) shared by steps | Two jobs use the same instance in a worker |
+| Control what clients see | `expose` on each job | [Machine](https://flowllm-ai.github.io/flowllm/guide/machine/) loads by default and keeps host metrics private |
+| Run work in the background | A [schedule](https://flowllm-ai.github.io/flowllm/concepts/jobs/) or a [managed task](https://flowllm-ai.github.io/flowllm/concepts/tasks/) | Run a job at a set time or track a computation across worker restarts |
+
+## 📰 Latest updates
+
+- **December 2026** · [Machine, Greeting and News now have separate plugin packages](https://github.com/FlowLLM-AI/flowllm/commit/40707ad2756c7ec3fac8fd3287f49b496ef1686d). The [plugin guide](https://flowllm-ai.github.io/flowllm/developers/plugins/) shows how each application selects the plugins it needs.
 
 ## 🚀 Quick start
 
-Use two terminals in the same Python 3.11+ environment on Linux or macOS. Neither example needs a model or API key. Choose **PyPI** to inspect the reference service or **source** to run the greeting demo and change its code.
+Use Python 3.11+ on Linux or macOS. Open two terminals in the same Python environment. Neither example needs a model or an API key.
 
-### Install FlowLLM from PyPI
+### 1. Install FlowLLM
 
-**Terminal A · Install and start** the reference service with its built-in Machine plugin. Leave it running.
+Choose one method in **terminal A**. For the five-minute greeting demo, install from source.
+
+**From PyPI**
 
 ```sh
 pip install flowllm
-flowllm start
 ```
 
-**Terminal B · Verify the service** from the same directory. The default address is `http://127.0.0.1:8080`.
-
-```sh
-flowllm health_check --json
-flowllm version
-flowllm help
-```
-
-Check `answer.ready` for `true`, then check the version and the list of public jobs. The default service publishes `health_check`, `version` and `help`. Host metrics stay private.
-
-Stop the service in terminal B before reusing port 8080.
-
-```sh
-flowllm daemon stop
-```
-
-To sample metrics, follow [Read host metrics](https://flowllm-ai.github.io/flowllm/guide/machine/).
-
-### Install from source and try FlowDemo
-
-**Terminal A · Install both projects** in a fresh environment. The checkout includes FlowLLM (`.`) and a separate example package (`./examples`) containing FlowDemo and the optional News plugin.
+**From source**
 
 ```sh
 git clone https://github.com/FlowLLM-AI/flowllm.git
@@ -80,72 +68,90 @@ cd flowllm
 pip install -e . -e ./examples
 ```
 
-**Terminal A · Start FlowDemo**
+Both install the `flowllm` command and Machine. The source installation also adds `flowdemo` and the optional News plugin.
+
+### 2. Start a service
+
+In **terminal A**, choose one service and leave it running. Both use `http://127.0.0.1:8080` by default.
+
+**FlowLLM · PyPI or source** starts the reference application with Machine.
+
+```sh
+flowllm start
+```
+
+**FlowDemo · source** starts the bilingual greeting application.
 
 ```sh
 flowdemo start
 ```
 
-Leave terminal A running. FlowDemo listens on `http://127.0.0.1:8080` by default. Open terminal B in the cloned `flowllm/` directory so both terminals use the same workspace.
+### 3. Verify the service
 
-**Terminal B · Send your first request**
+In **terminal B**, enter the directory where you started the service and run the matching check.
+
+**FlowLLM** · Confirm `answer.ready` is `true`, check the version and list the public jobs.
+
+```sh
+flowllm health_check --json
+flowllm version
+flowllm help
+```
+
+You should see `health_check`, `version` and `help`. The service keeps `machine_status` private. To inspect memory once, run the job in a separate local process. Check `answer.sections.memory.data.usage_percent`, then stop the service.
+
+```sh
+flowllm run jobs.machine_status.expose=true machine_status 'sections=["memory"]' --json
+flowllm daemon stop
+```
+
+**FlowDemo** · Send a greeting and keep the service running for the demo.
 
 ```sh
 flowdemo greet name=Flow
 ```
 
-The CLI prints **Hello, Flow!** In terminal B, list the supported languages, then change the name and inspect the full response.
+Expect **Hello, Flow!** [Installation and ports](https://flowllm-ai.github.io/flowllm/start/quickstart/) · [Interactive examples](https://flowllm-ai.github.io/flowllm/#examples)
 
-```sh
-flowdemo languages
-flowdemo greet name=Lin language=en --json
-```
+### 5-minute FlowDemo walkthrough
 
-The first call lists `["en", "zh"]`. The second response has `Hello, Lin!` in `answer` and `greet` in `metadata.job`.
+**An agent tried to greet Flow in French and the call failed.** You can reproduce the problem with `flowdemo greet name=Flow language=fr`. Use terminal B to find a valid request and try it through another client.
 
-[Installation and ports](https://flowllm-ai.github.io/flowllm/start/quickstart/) · [Try the web page](https://flowllm-ai.github.io/flowllm/start/web/) · [Explore the interactive examples](https://flowllm-ai.github.io/flowllm/#examples)
-
-## 🔌 Give your agent access to FlowDemo
-
-In terminal B, inspect the live input schema before you connect an agent.
+**1. Inspect the inputs**
 
 ```sh
 flowdemo help name=greet
 ```
 
-Give your agent access to `flowdemo` in a terminal or connect it to `http://127.0.0.1:8080/mcp`. Optionally install the hand-written Skill linked below. Then try this prompt.
+Under `parameters.properties.language.enum`, find the language codes the request model accepts.
 
-> Use FlowDemo to list the supported languages, then greet Flow in English.
+**2. Ask the running app, then retry**
 
-Look for two calls in the agent’s history.
+```sh
+flowdemo languages
+```
 
-1. `languages` returns `["en", "zh"]`.
-2. `greet` receives `name=Flow` and `language=en` and returns **Hello, Flow!**
-
-[Read the sample Skill](https://flowllm-ai.github.io/flowllm/guide/skill/) · [Connect an agent and verify its calls](https://flowllm-ai.github.io/flowllm/guide/agents/)
-
-## Call the same job from different clients
-
-Each example greets Flow in English. The CLI, HTTP and MCP clients share the service in terminal A. The Python SDK runs the app in the current process.
-
-<details>
-<summary>CLI · Choose a language in terminal B</summary>
+The result is `["en", "zh"]`. Retry in English.
 
 ```sh
 flowdemo greet name=Flow language=en
 ```
 
-</details>
+You get **Hello, Flow!** The request now passes validation.
+
+**3. Repeat the same call from another client**
+
+HTTP and MCP use the running service. The SDK runs the job in your Python process.
 
 <details>
-<summary>HTTP · Send JSON to /jobs/greet</summary>
+<summary>HTTP · Read the greeting from the answer field</summary>
 
 ```sh
 curl --json '{"name":"Flow","language":"en"}' \
   "${FLOWDEMO_URL:-http://127.0.0.1:8080}/jobs/greet"
 ```
 
-Local requests work without a token by default. If authentication is enabled, add `-H "Authorization: Bearer $FLOWDEMO_TOKEN"` to `curl`.
+If you enabled authentication, add `-H "Authorization: Bearer $FLOWDEMO_TOKEN"` to the request.
 
 </details>
 
@@ -170,7 +176,7 @@ asyncio.run(main())
 </details>
 
 <details>
-<summary>Python SDK · Run FlowDemo in your own program</summary>
+<summary>Python SDK · Call the job in process</summary>
 
 ```python
 import asyncio
@@ -186,18 +192,23 @@ asyncio.run(main())
 
 </details>
 
-The CLI prints the greeting. HTTP returns it under `answer`. Both Python examples print it directly. [See requests, responses and errors](https://flowllm-ai.github.io/flowllm/reference/interfaces/)
+## 🔌 Connect your agent
 
-**When you’re done**, run these commands in the directory where you started the service to check its status and stop it.
+Give the agent access to the `flowdemo` command or connect its MCP client to `http://127.0.0.1:8080/mcp`. The [sample Skill](https://flowllm-ai.github.io/flowllm/guide/skill/) teaches it how to choose a supported language.
+
+> Use FlowDemo to list the available languages, then greet Flow in English.
+
+Check the [tool calls](https://flowllm-ai.github.io/flowllm/guide/agents/). You should see `languages` followed by `greet` with `name=Flow` and `language=en`. When you finish, stop the service from terminal B.
 
 ```sh
-flowdemo daemon status
 flowdemo daemon stop
 ```
 
-## 🧩 How does a greeting work?
+## 🧩 How FlowLLM works
 
-The [Greeting manifest](https://github.com/FlowLLM-AI/flowllm/blob/main/examples/flowdemo/plugins/greeting/plugin.yaml) connects the `greet` job to `GreetStep`. Each request gets a new step. The step uses `Ref(BaseGreeter)` to access the app’s shared greeting component.
+### From a request to a greeting
+
+The [Greeting manifest](https://github.com/FlowLLM-AI/flowllm/blob/main/examples/flowdemo/plugins/greeting/plugin.yaml) maps `greet` to the step below. For each call, FlowLLM validates the input and passes it to a new `GreetStep`. The step gets the configured greeter through `Ref`.
 
 <!-- example tool -->
 
@@ -211,59 +222,50 @@ class GreetStep(BaseStep):
         return self.greeter.greet(ctx.request.name, ctx.request.language)
 ```
 
-Change the English template in [`LocalGreeter.templates`](https://github.com/FlowLLM-AI/flowllm/blob/main/examples/flowdemo/plugins/greeting/components/greeter/local.py) to `Welcome, {name}!`. Start the service again and run `flowdemo greet name=Flow language=en` in terminal B. You’ll see **Welcome, Flow!** The HTTP and MCP examples will return the new greeting too. Stop it with `flowdemo daemon stop` before switching apps.
-
-## Share News between apps
-
-Use the source installation above for this step. Stop FlowDemo to free port 8080. In terminal A, launch FlowLLM with both Machine and News.
+Both `greet` and `languages` use [LocalGreeter](https://github.com/FlowLLM-AI/flowllm/blob/main/examples/flowdemo/plugins/greeting/components/greeter/local.py). Change its English template to `Welcome, {name}!` and run the job locally from the editable checkout.
 
 ```sh
-flowllm start 'plugins=["machine","news"]'
+flowdemo run greet name=Flow language=en
 ```
 
-In terminal B, count three items by source. The request provides all the data.
+The result is **Welcome, Flow!** Start FlowDemo again for the agent. To try the same change in a browser, [enable the web form with a token](https://flowllm-ai.github.io/flowllm/start/web/).
+
+### One plugin in two applications
+
+[FlowDemo](https://github.com/FlowLLM-AI/flowllm/blob/main/examples/flowdemo/core/application.py) subclasses `FlowLLMApp` and selects Greeting in its defaults. FlowLLM selects Machine. The [example package](https://github.com/FlowLLM-AI/flowllm/blob/main/examples/pyproject.toml) registers News for both applications.
 
 ```sh
-flowllm news_report 'sources=["A","B","A"]'
-flowllm daemon stop
+flowdemo run 'plugins=["news"]' news_report 'sources=["A","B","A"]'
+flowllm run 'plugins=["news"]' news_report 'sources=["A","B","A"]'
 ```
 
-Expect `{"A": 2, "B": 1}`. The plugin comes from the example package you installed earlier. [Try it in both apps](https://flowllm-ai.github.io/flowllm/start/news/) or [inspect host metrics](https://flowllm-ai.github.io/flowllm/guide/machine/). Machine is loaded, but its metrics stay private until you explicitly expose `machine_status`.
+Each invocation selects only News and returns `{"A": 2, "B": 1}`. All three labels come from the request. No news feed or running service is needed.
 
-Subclass `FlowLLMApp` to build an application. Set `app_name` for its identity and `defaults` for its configuration. FlowDemo uses its own configuration for greetings and leaves Machine disabled by default.
+## 🤝 Build and contribute
 
-[Build your first app](https://flowllm-ai.github.io/flowllm/developers/first-app/) · [Embed an app in Python](https://flowllm-ai.github.io/flowllm/developers/embedding/) · [Develop a plugin](https://flowllm-ai.github.io/flowllm/developers/plugins/)
-
-<details>
-<summary>What if a job needs to stream, run on a schedule or keep working through a restart?</summary>
-
-![A JSON job returns one answer, a stream sends chunks, an interval repeats after a delay and cron runs on a schedule.](https://raw.githubusercontent.com/flowllm-ai/flowllm/main/docs/figure/jobs.svg)
-
-- **Send partial results** with a [streaming job](https://flowllm-ai.github.io/flowllm/concepts/jobs/#requests-and-streaming).
-- **Run an existing JSON job on a timer** with an [interval or cron schedule](https://flowllm-ai.github.io/flowllm/concepts/jobs/#schedule-an-existing-job).
-- **Run a long computation** as an [independent task](https://flowllm-ai.github.io/flowllm/concepts/tasks/). You can track it with the same task ID across worker restarts.
-
-</details>
-
-## Documentation
-
-| Section | Guides |
+| Start with | Try this |
 | --- | --- |
-| Get started | [Overview](https://flowllm-ai.github.io/flowllm/start/overview/) · [Installation](https://flowllm-ai.github.io/flowllm/start/quickstart/) · [FlowDemo](https://flowllm-ai.github.io/flowllm/start/flowdemo/) · [Web page](https://flowllm-ai.github.io/flowllm/start/web/) · [Count sources](https://flowllm-ai.github.io/flowllm/start/news/) |
-| How it works | [Architecture](https://flowllm-ai.github.io/flowllm/concepts/architecture/) · [Steps and components](https://flowllm-ai.github.io/flowllm/concepts/steps/) · [Jobs and schedules](https://flowllm-ai.github.io/flowllm/concepts/jobs/) · [Independent tasks](https://flowllm-ai.github.io/flowllm/concepts/tasks/) |
-| User guide | [Write a Skill](https://flowllm-ai.github.io/flowllm/guide/skill/) · [Connect an agent](https://flowllm-ai.github.io/flowllm/guide/agents/) · [Deployment](https://flowllm-ai.github.io/flowllm/guide/deployment/) · [Troubleshooting](https://flowllm-ai.github.io/flowllm/guide/troubleshooting/) · [Machine metrics](https://flowllm-ai.github.io/flowllm/guide/machine/) |
-| Developers | [First app](https://flowllm-ai.github.io/flowllm/developers/first-app/) · [Embedding](https://flowllm-ai.github.io/flowllm/developers/embedding/) · [Plugins](https://flowllm-ai.github.io/flowllm/developers/plugins/) · [Contributing](https://flowllm-ai.github.io/flowllm/developers/contributing/) · [Test a plugin](https://flowllm-ai.github.io/flowllm/developers/testing/) |
-| API reference | [Interfaces](https://flowllm-ai.github.io/flowllm/reference/interfaces/) · [Configuration](https://flowllm-ai.github.io/flowllm/reference/configuration/) · [Built-in jobs](https://flowllm-ai.github.io/flowllm/reference/builtin-jobs/) |
+| [Your first application](https://flowllm-ai.github.io/flowllm/developers/first-app/) | Give a `FlowLLMApp` subclass its own name, defaults and CLI |
+| [A reusable plugin](https://flowllm-ai.github.io/flowllm/developers/plugins/) | Package a request, step and component with a manifest, then [test it](https://flowllm-ai.github.io/flowllm/developers/testing/) |
+| [An existing Python application](https://flowllm-ai.github.io/flowllm/developers/embedding/) | Start and close FlowLLM inside the host’s lifecycle |
 
-## Related projects
+Read the [contributing guide](https://flowllm-ai.github.io/flowllm/developers/contributing/) before sending a change. [Open an issue](https://github.com/FlowLLM-AI/flowllm/issues/new/choose) for a bug or feature request. [Report security issues privately](https://github.com/FlowLLM-AI/flowllm/security/advisories/new).
 
-- **[Finance MCP](https://github.com/FlowLLM-AI/finance-mcp)** [loads financial plugins](https://github.com/FlowLLM-AI/finance-mcp/blob/main/finance_mcp/core/application.py) to download CLS news and Binance spot candles to local files.
-- **[AxonX](https://github.com/FlowLLM-AI/AxonX)** [launches quantitative research tasks](https://github.com/FlowLLM-AI/AxonX/blob/main/axonx/core/application.py) and lets you compare backtest results in Studio.
+## 📚 Documentation
 
-## Contributing
+| Goal | Guides |
+| --- | --- |
+| Run an example | [Overview](https://flowllm-ai.github.io/flowllm/start/overview/) · [Installation](https://flowllm-ai.github.io/flowllm/start/quickstart/) · [FlowDemo](https://flowllm-ai.github.io/flowllm/start/flowdemo/) · [Web form](https://flowllm-ai.github.io/flowllm/start/web/) · [News](https://flowllm-ai.github.io/flowllm/start/news/) |
+| Understand execution | [Architecture](https://flowllm-ai.github.io/flowllm/concepts/architecture/) · [Steps and components](https://flowllm-ai.github.io/flowllm/concepts/steps/) · [Jobs and schedules](https://flowllm-ai.github.io/flowllm/concepts/jobs/) · [Tasks](https://flowllm-ai.github.io/flowllm/concepts/tasks/) |
+| Operate a service | [Agent setup](https://flowllm-ai.github.io/flowllm/guide/agents/) · [Skills](https://flowllm-ai.github.io/flowllm/guide/skill/) · [Machine metrics](https://flowllm-ai.github.io/flowllm/guide/machine/) · [Deployment](https://flowllm-ai.github.io/flowllm/guide/deployment/) · [Troubleshooting](https://flowllm-ai.github.io/flowllm/guide/troubleshooting/) |
+| Look up a contract | [Interfaces](https://flowllm-ai.github.io/flowllm/reference/interfaces/) · [Configuration](https://flowllm-ai.github.io/flowllm/reference/configuration/) · [Built-in jobs](https://flowllm-ai.github.io/flowllm/reference/builtin-jobs/) |
 
-[Open an issue](https://github.com/FlowLLM-AI/flowllm/issues/new/choose) to ask a question, report a bug or suggest a feature. Read the [contributing guide](https://flowllm-ai.github.io/flowllm/developers/contributing/) before submitting code, examples or documentation. [Report security issues privately](https://github.com/FlowLLM-AI/flowllm/security/advisories/new).
+For other applications built directly on `reme-app`, see [Finance MCP](https://github.com/FlowLLM-AI/finance-mcp) for financial data collection and replay, and [AxonX](https://github.com/FlowLLM-AI/AxonX) for research tasks and backtests.
 
-## License
+## 👥 Contributors
 
-FlowLLM is licensed under the [Apache License 2.0](https://github.com/flowllm-ai/flowllm/blob/main/LICENSE).
+Thank you to the [contributors](https://github.com/FlowLLM-AI/flowllm/graphs/contributors) who build the framework, test its examples and maintain both editions of the guides.
+
+## ⚖️ License
+
+FlowLLM is licensed under the [Apache License 2.0](https://github.com/FlowLLM-AI/flowllm/blob/main/LICENSE).

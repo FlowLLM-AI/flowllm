@@ -24,55 +24,43 @@
 
 ## 💡 FlowLLM 是什么？
 
-写好一个 Python 函数，怎样让人能在终端调用，让应用能用 HTTP 调用，也让 Agent 能把它当作工具？
+同事想在终端里用你的 Python 函数，网页需要一个 HTTP 接口，Agent 也想把它当作工具。下次增加一个参数，你要改几个地方？
 
-**FlowLLM** 是一个 Python 应用框架。定义一次 Job，就可以通过 CLI、HTTP、MCP 或 Python 调用。自带的 Machine 插件展示了如何采集主机指标，以及如何控制哪些 Job 对外开放。仓库里还有一个更小的应用 **FlowDemo**，你可以从一句 `Hello, Flow!` 追到处理请求的 Python 代码，改完马上验证。
+用 **FlowLLM**，你只需定义一次 Job，就能通过 **命令行、HTTP、MCP 和 Python SDK** 调用。输入校验、命令行帮助和 Agent 看到的工具参数，都来自同一份请求模型。
+
+- **写一个应用。** [FlowDemo](https://flowllm-ai.github.io/flowllm/zh/start/flowdemo/) 把双语问候做成了命令、网页表单和 MCP 工具。顺着一次请求往下看，就能找到决定问候语的那行代码。
+- **复用一个插件。** [News](https://flowllm-ai.github.io/flowllm/zh/start/news/) 安装一次，两个应用都能用。每个应用自己决定加载哪些插件、公开哪些 Job。
 
 <img src="docs/figure/flowllm-design-animated.svg" width="100%" alt="CLI、HTTP 和 MCP 调用 FlowDemo 服务，SDK 在当前进程运行同一个问候 Job。">
 
 ## ✨ 为什么用 FlowLLM？
 
-| 想做什么 | 可以怎样验证 |
-| --- | --- |
-| 在终端复现 Agent 的调用 | 用同样的名字和语言从 CLI、HTTP、MCP 调用 `greet`。Python SDK 也能在进程内运行这个 Job。 |
-| 改一处逻辑，让所有客户端生效 | 修改 FlowDemo 的问候模板并重启，分别从终端和 Agent 查看新文案。 |
-| 在不同应用中复用插件 | 给两个应用加载同一个 [News](https://flowllm-ai.github.io/flowllm/zh/start/news/) 插件，统计同一组三条消息的来源。 |
-| 控制哪些能力对外开放 | FlowLLM 启动时加载 [Machine](https://flowllm-ai.github.io/flowllm/zh/guide/machine/)，默认只允许内部调用 `machine_status`。 |
+| 你想做什么 | 在哪里定义 | 能验证什么 |
+| --- | --- | --- |
+| 复现 Agent 的一次调用 | [请求模型](https://github.com/FlowLLM-AI/flowllm/blob/main/examples/flowdemo/plugins/greeting/schema/greet.py) | 把 Agent 传入的参数原样拿到终端里试 |
+| 复用客户端或模型 | 多个 Step 共用的[组件](https://flowllm-ai.github.io/flowllm/zh/concepts/steps/) | 同一 Worker 里的两个 Job 可以使用同一个实例 |
+| 控制客户端能看到什么 | 每个 Job 的 `expose` | 默认加载 [Machine](https://flowllm-ai.github.io/flowllm/zh/guide/machine/)，主机指标仍只供内部使用 |
+| 在后台执行工作 | [定时调度](https://flowllm-ai.github.io/flowllm/zh/concepts/jobs/)或[托管任务](https://flowllm-ai.github.io/flowllm/zh/concepts/tasks/) | 按时运行 Job，或在 Worker 重启后继续跟踪同一次计算 |
+
+## 📰 最新动态
+
+- **2026 年 12 月** · [Machine、Greeting 和 News 各自独立成包](https://github.com/FlowLLM-AI/flowllm/commit/40707ad2756c7ec3fac8fd3287f49b496ef1686d)。[插件开发指南](https://flowllm-ai.github.io/flowllm/zh/developers/plugins/)介绍了每个应用如何按需选择插件。
 
 ## 🚀 快速开始
 
-在 Linux 或 macOS 上打开两个终端，使用同一个 Python 3.11+ 环境。两个示例都无需模型或 API 密钥。想先看看参考服务，选 **PyPI**。想运行并修改问候示例，选**源码安装**。
+在 Linux 或 macOS 上准备 Python 3.11+，打开两个使用同一 Python 环境的终端。两个示例都不需要模型或 API Key。
 
-### 从 PyPI 安装 FlowLLM
+### 1. 安装 FlowLLM
 
-**终端 A · 安装并启动**自带 Machine 插件的参考服务，保持运行。
+在**终端一**任选一种方式安装。要体验下面的五分钟问候示例，请选择源码安装。
+
+**从 PyPI 安装**
 
 ```sh
 pip install flowllm
-flowllm start
 ```
 
-**终端 B · 验证服务。** 进入相同目录，服务默认监听 `http://127.0.0.1:8080`。
-
-```sh
-flowllm health_check --json
-flowllm version
-flowllm help
-```
-
-先确认 `answer.ready` 为 `true`，再核对版本和公开 Job 列表。默认开放 `health_check`、`version` 和 `help`，主机指标仍为内部可用。
-
-在终端 B 停止服务，释放 8080 端口。
-
-```sh
-flowllm daemon stop
-```
-
-要查看主机资源，参见[查询主机指标](https://flowllm-ai.github.io/flowllm/zh/guide/machine/)。
-
-### 从源码安装并体验 FlowDemo
-
-**终端 A · 从仓库安装两个项目。** 在独立环境里同时安装 FlowLLM（`.`）和示例项目（`./examples`）。后者提供 `flowdemo` 命令和可选的 News 插件。
+**从源码安装**
 
 ```sh
 git clone https://github.com/FlowLLM-AI/flowllm.git
@@ -80,72 +68,90 @@ cd flowllm
 pip install -e . -e ./examples
 ```
 
-**终端 A · 启动 FlowDemo**
+两种方式都会安装 `flowllm` 命令和 Machine 插件。源码安装还会提供 `flowdemo` 命令和可选的 News 插件。
+
+### 2. 启动服务
+
+在**终端一**选择一个服务，启动后保持运行。两个服务的默认地址都是 `http://127.0.0.1:8080`。
+
+**FlowLLM（PyPI 或源码）** 启动带有 Machine 插件的参考应用。
+
+```sh
+flowllm start
+```
+
+**FlowDemo（源码）** 启动双语问候应用。
 
 ```sh
 flowdemo start
 ```
 
-保持终端 A 运行。服务默认监听 `http://127.0.0.1:8080`。在刚克隆的 `flowllm/` 目录里打开终端 B，让两个终端使用同一工作区。
+### 3. 验证服务
 
-**终端 B · 发出第一次请求**
+在**终端二**进入启动服务的目录，按刚才选择的应用验证。
+
+**FlowLLM** · 确认 `answer.ready` 为 `true`，再查看版本和公开的 Job。
+
+```sh
+flowllm health_check --json
+flowllm version
+flowllm help
+```
+
+默认公开 `health_check`、`version` 和 `help`。服务把 `machine_status` 留在内部。下面用单独的本地进程读取一次内存使用率，结果在 `answer.sections.memory.data.usage_percent` 中。第二条命令停止参考服务。
+
+```sh
+flowllm run jobs.machine_status.expose=true machine_status 'sections=["memory"]' --json
+flowllm daemon stop
+```
+
+**FlowDemo** · 发出一句问候，保持服务运行，继续下面的示例。
 
 ```sh
 flowdemo greet name=Flow
 ```
 
-CLI 输出 **Hello, Flow!**。保持终端 A 运行，在终端 B 切换语言并查看完整响应。
+预期看到 **Hello, Flow!** 详见[安装与端口配置](https://flowllm-ai.github.io/flowllm/zh/start/quickstart/)和[交互示例](https://flowllm-ai.github.io/flowllm/zh/#examples)。
 
-```sh
-flowdemo languages
-flowdemo greet name=Flow language=zh --json
-```
+### 5 分钟 FlowDemo 示例
 
-第一条命令列出 `["en", "zh"]`。第二次响应里，`answer` 变成了 `你好，Flow！`，`metadata.job` 仍是 `greet`。改变输入就能切换语言。
+**Agent 想用法语问候 Flow，调用失败了。** 你可以用 `flowdemo greet name=Flow language=fr` 复现。在终端二查清允许的输入，再换个客户端验证。
 
-[安装选项与端口设置](https://flowllm-ai.github.io/flowllm/zh/start/quickstart/) · [在浏览器里试试](https://flowllm-ai.github.io/flowllm/zh/start/web/) · [查看交互示例](https://flowllm-ai.github.io/flowllm/zh/#examples)
-
-## 🔌 让 Agent 使用 FlowDemo
-
-先在终端 B 查看在线服务的输入参数，再接入 Agent。
+**1. 查看参数说明**
 
 ```sh
 flowdemo help name=greet
 ```
 
-让 Agent 可以在终端运行 `flowdemo`，或连接 `http://127.0.0.1:8080/mcp`。也可安装下方手写的 Skill。然后试试这句提示。
+在 `parameters.properties.language.enum` 中找到请求模型允许的语言代码。
 
-> 用 FlowDemo 查一下支持哪些语言，然后用中文问候 Flow。
+**2. 查询应用支持的语言，换成中文重试**
 
-在 Agent 的调用记录里，你应该能看到两步。
+```sh
+flowdemo languages
+```
 
-1. `languages` 返回 `["en", "zh"]`。
-2. `greet` 收到 `name=Flow` 和 `language=zh`，返回 **你好，Flow！**
-
-[查看手写的 Skill](https://flowllm-ai.github.io/flowllm/zh/guide/skill/) · [配置 Agent 并核对调用记录](https://flowllm-ai.github.io/flowllm/zh/guide/agents/)
-
-## 用不同接口调用同一个 Job
-
-下面四个示例都用中文问候 Flow。CLI、HTTP 和 MCP 共用终端 A 的服务，Python SDK 在当前进程里运行应用。
-
-<details>
-<summary>CLI · 在终端 B 指定语言</summary>
+应用返回 `["en", "zh"]`。选择 `zh` 再试一次。
 
 ```sh
 flowdemo greet name=Flow language=zh
 ```
 
-</details>
+这次请求通过了校验，结果是 **你好，Flow！**
+
+**3. 用另一种方式发送同一组参数**
+
+HTTP 和 MCP 访问正在运行的服务，SDK 在当前 Python 进程里执行 Job。
 
 <details>
-<summary>HTTP · 向 /jobs/greet 发送 JSON</summary>
+<summary>HTTP · 从响应的 answer 字段读取问候语</summary>
 
 ```sh
 curl --json '{"name":"Flow","language":"zh"}' \
   "${FLOWDEMO_URL:-http://127.0.0.1:8080}/jobs/greet"
 ```
 
-本机默认无需令牌。启用鉴权后，给 `curl` 加上 `-H "Authorization: Bearer $FLOWDEMO_TOKEN"`。
+如果启用了鉴权，给请求加上 `-H "Authorization: Bearer $FLOWDEMO_TOKEN"`。
 
 </details>
 
@@ -170,7 +176,7 @@ asyncio.run(main())
 </details>
 
 <details>
-<summary>Python SDK · 在自己的程序里调用 FlowDemo</summary>
+<summary>Python SDK · 在当前进程里调用 Job</summary>
 
 ```python
 import asyncio
@@ -186,18 +192,23 @@ asyncio.run(main())
 
 </details>
 
-CLI 直接输出问候语，HTTP 的返回值在 `answer` 字段里，两个 Python 示例直接打印问候语。[查看请求、响应和错误码](https://flowllm-ai.github.io/flowllm/zh/reference/interfaces/)
+## 🔌 接入 Agent
 
-**结束示例**　回到启动服务的目录，查看状态并停止服务。
+让 Agent 能在终端运行 `flowdemo`，或把它的 MCP 客户端连到 `http://127.0.0.1:8080/mcp`。可以用[示例 Skill](https://flowllm-ai.github.io/flowllm/zh/guide/skill/) 教它先查支持的语言，再发问候。
+
+> 请用 FlowDemo 列出支持的语言，然后用中文问候 Flow。
+
+查看[工具调用记录](https://flowllm-ai.github.io/flowllm/zh/guide/agents/)。应该先看到 `languages`，随后是带有 `name=Flow` 和 `language=zh` 的 `greet`。试完后，在终端二 停止服务。
 
 ```sh
-flowdemo daemon status
 flowdemo daemon stop
 ```
 
-## 🧩 一句问候是怎么生成的？
+## 🧩 FlowLLM 如何工作？
 
-以 `greet` 为例。[问候插件清单](examples/flowdemo/plugins/greeting/plugin.yaml)把这个 Job 交给 `GreetStep` 执行。每次请求都会创建一个新的 Step，`Ref(BaseGreeter)` 让它复用应用里的问候组件。
+### 一次请求如何变成一句问候
+
+[问候插件清单](https://github.com/FlowLLM-AI/flowllm/blob/main/examples/flowdemo/plugins/greeting/plugin.yaml)把 `greet` 交给下面的 Step。每次调用时，FlowLLM 校验输入，创建一个新的 `GreetStep`，再由它通过 `Ref` 取到配置的问候组件。
 
 <!-- example tool -->
 
@@ -211,59 +222,50 @@ class GreetStep(BaseStep):
         return self.greeter.greet(ctx.request.name, ctx.request.language)
 ```
 
-试着把 [`LocalGreeter.templates`](examples/flowdemo/plugins/greeting/components/greeter/local.py) 中的中文模板改成 `欢迎你，{name}！`。重新启动服务，在终端 B 运行 `flowdemo greet name=Flow language=zh`，就能看到 **欢迎你，Flow！**。HTTP 和 MCP 调用也会得到新的问候语。 切换应用前，用 `flowdemo daemon stop` 停止服务。
-
-## 在参考应用中复用 News
-
-这一步使用上面的源码安装环境。先停止 FlowDemo，释放 8080 端口。在终端 A 启动 FlowLLM，保留默认的 Machine 插件并启用 News。
+`greet` 和 `languages` 共用 [LocalGreeter](https://github.com/FlowLLM-AI/flowllm/blob/main/examples/flowdemo/plugins/greeting/components/greeter/local.py)。把它的中文模板改成 `欢迎，{name}！`，在刚才安装的源码目录里直接运行 Job。
 
 ```sh
-flowllm start 'plugins=["machine","news"]'
+flowdemo run greet name=Flow language=zh
 ```
 
-在终端 B 统计三条消息的来源。数据都在请求里，示例不会联网抓取新闻。
+结果会变成 **欢迎，Flow！** 重新启动 FlowDemo 后，Agent 就能拿到新问候语。要在浏览器中验证，先[设置令牌并启用网页](https://flowllm-ai.github.io/flowllm/zh/start/web/)。
+
+### 两个应用如何共用一个插件
+
+[FlowDemo](https://github.com/FlowLLM-AI/flowllm/blob/main/examples/flowdemo/core/application.py) 继承 `FlowLLMApp`，默认选择 Greeting。FlowLLM 默认选择 Machine。[示例包](https://github.com/FlowLLM-AI/flowllm/blob/main/examples/pyproject.toml)为两个应用都注册了 News。
 
 ```sh
-flowllm news_report 'sources=["A","B","A"]'
-flowllm daemon stop
+flowdemo run 'plugins=["news"]' news_report 'sources=["A","B","A"]'
+flowllm run 'plugins=["news"]' news_report 'sources=["A","B","A"]'
 ```
 
-预期结果是 `{"A": 2, "B": 1}`。News 由前面安装的示例包提供。可以继续[在两个应用里验证 News](https://flowllm-ai.github.io/flowllm/zh/start/news/)，或[查看主机指标](https://flowllm-ai.github.io/flowllm/zh/guide/machine/)。Machine 虽然已加载，仍要显式开放 `machine_status` 才能从客户端查询主机指标。
+这两次调用都只选中 News，都返回 `{"A": 2, "B": 1}`。三个来源标签全部来自当前请求，无需访问新闻网站或启动服务。
 
-新应用直接继承 `FlowLLMApp`。用 `app_name` 指定应用名，用 `defaults` 选择默认配置。FlowDemo 用自己的配置加载问候功能，默认不加载 Machine。
+## 🤝 开发与贡献
 
-[从头开发一个应用](https://flowllm-ai.github.io/flowllm/zh/developers/first-app/) · [嵌入已有 Python 项目](https://flowllm-ai.github.io/flowllm/zh/developers/embedding/) · [开发插件](https://flowllm-ai.github.io/flowllm/zh/developers/plugins/)
-
-<details>
-<summary>如果需要流式输出、定时运行或长时间计算呢？</summary>
-
-![json 一次返回完整结果，stream 分段返回，interval 间隔运行，cron 按计划执行。](docs/figure/jobs.svg)
-
-- **逐段返回结果**　用[流式 Job](https://flowllm-ai.github.io/flowllm/zh/concepts/jobs/#请求与流式输出)把处理结果分段交给客户端。
-- **定时运行**　给已有的 JSON Job [配置固定间隔或 Cron 规则](https://flowllm-ai.github.io/flowllm/zh/concepts/jobs/#为已有-job-配置调度)。
-- **长时间计算**　用[独立任务](https://flowllm-ai.github.io/flowllm/zh/concepts/tasks/)运行计算。即使 Worker 重启，也能通过原来的任务 ID 查询进度。
-
-</details>
-
-## 文档
-
-| 栏目 | 阅读入口 |
+| 从哪里开始 | 可以试着做什么 |
 | --- | --- |
-| 快速开始 | [认识 FlowLLM](https://flowllm-ai.github.io/flowllm/zh/start/overview/) · [安装与启动](https://flowllm-ai.github.io/flowllm/zh/start/quickstart/) · [FlowDemo 示例](https://flowllm-ai.github.io/flowllm/zh/start/flowdemo/) · [体验 Web 页面](https://flowllm-ai.github.io/flowllm/zh/start/web/) · [统计来源](https://flowllm-ai.github.io/flowllm/zh/start/news/) |
-| 工作原理 | [核心架构](https://flowllm-ai.github.io/flowllm/zh/concepts/architecture/) · [Step 与组件](https://flowllm-ai.github.io/flowllm/zh/concepts/steps/) · [Job 与调度](https://flowllm-ai.github.io/flowllm/zh/concepts/jobs/) · [独立任务](https://flowllm-ai.github.io/flowllm/zh/concepts/tasks/) |
-| 使用手册 | [编写 Skill](https://flowllm-ai.github.io/flowllm/zh/guide/skill/) · [接入 Agent](https://flowllm-ai.github.io/flowllm/zh/guide/agents/) · [部署与服务管理](https://flowllm-ai.github.io/flowllm/zh/guide/deployment/) · [监控与问题排查](https://flowllm-ai.github.io/flowllm/zh/guide/troubleshooting/) · [主机指标](https://flowllm-ai.github.io/flowllm/zh/guide/machine/) |
-| 开发者 | [开发第一个应用](https://flowllm-ai.github.io/flowllm/zh/developers/first-app/) · [嵌入已有应用](https://flowllm-ai.github.io/flowllm/zh/developers/embedding/) · [插件开发](https://flowllm-ai.github.io/flowllm/zh/developers/plugins/) · [开发与贡献](https://flowllm-ai.github.io/flowllm/zh/developers/contributing/) · [验证插件](https://flowllm-ai.github.io/flowllm/zh/developers/testing/) |
-| API 参考 | [调用接口](https://flowllm-ai.github.io/flowllm/zh/reference/interfaces/) · [配置参考](https://flowllm-ai.github.io/flowllm/zh/reference/configuration/) · [内置 Job 与参数](https://flowllm-ai.github.io/flowllm/zh/reference/builtin-jobs/) |
+| [第一个应用](https://flowllm-ai.github.io/flowllm/zh/developers/first-app/) | 继承 `FlowLLMApp`，给应用起名，声明默认配置和命令行入口 |
+| [可复用插件](https://flowllm-ai.github.io/flowllm/zh/developers/plugins/) | 把请求、Step、组件和清单打成一个包，再[验证安装结果](https://flowllm-ai.github.io/flowllm/zh/developers/testing/) |
+| [已有 Python 应用](https://flowllm-ai.github.io/flowllm/zh/developers/embedding/) | 在宿主应用的生命周期里启动和关闭 FlowLLM |
 
-## 相关项目
+提交改动前请阅读[贡献指南](https://flowllm-ai.github.io/flowllm/zh/developers/contributing/)。遇到缺陷或有新想法，欢迎[提交问题](https://github.com/FlowLLM-AI/flowllm/issues/new/choose)。安全问题请[私下报告](https://github.com/FlowLLM-AI/flowllm/security/advisories/new)。
 
-- **[Finance MCP](https://github.com/FlowLLM-AI/finance-mcp)** 的[应用入口](https://github.com/FlowLLM-AI/finance-mcp/blob/main/finance_mcp/core/application.py)加载金融插件，可将财联社快讯和 Binance 现货分钟线下载到本地。
-- **[AxonX](https://github.com/FlowLLM-AI/AxonX)** [启动量化研究任务](https://github.com/FlowLLM-AI/AxonX/blob/main/axonx/core/application.py)，支持在 Studio 中比较回测结果。
+## 📚 文档
 
-## 参与贡献
+| 我想做什么 | 阅读入口 |
+| --- | --- |
+| 跑通示例 | [概览](https://flowllm-ai.github.io/flowllm/zh/start/overview/) · [安装与启动](https://flowllm-ai.github.io/flowllm/zh/start/quickstart/) · [FlowDemo](https://flowllm-ai.github.io/flowllm/zh/start/flowdemo/) · [网页表单](https://flowllm-ai.github.io/flowllm/zh/start/web/) · [News](https://flowllm-ai.github.io/flowllm/zh/start/news/) |
+| 理解执行过程 | [架构](https://flowllm-ai.github.io/flowllm/zh/concepts/architecture/) · [Step 与组件](https://flowllm-ai.github.io/flowllm/zh/concepts/steps/) · [Job 与调度](https://flowllm-ai.github.io/flowllm/zh/concepts/jobs/) · [独立任务](https://flowllm-ai.github.io/flowllm/zh/concepts/tasks/) |
+| 运行服务 | [接入 Agent](https://flowllm-ai.github.io/flowllm/zh/guide/agents/) · [编写 Skill](https://flowllm-ai.github.io/flowllm/zh/guide/skill/) · [主机指标](https://flowllm-ai.github.io/flowllm/zh/guide/machine/) · [部署](https://flowllm-ai.github.io/flowllm/zh/guide/deployment/) · [排查问题](https://flowllm-ai.github.io/flowllm/zh/guide/troubleshooting/) |
+| 查阅接口 | [调用方式](https://flowllm-ai.github.io/flowllm/zh/reference/interfaces/) · [配置参考](https://flowllm-ai.github.io/flowllm/zh/reference/configuration/) · [内置 Job](https://flowllm-ai.github.io/flowllm/zh/reference/builtin-jobs/) |
 
-遇到问题或有新想法，欢迎[提交 Issue](https://github.com/FlowLLM-AI/flowllm/issues/new/choose)。提交代码、示例或文档前，请阅读[贡献指南](https://flowllm-ai.github.io/flowllm/zh/developers/contributing/)。安全问题请[私密报告](https://github.com/FlowLLM-AI/flowllm/security/advisories/new)。
+另外两个直接使用 `reme-app` 的项目也值得参考。[Finance MCP](https://github.com/FlowLLM-AI/finance-mcp) 负责采集和回放金融数据，[AxonX](https://github.com/FlowLLM-AI/AxonX) 负责研究任务和回测。
 
-## 许可证
+## 👥 贡献者
 
-FlowLLM 使用 [Apache License 2.0](LICENSE)。
+感谢每一位[贡献者](https://github.com/FlowLLM-AI/flowllm/graphs/contributors)开发框架、验证示例和维护双语文档。
+
+## ⚖️ 许可证
+
+FlowLLM 使用 [Apache License 2.0](https://github.com/FlowLLM-AI/flowllm/blob/main/LICENSE)。

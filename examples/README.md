@@ -2,75 +2,102 @@
 
 [简体中文](README_ZH.md)
 
-FlowDemo is a bilingual greeting app built with `flowllm`. The `languages` and `greet` jobs share a [LocalGreeter](flowdemo/plugins/greeting/components/greeter/local.py) and a single [Greeting manifest](flowdemo/plugins/greeting/plugin.yaml).
+**FlowDemo** is a small FlowLLM application you can edit. Ask which languages it speaks, greet someone, then change a template and see the same reply in your terminal and an agent’s tool call.
 
-Install FlowLLM and FlowDemo from the same checkout. FlowDemo subclasses `FlowLLMApp` and uses its own defaults. The sample includes the optional News plugin. See the [source installation guide](../docs/en/start/quickstart.md).
+The [application](flowdemo/core/application.py) inherits `FlowLLMApp`. Its [defaults](flowdemo/builtin/config/default.yaml) select the Greeting plugin. The same package also ships News, which you can try independently.
 
-![FlowDemo · CLI, HTTP, MCP and Python SDK](../docs/figure/flowllm-design-animated.svg)
+![One greeting through CLI, HTTP, MCP and the Python SDK](../docs/figure/flowllm-design-animated.svg)
 
-## Quickstart
+## 🚀 Quick start
 
-Open two terminals on Linux or macOS and use the same Python 3.11+ environment in both. If FlowLLM is using port 8080, run `flowllm daemon stop` from its launch directory first.
+Open two terminals in the FlowLLM repository root with the same Python 3.11+ environment on Linux or macOS. Use a free port 8080 or follow the [installation and port guide](../docs/en/start/quickstart.md).
 
-**1. Install from the FlowLLM repository root**
+### 1. Install FlowDemo
+
+FlowDemo lives in this repository. Choose where to get its FlowLLM dependency in terminal A.
+
+**FlowLLM from PyPI · edit the example**
+
+```sh
+pip install -e ./examples
+```
+
+**FlowLLM from source · edit the framework and the example**
 
 ```sh
 pip install -e . -e ./examples
 ```
 
-**2. Start FlowDemo in terminal A and leave it running**
+### 2. Start FlowDemo
+
+Leave terminal A running.
 
 ```sh
 flowdemo start
 ```
 
-**3. Call `greet` in terminal B**
+### 3. Verify the service
+
+In terminal B, send your first greeting.
 
 ```sh
 flowdemo greet name=Flow
 ```
 
-The CLI prints `Hello, Flow!`. Add `--json` for the full response. [Installation and startup options](../docs/en/start/quickstart.md)
+Expect **Hello, Flow!** You have called the `greet` job with its default language.
 
-## Change the greeting language
+### 5-minute demo · Change the language
 
-In terminal B, check the available languages and try a greeting in English.
+In terminal B, inspect the live schema.
+
+```sh
+flowdemo help name=greet
+```
+
+List the language codes and explicitly select English.
 
 ```sh
 flowdemo languages
 flowdemo greet name=Flow language=en
 ```
 
-The first command returns `["en", "zh"]`. The second prints `Hello, Flow!`. Try `language=zh` for Chinese. Omitting `language` selects English.
+The first call returns `["en", "zh"]`. Try these variations and compare the results.
 
-## Verify the request and response
+| Command | What to look for |
+| --- | --- |
+| `flowdemo greet` | The default name produces `Hello, flowllm!` |
+| `flowdemo greet name=Lin language=zh --json` | `answer` contains the Chinese greeting and `metadata.job` is `greet` |
+| `flowdemo greet name=Flow language=fr` | Input validation rejects French and the command exits with a nonzero status |
 
-| Check | Run in terminal B | Expected result |
-| --- | --- | --- |
-| Default name | `flowdemo greet` | `Hello, flowllm!` |
-| Input validation | `flowdemo greet name=Flow language=fr` | The unsupported language fails validation and the CLI exits with a nonzero status |
-| Complete response | `flowdemo greet name=Flow --json` | `answer` contains the greeting and `metadata.job` is `greet` |
+## 🔌 Let an agent try it
 
-The [interface examples](../docs/en/reference/interfaces.md) call the same job from CLI, HTTP, MCP and Python. The [web form](../docs/en/start/web.md) uses the same validation rules.
+Give the agent CLI access or [connect it over MCP](../docs/en/guide/agents.md). The [sample Skill](../docs/en/guide/skill.md) describes the two calls.
 
-## Try the optional News plugin
+> Ask FlowDemo which languages it supports, then greet Lin in Chinese.
 
-[News](flowdemo/plugins/news/) ships with FlowDemo. The default service exposes greeting and built-in jobs. In terminal B, run a separate count without changing the service in terminal A.
+Look for `languages` followed by `greet` with `name=Lin` and `language=zh`. Compare the reply with the JSON response above. Then run `flowdemo daemon stop` in terminal B.
+
+## 🧩 Follow the greeting through the code
+
+| If you want to change… | Open |
+| --- | --- |
+| The accepted names and languages | [GreetRequest](flowdemo/plugins/greeting/schema/greet.py) |
+| Which step handles a job | [Greeting manifest](flowdemo/plugins/greeting/plugin.yaml) |
+| How a request reaches the component | [GreetStep and LanguagesStep](flowdemo/plugins/greeting/steps/greetings.py) |
+| The greeting itself | [LocalGreeter](flowdemo/plugins/greeting/components/greeter/local.py) |
+
+Change the English template in `LocalGreeter` to `Welcome, {name}!`. Run `flowdemo run greet name=Flow` to check the edit locally. You should see `Welcome, Flow!`.
+
+## 📰 Try a second plugin
+
+Run News on three source labels. This command selects only News for one invocation and leaves the app’s defaults unchanged.
 
 ```sh
 flowdemo run 'plugins=["news"]' news_report 'sources=["A","B","A"]'
 ```
 
-The result is `{"A": 2, "B": 1}`. This `run` counts only the current request. To verify the same plugin in two running services, follow [the News walkthrough](../docs/en/start/news.md).
+The result is `{"A": 2, "B": 1}`. See [how two applications load the same plugin](../docs/en/start/news.md).
 
-## Connect an agent
+## 📚 Next steps
 
-```sh
-flowdemo help name=greet
-```
-
-Use the [sample Skill](../docs/en/guide/skill.md) to teach your agent the workflow. Configure CLI or MCP access, then ask it to list languages and greet Flow.
-
-When you finish, run `flowdemo daemon stop` in the launch directory.
-
-[Startup and authentication](../docs/en/guide/deployment.md) · [Build your first app](../docs/en/developers/first-app.md)
+[CLI, HTTP, MCP and Python SDK](../docs/en/reference/interfaces.md) · [Enable the web form](../docs/en/start/web.md) · [Build your own app](../docs/en/developers/first-app.md)

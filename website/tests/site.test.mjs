@@ -224,32 +224,39 @@ test('install examples use pip directly and leave dependency versions to the pac
   }
 })
 
-test('PyPI starts the reference app before the independent source tutorial', () => {
+test('installation, service selection and verification agree across the guides', () => {
   const install = 'pip install -e . -e ./examples'
   const setup = `git clone https://github.com/FlowLLM-AI/flowllm.git\ncd flowllm\n${install}`
   const release = ['pip install flowllm\nflowllm start', 'flowllm health_check --json\nflowllm version\nflowllm help', 'flowllm daemon stop']
   const calls = ['flowdemo start', 'flowdemo greet name=Flow']
   for (const [lang, prefix] of [['en', ''], ['zh', 'zh/']]) {
     const guide = prefix + 'start/quickstart/'
-    for (const path of [prefix, prefix + 'developers/readme/', prefix + 'start/flowdemo/', guide]) {
-      const { blocks, refs, sections } = pages.get(path)
-      if (path !== prefix + 'start/flowdemo/') {
-        assert.deepEqual(blocks.slice(0, 3), release, path)
-        assert.ok(blocks.indexOf(setup) > 2)
-      }
-      if (path === guide) {
-        assert.deepEqual(sections.map(s => blocks[s.firstBlock]), [release[0], setup, ...calls], path)
-        assert.ok(refs.some(([to, id]) => to === prefix + 'reference/interfaces/' && id), path)
-      } else {
-        const first = path === prefix + 'start/flowdemo/' ? install : setup
-        const start = blocks.indexOf(first)
-        assert.deepEqual(blocks.slice(start, start + 3), [first, ...calls], path)
-        assert.ok(refs.some(([to]) => to === guide), path)
-      }
+    const readme = prefix + 'developers/readme/'
+    const demo = prefix + 'start/flowdemo/'
+    for (const path of [prefix, readme, demo, guide]) {
+      const { blocks, refs } = pages.get(path)
       assert.ok(read(path + 'index.html').includes('Hello, Flow!'), path)
       assert.ok(blocks.includes('flowdemo help name=greet'), path)
+      if (path !== guide) assert.ok(refs.some(([to]) => to === guide), path)
     }
+
+    const [pypi, start] = release[0].split('\n')
+    const intro = pages.get(readme).blocks
+    assert.deepEqual(intro.slice(0, 5), [pypi, setup, start, calls[0], release[1]], readme)
+    assert.ok(intro[5].endsWith(release[2]), readme)
+    assert.equal(intro[6], calls[1], readme)
+    const visible = read(readme + 'index.html').split('<details id="example-')[0]
+    assert.match(visible, /<strong>[^<]*PyPI[^<]*<\/strong>/, readme)
+    assert.ok(visible.includes(lang === 'en' ? 'From source' : '从源码安装'), readme)
+    assert.deepEqual(pages.get(demo).blocks.slice(0, 4), ['pip install -e ./examples', install, ...calls], demo)
+
+    const { blocks, refs, sections } = pages.get(guide)
+    assert.deepEqual(blocks.slice(0, 3), release, guide)
+    assert.deepEqual(sections.map(s => blocks[s.firstBlock]), [release[0], setup, ...calls], guide)
+    assert.ok(refs.some(([to, id]) => to === prefix + 'reference/interfaces/' && id), guide)
+
     const landing = pages.get(prefix).blocks
+    assert.deepEqual(landing.slice(0, 6), [...release, setup, ...calls], prefix)
     const examples = pages.get(prefix + 'reference/interfaces/').blocks
     for (const probe of ['curl --json', 'from fastmcp import Client', 'from flowdemo import FlowDemo']) {
       const code = examples.find(block => block.includes(probe))
