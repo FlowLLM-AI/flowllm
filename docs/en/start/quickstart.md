@@ -204,3 +204,17 @@ flowdemo daemon stop
 ```
 
 [Build your first app](../developers/first-app.md) · [Write a Skill](../guide/skill.md)
+
+## Docker
+
+Run Docker Compose from the repository root. Start the reference app with Machine. The container builds only FlowLLM. To try the greeting demo, use the source installation above.
+
+```sh
+export FLOWLLM_TOKEN="$(openssl rand -hex 32)"
+docker compose up --build --wait
+docker compose exec flowllm flowllm version
+```
+
+The version comes from the running container. `machine_status` stays private. The named volume retains `/app/.flowllm` across restarts.
+
+[docker-compose.yml](../../../docker-compose.yml) publishes only on `127.0.0.1:8080`. If the port is busy, change `FLOWLLM_PUBLISHED_PORT` in `.env` using [example.env](../../../example.env). Host clients use that port in `FLOWLLM_URL` and the same `FLOWLLM_TOKEN` as the service. In the original shell, run `docker compose down` to stop the service and keep the data.

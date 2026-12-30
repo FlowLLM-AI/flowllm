@@ -204,3 +204,17 @@ flowdemo daemon stop
 ```
 
 [开发第一个应用](../developers/first-app.md) · [编写 Skill](../guide/skill.md)
+
+## Docker
+
+在仓库根目录使用 Docker Compose。容器从当前源码构建 FlowLLM，启动带 Machine 插件的参考应用。要运行问候示例，请使用上面的源码安装方式。
+
+```sh
+export FLOWLLM_TOKEN="$(openssl rand -hex 32)"
+docker compose up --build --wait
+docker compose exec flowllm flowllm version
+```
+
+版本号由容器内运行的服务返回。`machine_status` 保持私有。命名卷保留 `/app/.flowllm`，重启后仍可使用。
+
+[docker-compose.yml](../../../docker-compose.yml) 只向本机开放 `127.0.0.1:8080`。端口占用时，参照 [example.env](../../../example.env) 在 `.env` 中调整 `FLOWLLM_PUBLISHED_PORT`。从宿主机访问时，`FLOWLLM_URL` 应使用映射后的端口，客户端和服务端使用同一个 `FLOWLLM_TOKEN`。在原终端运行 `docker compose down` 停止服务并保留数据。

@@ -70,6 +70,8 @@ pip install -e . -e ./examples
 
 两种方式都会安装 `flowllm` 命令和 Machine 插件。源码安装还会提供 `flowdemo` 命令和可选的 News 插件。
 
+也可以用 [Docker Compose](https://flowllm-ai.github.io/flowllm/zh/start/quickstart/#docker) 在本机启动 FlowLLM 参考应用。
+
 ### 2. 启动服务
 
 在**终端一**选择一个服务，启动后保持运行。两个服务的默认地址都是 `http://127.0.0.1:8080`。

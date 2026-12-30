@@ -68,6 +68,8 @@ python -m pytest tests/integration/test_flowdemo.py -q
 
 Use isolated workspaces and test credentials. [FlowLLM integration tests](tests/integration/test_flowllm.py) check CLI, HTTP and MCP access to host metrics. [FlowDemo tests](tests/integration/test_flowdemo.py) cover greetings, credentials and the optional News plugin in both apps. Test daemon, CLI and scheduler lifecycle changes in `reme-app`.
 
+For container changes, follow the [local Docker check](docs/en/start/quickstart.md#docker). Verify that `version` succeeds with the token and `machine_status` remains private.
+
 ## Documentation and examples
 
 Keep examples runnable and parameter definitions in the [reference](docs/en/reference/interfaces.md). Update both READMEs and [guide indexes](docs/en/index.md) when moving pages.

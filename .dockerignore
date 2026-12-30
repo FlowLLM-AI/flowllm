@@ -1,0 +1,8 @@
+**
+!pyproject.toml
+!README.md
+!LICENSE
+!flowllm/**/*.py
+!flowllm/py.typed
+!flowllm/builtin/config/*.yaml
+!flowllm/plugins/*/plugin.yaml

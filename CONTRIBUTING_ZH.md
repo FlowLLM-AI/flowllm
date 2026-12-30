@@ -68,6 +68,8 @@ python -m pytest tests/integration/test_flowdemo.py -q
 
 使用隔离的工作区和测试凭据。[FlowLLM 集成测试](tests/integration/test_flowllm.py)验证主机指标在 CLI、HTTP 和 MCP 上的可见性。[FlowDemo 测试](tests/integration/test_flowdemo.py)验证问候、鉴权以及两个应用按需加载 News 插件的行为。Daemon、CLI 和调度器生命周期的通用测试在 `reme-app` 中维护。
 
+改动容器配置时，按[本地 Docker 步骤](docs/zh/start/quickstart.md#docker)验证。使用令牌确认 `version` 可用，`machine_status` 仍保持私有。
+
 ## 文档与示例
 
 示例应能直接运行，参数定义放在[参考文档](docs/zh/reference/interfaces.md)。移动页面时同步更新中英文 README 和[文档首页](docs/zh/index.md)。

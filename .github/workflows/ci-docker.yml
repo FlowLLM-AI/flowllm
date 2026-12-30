@@ -1,0 +1,51 @@
+name: CI / Docker
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/ci-docker.yml
+      - Dockerfile
+      - .dockerignore
+      - docker-compose.yml
+      - pyproject.toml
+      - flowllm/**
+  pull_request:
+    paths:
+      - .github/workflows/ci-docker.yml
+      - Dockerfile
+      - .dockerignore
+      - docker-compose.yml
+      - pyproject.toml
+      - flowllm/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docker-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build and test the local service
+        shell: bash
+        run: |
+          FLOWLLM_TOKEN="$(openssl rand -hex 32)"
+          export FLOWLLM_TOKEN
+          echo "::add-mask::$FLOWLLM_TOKEN"
+          trap 'docker compose down --volumes' EXIT
+          docker compose config --quiet
+          docker compose up --build --wait --wait-timeout 120
+          url=http://127.0.0.1:8080
+          test "$(curl -sS -o /dev/null -w '%{http_code}' --json '{}' "$url/jobs/health_check")" = 401
+          curl -fsS -H "Authorization: Bearer $FLOWLLM_TOKEN" --json '{}' "$url/jobs/help" \
+            | jq -e '.success and ([.answer[].name] | sort == ["health_check", "help", "version"])'
+          docker compose exec -T flowllm flowllm version

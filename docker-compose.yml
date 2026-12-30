@@ -1,0 +1,15 @@
+services:
+  flowllm:
+    build: .
+    hostname: flowllm
+    init: true
+    stop_grace_period: 60s
+    environment:
+      FLOWLLM_TOKEN: "${FLOWLLM_TOKEN:?Set FLOWLLM_TOKEN before starting Compose}"
+    ports:
+      - "127.0.0.1:${FLOWLLM_PUBLISHED_PORT:-8080}:8080"
+    volumes:
+      - data:/app/.flowllm
+
+volumes:
+  data:

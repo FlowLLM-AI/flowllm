@@ -5,9 +5,9 @@
 *.code-workspace
 
 # Local environment
-.env
-.env.*
-private.env
+*.env
+*.env.*
+!/example.env
 .venv/
 venv/
 env/

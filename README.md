@@ -70,6 +70,8 @@ pip install -e . -e ./examples
 
 Both install the `flowllm` command and Machine. The source installation also adds `flowdemo` and the optional News plugin.
 
+You can also run the FlowLLM reference app locally with [Docker Compose](https://flowllm-ai.github.io/flowllm/start/quickstart/#docker).
+
 ### 2. Start a service
 
 In **terminal A**, choose one service and leave it running. Both use `http://127.0.0.1:8080` by default.

@@ -252,7 +252,10 @@ test('installation, service selection and verification agree across the guides',
 
     const { blocks, refs, sections } = pages.get(guide)
     assert.deepEqual(blocks.slice(0, 3), release, guide)
-    assert.deepEqual(sections.map(s => blocks[s.firstBlock]), [release[0], setup, ...calls], guide)
+    const entries = sections.map(s => blocks[s.firstBlock])
+    assert.match(entries.pop(), /^export FLOWLLM_TOKEN=.*\ndocker compose up --build --wait\ndocker compose exec flowllm flowllm version$/)
+    assert.deepEqual(entries, [release[0], setup, ...calls], guide)
+    assert.ok(pages.get(readme).refs.some(([to, id]) => to === guide && id === 'docker'))
     assert.ok(refs.some(([to, id]) => to === prefix + 'reference/interfaces/' && id), guide)
 
     const landing = pages.get(prefix).blocks
@@ -424,7 +427,7 @@ test('search targets individual examples and returns to the parent after nested 
     const find = text => index.filter(e => e.url.startsWith(quickstart) && e.text.includes(text)).map(e => e.url)
     assert.deepEqual(find('service.token_env=DEMO_TOKEN'), [quickstart + '#example-2'])
     assert.deepEqual(find('FLOWDEMO_TOKEN'), [quickstart + '#example-2', quickstart + '#example-3'])
-    assert.deepEqual(find('FLOWLLM_TOKEN'), [])
+    assert.deepEqual(find('FLOWLLM_TOKEN'), [quickstart + '#docker'])
     assert.deepEqual(find('service.mcp.path=/tools'), [quickstart + '#example-2'])
     assert.deepEqual(find('flowdemo start config=app.yaml'), [quickstart + '#example-4'])
   }
